@@ -27,7 +27,8 @@ function Placeholder(): React.JSX.Element {
       <header
         style={{
           background: 'var(--theme-list)',
-          padding: '52px var(--gutter) 28px',
+          // viewport-fit=cover 라 상단을 직접 비켜 줘야 제목이 상태바에 안 가린다
+          padding: 'calc(var(--safe-top) + 24px) var(--gutter) 28px',
         }}
       >
         <h1 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>TripCount</h1>

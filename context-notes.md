@@ -49,3 +49,7 @@ bench 는 tesseract.js 를 npm 모듈로 import 해 엔진·언어 데이터를 
 홈 화면 설치와 서비스워커는 보안 컨텍스트라야 동작한다. localhost 는 되지만 폰에서 닿지 않고, LAN IP 는 보안 컨텍스트가 아니다. 터널(ngrok)이나 자체 서명 인증서 대신 Pages 를 쓴다 — 저장소가 이미 public 이고 `base` 도 `/tripcount/` 로 맞춰져 있어 워크플로 하나면 끝난다. 배포 주소는 `https://choan616.github.io/tripcount/` 다.
 
 maskable 아이콘은 `icon.svg` 와 따로 둔다. `icon.svg` 에는 `rx="116"` 둥근 모서리가 그려져 있어 안드로이드가 자기 마스크를 덧씌우면 모서리에 빈 틈이 보인다. `icon-maskable.svg` 는 배경을 모서리까지 채우고 그림을 가운데 80% 안에 둔다. 실기기 설치 확인에서 바로 드러날 자리라 테스트 전에 고쳤다.
+
+### 상단 안전 영역은 토큰으로 잡는다
+
+실기기에서 헤더 제목이 상태바 밑으로 들어갔다. `index.html` 이 `viewport-fit=cover` 라 iOS 는 상단까지 내용을 밀어 넣는데, 헤더가 `padding-top: 52px` 로 고정돼 있어 노치 높이를 못 따라갔다. `--safe-bottom` 만 있고 상단 토큰이 없었던 게 원인이다. `--safe-top: env(safe-area-inset-top, 0px)` 을 더하고 헤더를 `calc(var(--safe-top) + 24px)` 로 바꿨다. 단계 2 부터 모든 화면이 같은 값을 쓴다.
