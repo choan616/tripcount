@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>S1 여행 목록 · B안</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#132238}a:hover{color:#000000}
+.num{font-variant-numeric:tabular-nums}
+::selection{background:#FFD3C6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; color: #132238; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column">
+  <div style="position: relative; overflow: hidden; background: #FFE4D6; padding: 52px 24px 28px">
+    <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true" style="position: absolute; left: 262px; top: 96px"><circle cx="60" cy="60" r="52" fill="#FFC2A8"/></svg>
+    <svg width="90" height="24" viewBox="0 0 90 24" aria-hidden="true" style="position: absolute; left: 196px; top: 122px"><rect x="0" y="6" width="90" height="18" rx="9" fill="#FFFFFF" opacity="0.8"/><rect x="22" y="0" width="40" height="18" rx="9" fill="#FFFFFF" opacity="0.8"/></svg>
+    <svg width="150" height="112" viewBox="0 0 160 120" aria-hidden="true" style="position: absolute; left: 226px; top: 154px; opacity: 1"><polygon points="22,120 138,120 128,94 32,94" fill="#7A8798"/><path d="M40 101h80M36 110h88" stroke="#68768A" stroke-width="1.5"/><rect x="40" y="78" width="80" height="16" fill="#FFFFFF"/><path d="M28 82 Q80 72 132 82 L122 73 Q80 65 38 73 Z" fill="#2F8F83"/><rect x="50" y="61" width="60" height="13" fill="#FFFFFF"/><path d="M40 64 Q80 55 120 64 L112 56 Q80 49 48 56 Z" fill="#2F8F83"/><rect x="59" y="45" width="42" height="12" fill="#FFFFFF"/><path d="M50 48 Q80 40 110 48 L103 41 Q80 35 57 41 Z" fill="#2F8F83"/><rect x="67" y="31" width="26" height="11" fill="#FFFFFF"/><path d="M58 33 Q80 26 102 33 L95 25 Q80 19 65 25 Z" fill="#2F8F83"/><rect x="62" y="20" width="4" height="6" fill="#E8B84A"/><rect x="94" y="20" width="4" height="6" fill="#E8B84A"/><rect x="77" y="34" width="6" height="6" fill="#28374F"/><rect x="66" y="49" width="5" height="5" fill="#28374F"/><rect x="89" y="49" width="5" height="5" fill="#28374F"/><rect x="58" y="65" width="5" height="5" fill="#28374F"/><rect x="77" y="65" width="6" height="5" fill="#28374F"/><rect x="97" y="65" width="5" height="5" fill="#28374F"/><rect x="50" y="82" width="6" height="7" fill="#28374F"/><rect x="77" y="82" width="6" height="7" fill="#28374F"/><rect x="104" y="82" width="6" height="7" fill="#28374F"/></svg>
+    <div style="position: relative">
+    <header style="display: flex; align-items: center; justify-content: space-between; margin-right: -10px">
+      <h1 style="margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em">TripCount</h1>
+      <button type="button" aria-label="설정" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: #132238">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </header>
+
+    <a href="ScheduleB.dc.html" style="display: block; text-decoration: none; color: inherit; margin-top: 20px">
+      <div style="font-size: 13px; font-weight: 600; color: #B23F22">진행 중 · 2일째</div>
+      <div style="font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px">오사카 4일</div>
+      <div class="num" style="font-size: 13px; color: #4F5D70; margin-top: 2px">12.18 – 12.21 · 동행 2명</div>
+
+      <div class="num" style="margin-top: 72px">
+        <div style="font-size: 13px; color: #4F5D70">오늘 쓴 돈</div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <div style="font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2"><span style="font-size: 18px; color: #4F5D70; margin-right: 3px">¥</span>8,420</div>
+          <div style="font-size: 14px"><span style="color: #4F5D70">잔액 </span><b style="font-weight: 600">₩312,000</b></div>
+        </div>
+      </div>
+      <div style="height: 6px; background: #FFFFFF; border-radius: 3px; margin-top: 12px; overflow: hidden">
+        <div style="width: 58%; height: 100%; background: #FF7A59; border-radius: 3px"></div>
+      </div>
+      <div class="num" style="font-size: 12px; color: #4F5D70; margin-top: 6px">예산의 58% 사용</div>
+    </a>
+    </div>
+  </div>
+
+  <div role="status" style="display: flex; align-items: center; gap: 8px; margin: 16px 24px 0; padding: 10px 12px; background: #FFF4D6; border-radius: 8px; font-size: 13px">
+    <span style="flex: 1">마지막 백업이 9일 전입니다.</span>
+    <a href="#" style="font-weight: 600; text-underline-offset: 3px">지금 백업</a>
+  </div>
+
+  <section style="padding: 28px 24px 0">
+    <h2 style="margin: 0 0 4px; font-size: 13px; font-weight: 500; color: #4F5D70">계획 중</h2>
+    <a href="#" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; text-decoration: none; color: inherit; border-bottom: 1px solid #E6ECF2; min-height: 44px; box-sizing: border-box">
+      <div style="display: flex; gap: 12px; align-items: center"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#D8E6FA"/><path d="M8 9h28" stroke="#28374F" stroke-width="1.2"/><path d="M22 9v6" stroke="#28374F" stroke-width="1.2"/><rect x="8" y="15" width="28" height="18" rx="4" fill="#F7C531"/><rect x="11" y="18" width="6" height="6" rx="1" fill="#FFFFFF"/><rect x="19" y="18" width="6" height="6" rx="1" fill="#FFFFFF"/><rect x="27" y="18" width="6" height="6" rx="1" fill="#FFFFFF"/><rect x="8" y="27" width="28" height="2" fill="#E2A912"/><circle cx="14" cy="35" r="2.5" fill="#28374F"/><circle cx="30" cy="35" r="2.5" fill="#28374F"/></svg><div><div style="font-size: 15px; font-weight: 500">포르투갈 · 리스본</div><div style="font-size: 12px; color: #4F5D70; margin-top: 2px">날짜 미정</div></div></div>
+      <span style="font-size: 13px; font-weight: 500; color: #2D6FB8">날짜 정하기</span>
+    </a>
+    <a href="#" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; text-decoration: none; color: inherit; min-height: 44px; box-sizing: border-box">
+      <div style="display: flex; gap: 12px; align-items: center"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#D6F2E8"/><path d="M22 6v5" stroke="#1F6F5C" stroke-width="1.5"/><path d="M19 11h6l-1 5h-4zM18 16h8l-1 5h-6zM17 21h10l-1 5h-8zM16 26h12l-1 5H17zM15 31h14l-1 5H16z" fill="#1F8F73"/><rect x="14" y="36" width="16" height="3" fill="#1F6F5C"/></svg><div><div style="font-size: 15px; font-weight: 500">대만 · 타이베이</div><div style="font-size: 12px; color: #4F5D70; margin-top: 2px">날짜 미정</div></div></div>
+      <span style="font-size: 13px; font-weight: 500; color: #2D6FB8">날짜 정하기</span>
+    </a>
+  </section>
+
+  <div style="flex: 1"></div>
+  <div style="padding: 0 24px 28px">
+    <button type="button" style="width: 100%; height: 52px; border: 0; border-radius: 12px; background: #FF7A59; color: #ffffff; font: inherit; font-size: 16px; font-weight: 700">새 여행 만들기</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

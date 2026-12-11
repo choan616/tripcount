@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>S3 일정 탭 · B안</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#132238}a:hover{color:#000000}
+.num{font-variant-numeric:tabular-nums}
+::selection{background:#FFD3C6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; color: #132238; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; position: relative">
+  <div style="position: relative; overflow: hidden; background: #D9EAFF; padding: 52px 12px 0">
+    <svg width="70" height="20" viewBox="0 0 70 20" aria-hidden="true" style="position: absolute; left: 214px; top: 30px"><rect x="0" y="5" width="70" height="15" rx="7.5" fill="#FFFFFF" opacity="0.85"/><rect x="18" y="0" width="30" height="14" rx="7" fill="#FFFFFF" opacity="0.85"/></svg>
+    <svg width="110" height="82" viewBox="0 0 160 120" aria-hidden="true" style="position: absolute; left: 268px; top: 16px; opacity: 1"><polygon points="22,120 138,120 128,94 32,94" fill="#7A8798"/><path d="M40 101h80M36 110h88" stroke="#68768A" stroke-width="1.5"/><rect x="40" y="78" width="80" height="16" fill="#FFFFFF"/><path d="M28 82 Q80 72 132 82 L122 73 Q80 65 38 73 Z" fill="#2F8F83"/><rect x="50" y="61" width="60" height="13" fill="#FFFFFF"/><path d="M40 64 Q80 55 120 64 L112 56 Q80 49 48 56 Z" fill="#2F8F83"/><rect x="59" y="45" width="42" height="12" fill="#FFFFFF"/><path d="M50 48 Q80 40 110 48 L103 41 Q80 35 57 41 Z" fill="#2F8F83"/><rect x="67" y="31" width="26" height="11" fill="#FFFFFF"/><path d="M58 33 Q80 26 102 33 L95 25 Q80 19 65 25 Z" fill="#2F8F83"/><rect x="62" y="20" width="4" height="6" fill="#E8B84A"/><rect x="94" y="20" width="4" height="6" fill="#E8B84A"/><rect x="77" y="34" width="6" height="6" fill="#28374F"/><rect x="66" y="49" width="5" height="5" fill="#28374F"/><rect x="89" y="49" width="5" height="5" fill="#28374F"/><rect x="58" y="65" width="5" height="5" fill="#28374F"/><rect x="77" y="65" width="6" height="5" fill="#28374F"/><rect x="97" y="65" width="5" height="5" fill="#28374F"/><rect x="50" y="82" width="6" height="7" fill="#28374F"/><rect x="77" y="82" width="6" height="7" fill="#28374F"/><rect x="104" y="82" width="6" height="7" fill="#28374F"/></svg>
+    <header style="position: relative; display: flex; align-items: center; gap: 4px">
+      <a href="MainB.dc.html" aria-label="여행 목록으로" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #132238">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </a>
+      <div style="flex: 1">
+        <h1 style="margin: 0; font-size: 18px; font-weight: 700">오사카 4일</h1>
+        <div class="num" style="font-size: 12px; color: #4F5D70">12.18 – 12.21 · 동행 2명</div>
+      </div>
+    </header>
+    <div role="tablist" aria-label="날짜" class="num" style="position: relative; display: flex; gap: 6px; padding: 14px 12px 14px">
+      <button type="button" role="tab" aria-selected="false" style="font: inherit; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 0; background: transparent; color: #4F5D70">준비</button>
+      <button type="button" role="tab" aria-selected="true" style="font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 0; background: #132238; color: #FFFFFF">12.18</button>
+      <button type="button" role="tab" aria-selected="false" style="font: inherit; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 0; background: transparent; color: #4F5D70">12.19</button>
+      <button type="button" role="tab" aria-selected="false" style="font: inherit; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 0; background: transparent; color: #4F5D70">12.20</button>
+      <button type="button" role="tab" aria-selected="false" style="font: inherit; font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 0; background: transparent; color: #4F5D70">12.21</button>
+    </div>
+  </div>
+
+  <div style="flex: 1; overflow: hidden; padding: 0 24px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 20px 0 6px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">12.18 목 <span style="font-size: 13px; color: #4F5D70; font-weight: 400">Day 1</span></h2>
+      <span class="num" style="font-size: 16px; font-weight: 700"><span style="font-size: 12px; color: #4F5D70; margin-right: 2px">¥</span>12,380</span>
+    </div>
+    <a href="#" style="display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; margin: 6px 0 4px; border-radius: 18px; background: #EEF4FC; color: #2D6FB8; font-size: 13px; font-weight: 600; text-decoration: none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>오늘 동선 열기 · 3곳</a>
+
+    <div style="display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid #E6ECF2">
+      <div class="num" style="width: 40px; font-size: 12px; color: #4F5D70; line-height: 1.5">10:30<br>12:00</div>
+      <div style="flex: 1">
+        <div style="font-size: 15px; font-weight: 500">간사이공항 → 난바</div>
+        <div style="font-size: 12px; color: #4F5D70; margin-top: 2px">지출 1건</div>
+      </div>
+      <span class="num" style="font-size: 15px; font-weight: 600">¥1,450</span>
+    </div>
+
+    <div style="padding: 14px 0 10px; border-bottom: 1px solid #E6ECF2">
+      <div style="display: flex; gap: 14px">
+        <div class="num" style="width: 40px; font-size: 12px; color: #4F5D70; line-height: 1.5">12:30<br>13:30</div>
+        <div style="flex: 1">
+          <div style="font-size: 15px; font-weight: 500">점심 · 도톤보리</div>
+          <div style="font-size: 12px; color: #4F5D70; margin-top: 2px">지출 2건</div>
+        </div>
+        <span class="num" style="font-size: 15px; font-weight: 600">¥4,180</span>
+      </div>
+      <div style="margin: 10px 0 0 54px; padding: 4px 12px; background: #F5F8FB; border-radius: 8px">
+        <div style="display: flex; align-items: center; gap: 8px; padding: 5px 0">
+          <span style="width: 8px; height: 8px; border-radius: 4px; background: #F2A93B"></span>
+          <span style="flex: 1; font-size: 13px">이치란 도톤보리점</span>
+          <span class="num" style="font-size: 13px">¥2,980</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; padding: 5px 0">
+          <span style="width: 8px; height: 8px; border-radius: 4px; background: #C98B5B"></span>
+          <span style="flex: 1; font-size: 13px">551 호라이</span>
+          <span class="num" style="font-size: 13px">¥1,200</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid #E6ECF2">
+      <div class="num" style="width: 40px; font-size: 12px; color: #4F5D70; line-height: 1.5">15:00<br>18:00</div>
+      <div style="flex: 1">
+        <div style="font-size: 15px; font-weight: 500">오사카성</div>
+        <div style="font-size: 12px; color: #4F5D70; margin-top: 2px">지출 1건</div>
+      </div>
+      <span class="num" style="font-size: 15px; font-weight: 600">¥1,200</span>
+    </div>
+
+    <div style="padding: 16px 0 0">
+      <div style="display: flex; justify-content: space-between; font-size: 13px">
+        <span style="font-weight: 600">미배정 <span style="color: #4F5D70; font-weight: 400">· 길게 눌러 일정으로</span></span>
+        <span class="num" style="font-weight: 600">¥5,550</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; padding: 10px 0 0">
+        <span style="width: 8px; height: 8px; border-radius: 4px; background: #E05A8A"></span>
+        <span style="flex: 1; font-size: 13px">돈키호테 도톤보리점</span>
+        <span class="num" style="font-size: 12px; color: #4F5D70; margin-right: 8px">20:41</span>
+        <span class="num" style="font-size: 13px">¥4,910</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; padding: 6px 0 0">
+        <span style="width: 8px; height: 8px; border-radius: 4px; background: #C98B5B"></span>
+        <span style="flex: 1; font-size: 13px">로손 난바</span>
+        <span class="num" style="font-size: 12px; color: #4F5D70; margin-right: 8px">22:05</span>
+        <span class="num" style="font-size: 13px">¥640</span>
+      </div>
+    </div>
+  </div>
+
+  <a href="ReviewB.dc.html" aria-label="영수증 추가" style="position: absolute; right: 20px; bottom: 104px; width: 56px; height: 56px; border-radius: 28px; background: #FF7A59; color: #132238; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(19,34,56,0.18)">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" style="stroke: #ffffff"/></svg>
+  </a>
+
+  <nav aria-label="여행 탭" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #E6ECF2; padding: 8px 8px 28px">
+    <a href="#" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; text-decoration: none; color: #132238; font-size: 12px; font-weight: 700">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2D7DD2" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>일정</a>
+    <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; text-decoration: none; color: #4F5D70; font-size: 12px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>지출</a>
+    <a href="SummaryB.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; text-decoration: none; color: #4F5D70; font-size: 12px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg>결산</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

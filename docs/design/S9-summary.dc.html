@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>S9 결산 · B안</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#132238}a:hover{color:#000000}
+.num{font-variant-numeric:tabular-nums}
+::selection{background:#FFD3C6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; color: #132238; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column">
+  <div style="position: relative; overflow: hidden; background: #1E2E4A; color: #FFFFFF; padding: 52px 12px 0">
+    <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true" style="position: absolute; left: 300px; top: 30px"><circle cx="28" cy="28" r="22" fill="#FFE3A3"/><circle cx="38" cy="22" r="20" fill="#1E2E4A"/></svg>
+    <svg width="120" height="40" viewBox="0 0 120 40" aria-hidden="true" style="position: absolute; left: 170px; top: 40px"><circle cx="10" cy="30" r="1.6" fill="#FFFFFF"/><circle cx="56" cy="8" r="1.2" fill="#FFFFFF"/><circle cx="96" cy="26" r="1.6" fill="#FFFFFF"/></svg>
+    <svg width="110" height="82" viewBox="0 0 160 120" aria-hidden="true" style="position: absolute; left: 262px; top: 150px; opacity: 0.9;  "><polygon points="22,120 138,120 128,94 32,94" fill="#7A8798"/><path d="M40 101h80M36 110h88" stroke="#68768A" stroke-width="1.5"/><rect x="40" y="78" width="80" height="16" fill="#DCE5F2"/><path d="M28 82 Q80 72 132 82 L122 73 Q80 65 38 73 Z" fill="#2F8F83"/><rect x="50" y="61" width="60" height="13" fill="#DCE5F2"/><path d="M40 64 Q80 55 120 64 L112 56 Q80 49 48 56 Z" fill="#2F8F83"/><rect x="59" y="45" width="42" height="12" fill="#DCE5F2"/><path d="M50 48 Q80 40 110 48 L103 41 Q80 35 57 41 Z" fill="#2F8F83"/><rect x="67" y="31" width="26" height="11" fill="#DCE5F2"/><path d="M58 33 Q80 26 102 33 L95 25 Q80 19 65 25 Z" fill="#2F8F83"/><rect x="62" y="20" width="4" height="6" fill="#E8B84A"/><rect x="94" y="20" width="4" height="6" fill="#E8B84A"/><rect x="77" y="34" width="6" height="6" fill="#28374F"/><rect x="66" y="49" width="5" height="5" fill="#28374F"/><rect x="89" y="49" width="5" height="5" fill="#28374F"/><rect x="58" y="65" width="5" height="5" fill="#28374F"/><rect x="77" y="65" width="6" height="5" fill="#28374F"/><rect x="97" y="65" width="5" height="5" fill="#28374F"/><rect x="50" y="82" width="6" height="7" fill="#28374F"/><rect x="77" y="82" width="6" height="7" fill="#28374F"/><rect x="104" y="82" width="6" height="7" fill="#28374F"/></svg>
+    <div style="position: relative">
+    <header style="display: flex; align-items: center; gap: 4px">
+      <a href="ScheduleB.dc.html" aria-label="뒤로" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #FFFFFF">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </a>
+      <h1 style="margin: 0; flex: 1; font-size: 18px; font-weight: 700">오사카 4일 결산</h1>
+    </header>
+    <div class="num" style="padding: 8px 12px 0">
+      <div style="font-size: 13px; color: #B9C6DA">총 지출 · 확정분</div>
+      <div style="font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25">₩1,384,200</div>
+      <div style="font-size: 13px; color: #B9C6DA; margin-top: 2px; line-height: 1.45">미확정 ¥18,600<br>현금 ₩402,600 · 카드 ₩981,600</div>
+    </div>
+    <div role="tablist" aria-label="결산 보기" style="display: flex; gap: 24px; padding: 12px 12px 0">
+      <button type="button" role="tab" aria-selected="true" style="font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; border: 0; border-bottom: 3px solid #FF7A59; padding: 0; background: transparent; color: #FFFFFF">결산</button>
+      <button type="button" role="tab" aria-selected="false" style="font: inherit; font-size: 15px; min-height: 44px; border: 0; padding: 0; background: transparent; color: #B9C6DA">정산</button>
+    </div>
+    </div>
+  </div>
+
+  <div style="flex: 1; overflow: hidden; padding: 0 24px">
+    <div role="status" style="display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 10px 12px; background: #FFF4D6; border-radius: 8px; font-size: 13px">
+      <span style="flex: 1">카드 지출 3건의 원화가 비어 있어요</span>
+      <a href="#" style="font-weight: 600; text-underline-offset: 3px">입력하기</a>
+    </div>
+
+    <section style="padding-top: 20px">
+      <h2 style="margin: 0 0 10px; font-size: 13px; font-weight: 500; color: #4F5D70">분류별</h2>
+      <div role="img" aria-label="분류별 지출 비율 막대" style="display: flex; height: 12px; gap: 2px; border-radius: 6px; overflow: hidden">
+        <span style="width: 37.6%; background: #2D7DD2"></span>
+        <span style="width: 23.3%; background: #7B61D9"></span>
+        <span style="width: 15.2%; background: #F2A93B"></span>
+        <span style="width: 10.3%; background: #E05A8A"></span>
+        <span style="width: 7.1%; background: #1FA98B"></span>
+        <span style="width: 4.3%; background: #6DBE45"></span>
+        <span style="width: 2.2%; background: #A7B0BA"></span>
+      </div>
+      <ul class="num" style="list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px">
+        <li style="display: flex; align-items: center; gap: 8px; padding: 4px 0"><span style="width: 8px; height: 8px; border-radius: 4px; background: #2D7DD2"></span><span style="flex: 1">항공</span><span style="color: #4F5D70; width: 44px; text-align: right">38%</span><span style="width: 84px; text-align: right">₩520,000</span></li>
+        <li style="display: flex; align-items: center; gap: 8px; padding: 4px 0"><span style="width: 8px; height: 8px; border-radius: 4px; background: #7B61D9"></span><span style="flex: 1">숙소</span><span style="color: #4F5D70; width: 44px; text-align: right">23%</span><span style="width: 84px; text-align: right">₩322,000</span></li>
+        <li style="display: flex; align-items: center; gap: 8px; padding: 4px 0"><span style="width: 8px; height: 8px; border-radius: 4px; background: #F2A93B"></span><span style="flex: 1">식비</span><span style="color: #4F5D70; width: 44px; text-align: right">15%</span><span style="width: 84px; text-align: right">₩210,400</span></li>
+        <li style="display: flex; align-items: center; gap: 8px; padding: 4px 0"><span style="width: 8px; height: 8px; border-radius: 4px; background: #E05A8A"></span><span style="flex: 1">쇼핑</span><span style="color: #4F5D70; width: 44px; text-align: right">10%</span><span style="width: 84px; text-align: right">₩142,300</span></li>
+        <li style="display: flex; align-items: center; gap: 8px; padding: 4px 0"><span style="width: 8px; height: 8px; border-radius: 4px; background: #1FA98B"></span><span style="flex: 1">교통</span><span style="color: #4F5D70; width: 44px; text-align: right">7%</span><span style="width: 84px; text-align: right">₩98,600</span></li>
+        <li style="display: flex; align-items: center; gap: 8px; padding: 4px 0"><span style="width: 8px; height: 8px; border-radius: 4px; background: #6DBE45"></span><span style="flex: 1">관광</span><span style="color: #4F5D70; width: 44px; text-align: right">4%</span><span style="width: 84px; text-align: right">₩58,900</span></li>
+        <li style="display: flex; align-items: center; gap: 8px; padding: 4px 0"><span style="width: 8px; height: 8px; border-radius: 4px; background: #A7B0BA"></span><span style="flex: 1">기타</span><span style="color: #4F5D70; width: 44px; text-align: right">2%</span><span style="width: 84px; text-align: right">₩32,000</span></li>
+      </ul>
+    </section>
+
+    <section style="padding-top: 18px">
+      <h2 style="margin: 0 0 8px; font-size: 13px; font-weight: 500; color: #4F5D70">여행 중 일자별 <span style="font-weight: 400">· 준비 기간 제외</span></h2>
+      <div class="num" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; height: 84px; border-bottom: 1px solid #D3DCE6">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11.5px; color: #4F5D70">118k</span><div style="width: 24px; height: 34px; background: #BFD8F3; border-radius: 4px 4px 0 0"></div></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11.5px; color: #4F5D70">165k</span><div style="width: 24px; height: 48px; background: #BFD8F3; border-radius: 4px 4px 0 0"></div></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11.5px; font-weight: 700">189k</span><div style="width: 24px; height: 56px; background: #2D7DD2; border-radius: 4px 4px 0 0"></div></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11.5px; color: #4F5D70">71k</span><div style="width: 24px; height: 21px; background: #BFD8F3; border-radius: 4px 4px 0 0"></div></div>
+      </div>
+      <div class="num" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: center; font-size: 12px; padding-top: 6px">
+        <span>12.18</span><span>12.19</span><span style="font-weight: 700">12.20</span><span>12.21</span>
+      </div>
+    </section>
+  </div>
+
+  <nav aria-label="여행 탭" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #E6ECF2; padding: 8px 8px 28px">
+    <a href="ScheduleB.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; text-decoration: none; color: #4F5D70; font-size: 12px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>일정</a>
+    <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; text-decoration: none; color: #4F5D70; font-size: 12px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>지출</a>
+    <a href="#" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; text-decoration: none; color: #132238; font-size: 12px; font-weight: 700">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2D7DD2" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg>결산</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
