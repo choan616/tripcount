@@ -23,10 +23,9 @@
 
 ## 단계 1 — 기반
 
-코드·테스트·빌드는 끝났고 로컬 오프라인 동작까지 확인했다. 남은 건 실기기 확인과 배포다.
+배포까지 끝났다(https://choan616.github.io/tripcount/). 남은 건 실기기 확인뿐이다.
 
-- [ ] 실기기(iOS Safari / Android Chrome)에서 홈 화면 설치와 오프라인 열기를 확인한다. 로컬호스트가 아닌 HTTPS가 필요하므로 Pages 배포 후에 한다
-- [ ] GitHub 저장소 Settings → Pages 에서 소스를 'GitHub Actions' 로 바꾼다. 이걸 안 하면 워크플로가 배포 단계에서 실패한다
+- [ ] 폰에서 https://choan616.github.io/tripcount/ 를 열어 홈 화면 설치와 비행기 모드 오프라인 열기를 확인한다. 앱 내장 브라우저에서는 서비스워커 등록이 막혀 확인하지 못했다
 
 ## 단계 2 이후
 
