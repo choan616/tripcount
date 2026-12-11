@@ -1,0 +1,45 @@
+# 맥락 노트
+
+작업 중 내린 결정과 그 이유를 쌓는다. 한 항목은 6줄 안쪽으로 둔다(결정 / 물린 대안 / 확인 방법). 코드 동작은 코드 주석, 바뀐 내용은 커밋 메시지, 남은 일은 `checklist.md`가 맡는다.
+
+## 2026-12-11 · 단계 1 기반과 단계 0 하네스
+
+### base 경로를 dev에서는 '/'로 둔다
+
+GitHub Pages 프로젝트 페이지라 배포는 `/tripcount/` 아래다. yomenai도 같은 처지였고 `base: command === 'build' || isPreview ? '서브패스' : '/'`로 나눴다. dev에서도 서브패스를 쓰면 `/bench/` 같은 보조 페이지 주소가 길어지고 라우터 basename과 엇갈린다. 루트 호스팅으로 바꿀 때 고칠 곳은 `vite.config.ts`의 base와 manifest의 `start_url`·`scope` 세 줄이다.
+
+### IndexedDB는 idb 래퍼, 자체 CRUD 계층은 안 만든다
+
+yomenai는 dexie를 쓰지만 여기서는 `idb`(1.5KB)를 골랐다. 쓰는 기능이 `get`·`put`·`getAllFromIndex`·`transaction`뿐이고, dexie의 쿼리·훅은 쓸 자리가 없다. `openTripCountDB()`가 타입 붙은 `IDBPDatabase<TripCountDB>`를 돌려주고 화면은 그걸 직접 쓴다. 저장 계층 래퍼를 한 겹 더 두면 호출마다 두 군데를 고치게 된다.
+
+### 마이그레이션은 버전별 fallthrough 한 자리
+
+`DB_VERSION` 상수와 `upgrade(db, oldVersion)` 안의 `if (oldVersion < N)` 블록이 같은 파일에 있다. 버전을 올릴 때 상수와 블록을 같이 고치게 되어 한쪽만 올리는 실수가 줄어든다. `src/db/index.test.ts`가 v1 생성과 "구버전 DB를 열면 새 스토어가 생기고 기존 레코드가 남는다"를 고정한다.
+
+### 측정 하네스는 브라우저에서 돈다
+
+node로 만들면 전처리에 canvas가 필요해 `sharp`나 `@napi-rs/canvas`가 붙고, 앱이 실제로 쓰는 canvas 전처리와 코드가 두 벌이 된다. `/bench/`를 vite dev로 띄워 `src/ocr/preprocess.ts`를 그대로 쓰면 측정 대상이 출시 코드와 같아진다. 사진은 `import.meta.glob`으로, 정답은 `truth.csv?raw`로 읽는다.
+
+### 단계 0의 지표는 '합계 문자열이 OCR 텍스트에 있는가'다
+
+파서는 단계 4다. 단계 0에서 재야 하는 것은 전처리·PSM 선택이고, 그 판단에는 OCR이 숫자를 **읽어냈는지**가 충분하다. 정답 합계를 로캘 표기로 바꿔 텍스트에서 찾는다(`8420`·`8,420`·`¥8,420`). 파서 정확도는 단계 4에서 픽스처로 따로 잰다.
+
+### Tesseract 언어 데이터는 프리캐시에 안 넣는다
+
+jpn+kor+eng 묶음이 10MB를 넘는다. yomenai는 `public/ocr/`에 두고 `globIgnores`로 프리캐시에서 빼고 CacheFirst 런타임 캐시로 받았다. 같은 구성을 쓴다. `cacheMethod: 'none'`도 그대로다 — 기본값은 traineddata를 IndexedDB에 쓰는데, 그 DB는 구글 드라이브 백업 대상이라 사전류가 섞이면 안 된다. 실제 traineddata 파일은 단계 4에서 넣는다. 그때까지 bench는 tesseract.js 기본 CDN에서 받는다.
+
+### 코럴을 두 토큰으로 나눈다
+
+`#FF7A59`에 흰 글자는 2.57:1로 WCAG AA(4.5:1)에 못 미친다. 직접 계산해 흰 글자로 4.5:1을 넘기는 지점이 `#CE4729`(4.61:1)였다. 코럴 하나를 그 값으로 교체하면 진행 바·탭 표시까지 어두워져 시안의 인상이 바뀐다. 글자가 얹히는 곳만 `--accent-strong`으로 진하게 하고, 장식에는 `--accent`를 남긴다. 시안 S1도 복숭아 배경 위 작은 텍스트에 이미 진한 코럴 `#B23F22`를 쓰고 있어 같은 계열이다.
+
+### 아이콘은 SVG 하나 + iOS용 PNG 하나
+
+여행지 일러스트는 사용자가 만든다. 앱 아이콘도 교체 대상이라 크기별 PNG 세트를 만들 이유가 없다. manifest에 `sizes: "any"`로 SVG를 걸면 Android Chrome 설치가 되고, iOS만 `apple-touch-icon.png`가 필요하다. PNG는 브라우저 canvas로 한 번 변환해 넣었고 생성 스크립트는 저장소에 두지 않았다. 다시 만들 때는 `public/icons/icon.svg`를 canvas에 그려 180×180 PNG로 내보내면 된다.
+
+### Tesseract 자산은 단계 0 동안 CDN 에서 받는다
+
+bench 는 tesseract.js 를 npm 모듈로 import 해 엔진·언어 데이터를 기본 CDN 에서 받는다. yomenai 는 `public/ocr/` 에 정적 자산을 두고 주입한 `<script type="module">` 안에서 동적 import 하는데(소스에서 `public/` 을 import 하면 vite dev 가 500 을 낸다), 그 구성은 단계 4 에서 옮긴다. 측정은 Wi-Fi 에서 한 번 돌리는 일이라 CDN 으로 충분하다. `bench/bench.ts` 에 shortcut 주석으로 적어 뒀다.
+
+### 하네스를 사진 없이 끝까지 돌려 확인했다 (2026-12-11)
+
+영수증 20장이 오기 전에 측정 경로가 도는지 봤다. 브라우저에서 영수증을 캔버스에 그려 `preprocess` → `setParameters` → `recognize` → 채점을 8개 조합으로 돌렸고, 합계 `1275` 를 전부 찾았다(신뢰도 73~79). 그 과정에서 날짜 적중이 전부 ×로 나왔는데, `2026-10-02` 가 숫자 토큰으로 `2026`·`10`·`02` 로 쪼개져 `20261002` 와 영영 안 맞는 버그였다. 채점을 `bench/score.ts` 로 떼어 테스트로 고정했다.

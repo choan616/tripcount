@@ -1,0 +1,17 @@
+# 결정 기록
+
+한 줄씩 쌓는다. 바뀐 결정은 지우지 않고 `[superseded → …]`로 표시한다. 결정을 바꾸는 커밋에서 같이 고친다.
+
+| # | 결정 | 상태 | 물린 대안 |
+| --- | --- | --- | --- |
+| D-01 | 저장소는 `choan616/tripcount`(public), 작업 폴더는 `E:\GIT_choan\tripcount` | [valid] | yomenai 모노레포에 넣기 |
+| D-02 | 배포는 GitHub Pages 프로젝트 페이지. build·preview만 `base: '/tripcount/'`, dev는 `'/'` | [valid] | 루트 호스팅, Cloudflare Pages |
+| D-03 | 코럴은 두 토큰으로 나눈다. 흰 글자가 얹히는 곳은 `--accent-strong: #CE4729`(4.61:1), 글자 없는 장식은 `--accent: #FF7A59` | [valid] | 코럴 하나를 진하게 교체, 버튼 글자를 ink로 |
+| D-04 | IndexedDB는 `idb` 래퍼로 쓰고 자체 CRUD 래퍼를 만들지 않는다 | [valid] | dexie(yomenai와 같게), 생 IndexedDB API |
+| D-05 | 스키마 변경은 `upgrade` 안의 버전별 fallthrough로 처리한다. `DB_VERSION`과 `migrations` 배열이 한 자리에 있다 | [valid] | 버전마다 별도 모듈 |
+| D-06 | 단계 0 측정 하네스는 브라우저에서 돈다(`/bench/`). node + sharp로 따로 만들지 않는다 | [valid] | node 스크립트 + sharp/@napi-rs/canvas |
+| D-07 | 전처리 코드는 `src/ocr/preprocess.ts` 한 곳에 두고 bench와 앱이 같이 쓴다 | [valid] | bench 전용 구현 |
+| D-08 | 로캘 팩은 `src/ocr/locale/schema.json`(JSON Schema draft-07)으로 검증한다. 검증은 ajv | [valid] | 손으로 쓴 검증 함수 |
+| D-09 | 금액은 통화 최소 단위 정수. 지수는 `src/money.ts`의 표에서 읽고 모르는 통화는 2로 본다 | [valid] | 소수점 실수 저장 |
+| D-10 | Tesseract 자산은 `public/ocr/`에 두고 SW 런타임 캐시(CacheFirst)로 받는다. 프리캐시에 넣지 않는다 | [valid] | 프리캐시 포함, IndexedDB 캐시(`cacheMethod` 기본값) |
+| D-11 | 홈 화면 아이콘은 SVG 하나 + iOS용 PNG 하나. 생성 스크립트를 저장소에 두지 않는다 | [valid] | 크기별 PNG 세트, 빌드 시 생성 |

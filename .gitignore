@@ -1,0 +1,22 @@
+node_modules
+dist
+dev-dist
+*.local
+.env
+.env.*
+!.env.example
+
+# 측정용 영수증 원본과 중간 산출물 — 개인 지출 내역이라 공개 저장소에 올리지 않는다
+bench/receipts/*
+!bench/receipts/.gitkeep
+bench/results/*
+!bench/results/.gitkeep
+bench/ocr-output/*
+!bench/ocr-output/.gitkeep
+bench/truth.csv
+
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea
