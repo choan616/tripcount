@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TripCount · 단계 0 OCR 측정</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        max-width: 1100px;
+        font:
+          15px/1.5 Pretendard,
+          'Noto Sans KR',
+          system-ui,
+          sans-serif;
+        color: #132238;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 12px 0 28px;
+        font-size: 13px;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #e6ecf2;
+        padding: 6px 8px;
+        text-align: left;
+      }
+      td.num,
+      th.num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .hit {
+        color: #1fa98b;
+        font-weight: 600;
+      }
+      .miss {
+        color: #ce4729;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 20px;
+        border: 0;
+        border-radius: 12px;
+        background: #ce4729;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button[disabled] {
+        opacity: 0.5;
+        cursor: default;
+      }
+      pre {
+        background: #f7f9fb;
+        padding: 12px;
+        overflow: auto;
+        font-size: 12px;
+      }
+      .note {
+        background: #fff4d6;
+        padding: 12px 16px;
+        border-radius: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>단계 0 · OCR 인식률 측정</h1>
+    <div id="setup"></div>
+    <p><button id="run" type="button">측정 시작</button> <span id="progress"></span></p>
+    <div id="out"></div>
+    <script type="module" src="./bench.ts"></script>
+  </body>
+</html>

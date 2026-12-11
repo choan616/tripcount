@@ -1,0 +1,192 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "tripcount/ocr-locale-pack",
+  "title": "영수증 파서 로캘 팩",
+  "description": "나라마다 바꿔 끼우는 데이터. 공통 엔진(형태 필터 → 라벨 판정 → 계산 검증 → 위치)은 코드에 있고 이 파일은 키워드와 표기만 담는다. 나라를 추가할 때 코드를 고치지 않는 것이 목적이다 (F-25).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "countries",
+    "ocrLangs",
+    "number",
+    "currencies",
+    "totalKeywords",
+    "excludeKeywords",
+    "tax",
+    "tip",
+    "dateFormats",
+    "paymentKeywords"
+  ],
+  "properties": {
+    "id": {
+      "description": "팩 식별자. 파일명과 같게 둔다 (kr.json → \"kr\")",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "name": {
+      "description": "사람이 읽는 이름 (한국, 일본, 영어권)",
+      "type": "string",
+      "minLength": 1
+    },
+    "countries": {
+      "description": "이 팩을 쓸 나라. ISO 3166-1 alpha-2. 여행의 countries 와 맞춰 고른다. 한 나라를 두 팩이 claim 하면 검증이 막는다",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Z]{2}$" }
+    },
+    "ocrLangs": {
+      "description": "Tesseract 언어 코드. 쓰는 순서대로 (예: [\"kor\", \"eng\"])",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z]{3}(_[a-z]+)?$" }
+    },
+    "number": {
+      "description": "숫자 표기. 금액 문자열을 최소 단위 정수로 바꿀 때 쓴다",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["groupSeparator", "decimalSeparator", "decimalDigits"],
+      "properties": {
+        "groupSeparator": {
+          "description": "천 단위 구분자. 없으면 빈 문자열",
+          "type": "string",
+          "maxLength": 1
+        },
+        "decimalSeparator": {
+          "description": "소수점. 소수를 안 쓰면 빈 문자열",
+          "type": "string",
+          "maxLength": 1
+        },
+        "decimalDigits": {
+          "description": "소수 자릿수. 원·엔은 0, 달러·유로는 2",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        }
+      }
+    },
+    "currencies": {
+      "description": "이 나라 영수증에 나오는 통화. 첫 항목이 기본값이다",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "symbols"],
+        "properties": {
+          "code": { "type": "string", "pattern": "^[A-Z]{3}$" },
+          "symbols": {
+            "description": "영수증에 찍히는 표기 (₩, 원, ¥, 円, $)",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "totalKeywords": {
+      "description": "합계 줄을 가리키는 키워드. 실제 영수증에 찍히는 표기만 넣는다",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "subtotalKeywords": {
+      "description": "소계 줄. 계산 검증(소계 + 세금 = 합계)에 쓴다",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "taxKeywords": {
+      "description": "세금 줄. 외세일 때 소계에 더해 합계를 맞춘다",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "excludeKeywords": {
+      "description": "합계로 쓰면 안 되는 줄. 받은 돈·거스름돈·포함 세금 등",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "tax": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "description": "included = 가격에 포함, excluded = 별도 가산, mixed = 한 영수증에 둘이 섞임(일본)",
+          "enum": ["included", "excluded", "mixed"]
+        }
+      }
+    },
+    "tip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["present"],
+      "properties": {
+        "present": {
+          "description": "팁 줄이 있는지. true 면 팁을 더한 최종 금액을 합계로 본다",
+          "type": "boolean"
+        },
+        "keywords": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "dateFormats": {
+      "description": "날짜 표기. YYYY·YY·MM·M·DD·D·HH·mm 토큰과 나머지 글자는 그대로 맞춘다 (예: \"YYYY/MM/DD\", \"YYYY年M月D日\")",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "eras": {
+      "description": "연호 표기. 있으면 dateFormats 의 EE 토큰이 이 목록과 맞춰진다 (일본 令和)",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "startYear"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "startYear": {
+            "description": "연호 1년의 서력 연도 (令和 1년 = 2019)",
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "paymentKeywords": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cash", "card"],
+      "properties": {
+        "cash": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "card": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "unverified": {
+      "description": "출처가 없어 넣지 않은 항목. data-writer 가 여기에 남기고 사용자가 검수한다",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "value", "reason"],
+        "properties": {
+          "field": { "type": "string", "minLength": 1 },
+          "value": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "notes": { "type": "string" }
+  }
+}
