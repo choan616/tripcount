@@ -1,0 +1,193 @@
+// IndexedDB 엔티티 타입과 스토어·인덱스 정의. 데이터 모델의 근거는 docs/PRD.md
+import type { DBSchema } from 'idb'
+
+/** 'YYYY-MM-DD' */
+export type IsoDate = string
+/** 'YYYY-MM-DDTHH:mm' — 시간대 없는 현지 시각. 여행지 시각으로 읽고 쓴다 */
+export type IsoDateTime = string
+/** 'HH:mm' */
+export type ClockTime = string
+/** ISO 4217 통화 코드 (KRW, JPY, USD …) */
+export type CurrencyCode = string
+
+/**
+ * 금액은 **통화 최소 단위 정수**다. 원·엔은 그대로, 달러·유로는 센트.
+ * 부동소수점 오차를 피하려는 것이고, 소수 자릿수는 통화마다 달라서
+ * 보여 줄 때만 로캘 팩의 `number.decimalDigits` 로 나눈다.
+ */
+export type MinorAmount = number
+
+export interface Traveler {
+  id: string
+  name: string
+}
+
+export interface Trip {
+  id: string
+  name: string
+  /** 준비 지출을 받기 시작하는 날. 비우면 startDate 와 같게 본다 (F-06) */
+  prepStartDate?: IsoDate
+  /** 비워 둘 수 있다 — 날짜가 없으면 '계획 중' 여행이다 (F-01) */
+  startDate?: IsoDate
+  endDate?: IsoDate
+  /** ISO 3166-1 alpha-2. 로캘 팩을 고르는 근거다 (F-25) */
+  countries: string[]
+  baseCurrency: CurrencyCode
+  /** 환산해 합산할 통화. 기본 KRW */
+  homeCurrency: CurrencyCode
+  /** homeCurrency 기준 (F-13) */
+  budget?: MinorAmount
+  travelers: Traveler[]
+  /** 여행지 테마 (F-26, v1). 없으면 기본 테마 */
+  themeSlug?: string
+  createdAt: IsoDateTime
+}
+
+export interface ScheduleItem {
+  id: string
+  tripId: string
+  date: IsoDate
+  /** 영수증 시각을 일정에 붙일 때 쓰는 범위 (F-04) */
+  startTime?: ClockTime
+  endTime?: ClockTime
+  title: string
+  place?: string
+  /** 구글 장소 ID와 좌표 (F-28, v1) */
+  placeId?: string
+  lat?: number
+  lng?: number
+  memo?: string
+  /** 같은 날 안에서의 순서 */
+  order: number
+}
+
+export type PaymentMethod = 'cash' | 'card'
+export type ExpensePhase = 'prep' | 'trip' | 'after'
+export type ExpenseSource = 'manual' | 'ocr'
+
+export interface Expense {
+  id: string
+  tripId: string
+  /** 비어 있으면 그날의 '미배정' (F-04) */
+  scheduleItemId?: string
+  /** 지출한 통화의 금액 */
+  amount: MinorAmount
+  currency: CurrencyCode
+  /**
+   * 현금만 채운다. 지출 시점 환율을 함께 남겨 두면 환율이 바뀌어도 결산이 흔들리지 않는다.
+   * 카드는 비우고 amountHome 을 사용자가 명세서를 보고 직접 넣는다 (F-12)
+   */
+  rateToHome?: number
+  /** 비어 있으면 '원화 미확정'으로 표시한다 (F-12) */
+  amountHome?: MinorAmount
+  /** Traveler.id */
+  paidBy: string
+  /** Traveler.id 목록. 기본은 전원 균등 분할 (F-23) */
+  splitAmong: string[]
+  categoryId: string
+  paymentMethod: PaymentMethod
+  /** 날짜로 자동 지정하고 수동 변경할 수 있다 (F-06) */
+  phase: ExpensePhase
+  spentAt: IsoDateTime
+  merchant?: string
+  memo?: string
+  source: ExpenseSource
+  /** OCR 결과를 사용자가 아직 확인하지 않았다 — S7 에서 '확인 필요'인 채로 저장한 것 */
+  needsReview?: boolean
+  /** 구글 시트로 보낸 시각 (F-20, v1) */
+  syncedAt?: IsoDateTime
+  createdAt: IsoDateTime
+}
+
+export interface Receipt {
+  id: string
+  expenseId: string
+  /** 압축한 원본 이미지 (F-09) */
+  image: Blob
+  /** 파싱 규칙을 고친 뒤 과거 영수증으로 회귀 테스트를 돌리려고 남긴다 */
+  ocrText: string
+  /** 0~100. Tesseract 의 평균 신뢰도 */
+  ocrConfidence: number
+  /** 파서가 뽑은 필드와 후보 (F-10 강조 표시의 근거) */
+  parsedFields: Record<string, unknown>
+  createdAt: IsoDateTime
+}
+
+export interface Category {
+  id: string
+  name: string
+  icon: string
+  color: string
+  isDefault: boolean
+  order: number
+}
+
+/** 사용자가 고친 가게명 → 분류 매핑. 다음 추천에 쓴다 (F-11, v1) */
+export interface MerchantRule {
+  pattern: string
+  categoryId: string
+  hitCount: number
+  updatedAt: IsoDateTime
+}
+
+/** 하루 1회 캐시한 환율. 오프라인이면 마지막 값을 쓴다 (F-12) */
+export interface ExchangeRate {
+  date: IsoDate
+  base: CurrencyCode
+  quote: CurrencyCode
+  rate: number
+  source: 'api' | 'manual'
+}
+
+/** 환율 공급원, API 키, 마지막 백업 시각 등 앱 설정 (S10) */
+export interface Setting {
+  key: string
+  value: unknown
+}
+
+export interface TripCountDB extends DBSchema {
+  trips: {
+    key: string
+    value: Trip
+    /** startDate 가 없는 '계획 중' 여행은 이 인덱스에 안 들어온다 */
+    indexes: { 'by-startDate': IsoDate }
+  }
+  scheduleItems: {
+    key: string
+    value: ScheduleItem
+    indexes: { 'by-trip': string; 'by-trip-date': [string, IsoDate] }
+  }
+  expenses: {
+    key: string
+    value: Expense
+    indexes: {
+      'by-trip': string
+      'by-trip-spentAt': [string, IsoDateTime]
+      'by-trip-category': [string, string]
+      'by-schedule': string
+    }
+  }
+  receipts: {
+    key: string
+    value: Receipt
+    indexes: { 'by-expense': string }
+  }
+  categories: {
+    key: string
+    value: Category
+    indexes: { 'by-order': number }
+  }
+  merchantRules: {
+    key: string
+    value: MerchantRule
+  }
+  exchangeRates: {
+    /** [date, base, quote] 복합 키 */
+    key: [IsoDate, CurrencyCode, CurrencyCode]
+    value: ExchangeRate
+  }
+  settings: {
+    key: string
+    value: Setting
+  }
+}

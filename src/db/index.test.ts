@@ -1,0 +1,113 @@
+// IndexedDB 스키마 고정 — 스토어·인덱스 구성과 재접속 후 데이터 유지를 확인한다
+import 'fake-indexeddb/auto'
+import { afterEach, describe, expect, it } from 'vitest'
+import { closeTripCountDB, DB_NAME, DB_VERSION, openTripCountDB } from './index.ts'
+import type { Expense, Trip } from './schema.ts'
+
+/** 스토어마다 있어야 하는 인덱스. 여기를 고치면 upgrade 블록도 같이 고친다 */
+const EXPECTED: Record<string, string[]> = {
+  trips: ['by-startDate'],
+  scheduleItems: ['by-trip', 'by-trip-date'],
+  expenses: ['by-trip', 'by-trip-spentAt', 'by-trip-category', 'by-schedule'],
+  receipts: ['by-expense'],
+  categories: ['by-order'],
+  merchantRules: [],
+  exchangeRates: [],
+  settings: [],
+}
+
+const trip: Trip = {
+  id: 't1',
+  name: '오사카 4일',
+  startDate: '2026-12-18',
+  endDate: '2026-12-21',
+  countries: ['JP'],
+  baseCurrency: 'JPY',
+  homeCurrency: 'KRW',
+  budget: 800_000,
+  travelers: [{ id: 'p1', name: '나' }],
+  createdAt: '2026-12-11T10:00',
+}
+
+function expense(id: string, spentAt: string, amount: number): Expense {
+  return {
+    id,
+    tripId: 't1',
+    amount,
+    currency: 'JPY',
+    rateToHome: 9.4,
+    amountHome: Math.round(amount * 9.4),
+    paidBy: 'p1',
+    splitAmong: ['p1'],
+    categoryId: 'food',
+    paymentMethod: 'cash',
+    phase: 'trip',
+    spentAt,
+    source: 'manual',
+    createdAt: '2026-12-18T15:00',
+  }
+}
+
+afterEach(async () => {
+  await closeTripCountDB()
+  await new Promise<void>((resolve, reject) => {
+    const req = indexedDB.deleteDatabase(DB_NAME)
+    req.onsuccess = () => resolve()
+    req.onerror = () => reject(new Error('DB 삭제 실패'))
+  })
+})
+
+describe('openTripCountDB', () => {
+  it('DB_VERSION 으로 열고 스토어와 인덱스를 모두 만든다', async () => {
+    const db = await openTripCountDB()
+    expect(db.version).toBe(DB_VERSION)
+    expect([...db.objectStoreNames].sort()).toEqual(Object.keys(EXPECTED).sort())
+
+    const tx = db.transaction([...db.objectStoreNames])
+    for (const [store, indexes] of Object.entries(EXPECTED)) {
+      const names = [...tx.objectStore(store as 'trips').indexNames].sort()
+      expect(names, store).toEqual([...indexes].sort())
+    }
+  })
+
+  it('같은 연결을 돌려 쓴다', async () => {
+    expect(await openTripCountDB()).toBe(await openTripCountDB())
+  })
+
+  it('닫고 다시 열어도 데이터가 남는다', async () => {
+    const first = await openTripCountDB()
+    await first.put('trips', trip)
+    await closeTripCountDB()
+
+    const again = await openTripCountDB()
+    expect(again.version).toBe(DB_VERSION)
+    expect(await again.get('trips', 't1')).toEqual(trip)
+  })
+
+  it('날짜 구간으로 지출을 훑는다', async () => {
+    const db = await openTripCountDB()
+    await Promise.all([
+      db.put('expenses', expense('e1', '2026-12-18T09:10', 480)),
+      db.put('expenses', expense('e2', '2026-12-18T19:40', 3_200)),
+      db.put('expenses', expense('e3', '2026-12-19T12:00', 1_100)),
+    ])
+
+    const day = await db.getAllFromIndex(
+      'expenses',
+      'by-trip-spentAt',
+      IDBKeyRange.bound(['t1', '2026-12-18T00:00'], ['t1', '2026-12-18T23:59']),
+    )
+    expect(day.map((e) => e.id)).toEqual(['e1', 'e2'])
+    expect(day.reduce((sum, e) => sum + e.amount, 0)).toBe(3_680)
+  })
+
+  it('환율은 날짜·기준·대상 복합 키로 한 건만 남는다', async () => {
+    const db = await openTripCountDB()
+    const row = { date: '2026-12-18', base: 'JPY', quote: 'KRW', rate: 9.4, source: 'api' } as const
+    await db.put('exchangeRates', row)
+    await db.put('exchangeRates', { ...row, rate: 9.42, source: 'manual' })
+
+    expect(await db.count('exchangeRates')).toBe(1)
+    expect(await db.get('exchangeRates', ['2026-12-18', 'JPY', 'KRW'])).toMatchObject({ rate: 9.42 })
+  })
+})
