@@ -7,6 +7,7 @@ import { DB_VERSION, openTripCountDB } from './db/index.ts'
 function Placeholder(): React.JSX.Element {
   const [stores, setStores] = useState<readonly string[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [sw, setSw] = useState<readonly string[]>(['서비스워커 확인 중…'])
 
   useEffect(() => {
     let alive = true
@@ -17,6 +18,39 @@ function Placeholder(): React.JSX.Element {
       .catch((e: unknown) => {
         if (alive) setError(e instanceof Error ? e.message : String(e))
       })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  // iOS 에는 콘솔이 없어 서비스워커 상태를 화면에 찍는다. 단계 2 에서 설치 확인이 끝나면 지운다
+  useEffect(() => {
+    let alive = true
+    const probe = async (): Promise<string[]> => {
+      const lines = [`보안 컨텍스트 ${String(window.isSecureContext)}`]
+      if (!('serviceWorker' in navigator)) return [...lines, 'serviceWorker 미지원']
+      try {
+        const base = import.meta.env.BASE_URL
+        const reg = await navigator.serviceWorker.register(`${base}sw.js`, { scope: base })
+        const worker = reg.installing ?? reg.waiting ?? reg.active
+        lines.push(`등록됨 ${reg.scope}`, `상태 ${worker?.state ?? '없음'}`)
+      } catch (e: unknown) {
+        lines.push(`등록 실패 — ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`)
+      }
+      lines.push(`controller ${navigator.serviceWorker.controller === null ? '없음' : '있음'}`)
+      try {
+        const keys = await caches.keys()
+        lines.push(`캐시 ${keys.length === 0 ? '없음' : keys.join(', ')}`)
+        const pre = keys.find((k) => k.includes('precache'))
+        if (pre !== undefined) lines.push(`프리캐시 ${(await (await caches.open(pre)).keys()).length}개`)
+      } catch (e: unknown) {
+        lines.push(`캐시 읽기 실패 — ${e instanceof Error ? e.message : String(e)}`)
+      }
+      return lines
+    }
+    void probe().then((lines) => {
+      if (alive) setSw(lines)
+    })
     return () => {
       alive = false
     }
@@ -60,6 +94,17 @@ function Placeholder(): React.JSX.Element {
             </ul>
           </>
         )}
+
+        <section style={{ marginTop: 28 }}>
+          <p style={{ margin: 0, color: 'var(--ink-sub)', fontSize: 'var(--size-sub)' }}>서비스워커</p>
+          <ul style={{ margin: '8px 0 0', padding: 0, listStyle: 'none', fontSize: 'var(--size-sub)' }}>
+            {sw.map((line) => (
+              <li key={line} style={{ padding: '8px 0', borderTop: '1px solid var(--rule)', wordBreak: 'break-all' }}>
+                {line}
+              </li>
+            ))}
+          </ul>
+        </section>
       </main>
 
       <footer style={{ padding: `var(--gutter) var(--gutter) calc(var(--gutter) + var(--safe-bottom))` }}>
