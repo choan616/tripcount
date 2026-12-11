@@ -23,11 +23,15 @@
 
 ## 단계 1 — 기반
 
-배포까지 끝났다(https://choan616.github.io/tripcount/). 남은 건 실기기 확인뿐이다.
+끝났다. 배포(https://choan616.github.io/tripcount/), iOS 홈 화면 설치, 오프라인 열기까지 실기기에서 확인했다.
 
-- [ ] 폰에서 https://choan616.github.io/tripcount/ 를 열어 화면 아래 '서비스워커' 패널을 읽는다. 등록 성공/실패와 캐시 개수가 찍힌다
-- [ ] 그 결과에 따라 오프라인 열기를 고친 뒤 홈 화면 설치와 오프라인 열기를 확인한다
-- [ ] 확인이 끝나면 App.tsx 의 서비스워커 진단 패널을 지운다
+## 단계 2 들어가기 전에 고칠 것
+
+stage-reviewer 가 올린 것 중 화면이 붙기 전에 처리하는 편이 싼 세 가지다.
+
+- [ ] `src/db/index.ts` 열기 실패가 영구 캐시된다. `connection ??= openDB(...)` 는 거부된 Promise 도 들고 있어, 한 번 실패하면 새로고침 전까지 계속 같은 거부를 돌려준다. `.catch` 로 `connection = null` 후 rethrow
+- [ ] `src/db/index.ts` `blocking()` 이 연결을 닫은 뒤 돌아올 길이 없다. 다시 열면 코드에 박힌 `DB_VERSION` 으로 열려 해서 VersionError 다. 조용히 닫지 말고 '새로고침 필요' 상태를 남긴다. v2 를 올리는 날 터진다
+- [ ] `src/styles/tokens.css` `--info: #2D7DD2` 가 흰 바탕에서 4.22:1 이다. `global.css` 에서 링크 색으로 쓰므로 AA 미달이다
 
 ## 단계 2 이후
 
