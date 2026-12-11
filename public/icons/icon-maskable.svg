@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="TripCount">
+  <title>TripCount</title>
+  <!-- maskable 전용. 배경은 모서리까지 꽉 채우고(안드로이드가 자기 마스크를 덧씌운다),
+       그림은 가운데 80% 안전 영역 안에만 둔다. 둥근 모서리는 icon.svg 쪽에 있다 -->
+  <rect width="512" height="512" fill="#FFE4D6" />
+  <rect y="256" width="512" height="256" fill="#FFFFFF" />
+  <circle cx="256" cy="187" r="59" fill="#CE4729" />
+  <rect x="163" y="306" width="186" height="19" rx="9.5" fill="#132238" />
+  <rect x="163" y="349" width="112" height="19" rx="9.5" fill="#132238" />
+</svg>

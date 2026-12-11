@@ -14,4 +14,5 @@
 | D-08 | 로캘 팩은 `src/ocr/locale/schema.json`(JSON Schema draft-07)으로 검증한다. 검증은 ajv | [valid] | 손으로 쓴 검증 함수 |
 | D-09 | 금액은 통화 최소 단위 정수. 지수는 `src/money.ts`의 표에서 읽고 모르는 통화는 2로 본다 | [valid] | 소수점 실수 저장 |
 | D-10 | Tesseract 자산은 `public/ocr/`에 두고 SW 런타임 캐시(CacheFirst)로 받는다. 프리캐시에 넣지 않는다 | [valid] | 프리캐시 포함, IndexedDB 캐시(`cacheMethod` 기본값) |
-| D-11 | 홈 화면 아이콘은 SVG 하나 + iOS용 PNG 하나. 생성 스크립트를 저장소에 두지 않는다 | [valid] | 크기별 PNG 세트, 빌드 시 생성 |
+| D-11 | 홈 화면 아이콘은 SVG 둘(any·maskable) + iOS용 PNG 하나. 생성 스크립트를 저장소에 두지 않는다 | [valid] | 크기별 PNG 세트, 빌드 시 생성, any 하나를 maskable 로 겸용 |
+| D-12 | 원격·실기기 테스트는 GitHub Pages 배포로 한다. 터널이나 로컬 인증서를 쓰지 않는다 | [valid] | ngrok 터널, LAN + 자체 서명 인증서 |

@@ -26,7 +26,7 @@
 코드·테스트·빌드는 끝났고 로컬 오프라인 동작까지 확인했다. 남은 건 실기기 확인과 배포다.
 
 - [ ] 실기기(iOS Safari / Android Chrome)에서 홈 화면 설치와 오프라인 열기를 확인한다. 로컬호스트가 아닌 HTTPS가 필요하므로 Pages 배포 후에 한다
-- [ ] GitHub Pages 배포 워크플로(`.github/workflows/deploy.yml`)와 첫 푸시
+- [ ] GitHub 저장소 Settings → Pages 에서 소스를 'GitHub Actions' 로 바꾼다. 이걸 안 하면 워크플로가 배포 단계에서 실패한다
 
 ## 단계 2 이후
 

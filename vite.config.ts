@@ -24,7 +24,7 @@ export default defineConfig(({ command, isPreview }) => {
       react(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
+        includeAssets: ['icons/apple-touch-icon.png'],
         manifest: {
           name: 'TripCount — 여행 가계부',
           short_name: 'TripCount',
@@ -38,7 +38,9 @@ export default defineConfig(({ command, isPreview }) => {
           theme_color: '#FFE4D6',
           icons: [
             { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-            { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
+            // maskable 은 모서리까지 꽉 찬 별도 파일이라야 한다. icon.svg 는 둥근 모서리가
+            // 그려져 있어 안드로이드 마스크 아래에서 모서리에 빈 틈이 보인다
+            { src: 'icons/icon-maskable.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
           ],
         },
         workbox: {
