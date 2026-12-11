@@ -1,0 +1,75 @@
+/* B안 '여행의 설렘' 디자인 토큰 — 색·타이포·모션. 값의 근거는 docs/implementation-plan.md 디자인 컨셉 */
+
+:root {
+  /* 공통 색 */
+  --surface: #ffffff;
+  --ink: #132238;
+  --ink-sub: #4f5d70;
+  --rule: #e6ecf2;
+
+  /* 코럴 둘로 나눈다. 흰 글자가 얹히는 곳은 accent-strong 만 쓴다 —
+     #FF7A59 에 흰 글자는 2.57:1 로 WCAG AA(4.5:1)에 못 미친다 (decisions.md D-03) */
+  --accent: #ff7a59; /* 글자 없는 장식: 진행 바, 탭 표시, 강조선 */
+  --accent-strong: #ce4729; /* 흰 글자가 얹히는 곳: 주 버튼, 추가 버튼 (흰 글자 4.61:1) */
+  --accent-ink: #b23f22; /* 테마 배경 위 코럴 글자 (복숭아 #FFE4D6 위 4.78:1) */
+
+  --info: #2d7dd2; /* 예산 진행, 링크, 선택 상태 */
+  --attention: #fff4d6; /* 확인 필요·알림 배경 */
+  --on-accent: #ffffff;
+
+  /* 분류 색 */
+  --cat-flight: #2d7dd2;
+  --cat-lodging: #7b61d9;
+  --cat-food: #f2a93b;
+  --cat-cafe: #c98b5b;
+  --cat-shopping: #e05a8a;
+  --cat-transit: #1fa98b;
+  --cat-sightseeing: #6dbe45;
+  --cat-telecom: #5b7a99;
+  --cat-etc: #a7b0ba;
+
+  /* 여행지 테마 — 화면 위쪽 배경. 여행마다 데이터로 덮어쓴다(F-26, v1).
+     기본은 하늘색이고 시안의 오사카 값은 아래 .theme-osaka 에 있다 */
+  --theme-list: #d9eaff;
+  --theme-schedule: #d9eaff;
+  --theme-entry: #d9eaff;
+  --theme-receipt: #ddf4ea;
+  --theme-summary: #1e2e4a;
+  --theme-summary-ink: #ffffff;
+
+  /* 타이포 */
+  --font-sans: Pretendard, 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  --font-jp: 'Noto Sans JP', var(--font-sans); /* 일본어 가게명 */
+  --size-amount: 32px;
+  --size-title: 20px;
+  --size-body: 15px;
+  --size-sub: 13px;
+  --weight-amount: 600;
+  --weight-body: 400;
+
+  /* 모션 — 튀는 효과는 쓰지 않는다 */
+  --dur: 300ms;
+  --dur-screen: 400ms;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1); /* ease-out */
+
+  /* 치수 */
+  --tap: 44px; /* 최소 터치 영역 */
+  --gutter: 24px;
+  --radius: 12px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.theme-osaka {
+  --theme-list: #ffe4d6;
+  --theme-schedule: #d9eaff;
+  --theme-entry: #d9eaff;
+  --theme-receipt: #ddf4ea;
+  --theme-summary: #1e2e4a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: 1ms;
+    --dur-screen: 1ms;
+  }
+}

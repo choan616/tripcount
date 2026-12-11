@@ -1,0 +1,71 @@
+/* 전역 기본값 — 리셋, 금액 고정폭 숫자, 모션 기본값. 토큰은 tokens.css */
+
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--size-body);
+  font-weight: var(--weight-body);
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  /* 가계부는 목록을 쓸어 보는 화면이라 당겨서 새로 고침이 거슬린다 */
+  overscroll-behavior-y: contain;
+}
+
+#root {
+  min-height: 100%;
+}
+
+/* 금액은 고정폭 숫자로 오른쪽 정렬한다 (디자인 원칙 1) */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* 주요 버튼·아이콘 버튼의 최소 터치 영역 */
+button {
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+a {
+  color: var(--info);
+}
+
+:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 켜져 있으면 움직임은 전부 페이드로 바꾼다 (디자인 컨셉 모션) */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

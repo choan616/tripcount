@@ -1,0 +1,18 @@
+// 앱 진입점 — React 루트를 붙이고 전역 스타일과 라우터를 건다
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
+import App from './App.tsx'
+import './styles/global.css'
+
+const root = document.getElementById('root')
+if (root === null) throw new Error('#root 요소가 없다')
+
+createRoot(root).render(
+  <StrictMode>
+    {/* 배포가 /tripcount/ 서브패스라 basename 을 base 에서 가져온다 (vite.config.ts) */}
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <App />
+    </BrowserRouter>
+  </StrictMode>,
+)

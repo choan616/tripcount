@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="TripCount">
+  <title>TripCount</title>
+  <!-- 디자인 원칙 '위는 여행, 아래는 가계부' 를 그대로 둔다. 사용자가 교체할 자리다 -->
+  <defs>
+    <clipPath id="squircle">
+      <rect width="512" height="512" rx="116" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect width="512" height="512" fill="#FFE4D6" />
+    <rect y="256" width="512" height="256" fill="#FFFFFF" />
+    <circle cx="256" cy="170" r="74" fill="#CE4729" />
+    <rect x="140" y="318" width="232" height="24" rx="12" fill="#132238" />
+    <rect x="140" y="372" width="140" height="24" rx="12" fill="#132238" />
+  </g>
+</svg>
