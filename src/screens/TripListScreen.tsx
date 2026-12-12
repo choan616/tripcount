@@ -5,6 +5,8 @@ import { countryName } from '../trip/countries.ts'
 import { dayOfTrip, diffDays, formatTripRange, todayIso, tripLengthDays, tripStatus } from '../trip/dates.ts'
 import { featuredTrip, groupTrips } from '../trip/order.ts'
 import { formatMoney } from '../money.ts'
+import { backupOverdue, lastBackupAt } from '../backup/backup.ts'
+import { hasGoogleClientId } from '../backup/drive.ts'
 import { Icon } from '../ui/icons.tsx'
 import { LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
@@ -53,6 +55,21 @@ function TripRow({ trip, today }: { trip: Trip; today: string }): React.JSX.Elem
   )
 }
 
+/** 백업한 지 7일이 넘었거나 한 번도 안 했으면 위에 알린다. iOS 가 오래 안 쓴 웹앱 저장소를 지울 수 있어서다 (D-46) */
+function BackupReminder({ hasData }: { hasData: boolean }): React.JSX.Element | null {
+  const [state] = useLoad(lastBackupAt, [])
+  if (!hasGoogleClientId() || state.status !== 'ready' || !backupOverdue(state.data, hasData, new Date())) return null
+  const text = state.data === null ? '아직 백업하지 않았어요.' : `마지막 백업이 ${diffDays(todayIso(new Date(state.data)), todayIso())}일 전이에요.`
+  return (
+    <div className="notice" role="status">
+      <span className="notice-text">{text} 폰을 바꾸거나 기록이 지워져도 되살릴 수 있게 구글 드라이브에 백업해 두세요.</span>
+      <Link to="/settings" className="notice-link">
+        백업하기
+      </Link>
+    </div>
+  )
+}
+
 function Section({ title, trips, today }: { title: string; trips: Trip[]; today: string }): React.JSX.Element | null {
   if (trips.length === 0) return null
   return (
@@ -94,6 +111,7 @@ export default function TripListScreen(): React.JSX.Element {
       <main className="screen-body">
         {state.status === 'loading' && <Loading />}
         {state.status === 'error' && <LoadError error={state.error} />}
+        {state.status === 'ready' && <BackupReminder hasData={state.data.length > 0} />}
         {groups !== null && (
           <>
             <Section title="진행 중" trips={rest(groups.ongoing)} today={today} />

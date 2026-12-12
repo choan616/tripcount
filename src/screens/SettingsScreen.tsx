@@ -1,4 +1,4 @@
-// S10 설정 — 환율 공급원(F-12)과 분류 관리(F-17). 기본 분류는 순서만, 사용자 분류는 이름·색·순서·삭제까지 바꾼다
+// S10 설정 — 구글 드라이브 백업(F-19), 환율 공급원(F-12)과 분류 관리(F-17). 기본 분류는 순서만, 사용자 분류는 이름·색·순서·삭제까지 바꾼다
 import { useState } from 'react'
 import type { Category } from '../db/schema.ts'
 import { openTripCountDB } from '../db/index.ts'
@@ -18,6 +18,7 @@ import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { CURRENT, shortBuild } from '../pwa/version.ts'
+import BackupSection from './BackupSection.tsx'
 
 function ColorPicker({ value, onChange, label }: { value: string; onChange: (c: string) => void; label: string }): React.JSX.Element {
   return (
@@ -206,6 +207,7 @@ export default function SettingsScreen(): React.JSX.Element {
       </div>
 
       <main className="screen-body">
+        <BackupSection />
         <RateSection />
         <section className="list-section">
           <h2 className="section-title">분류</h2>

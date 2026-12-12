@@ -1393,3 +1393,26 @@ button.fab {
 .check-row .sub {
   font-size: var(--size-sub);
 }
+
+/* S10 백업 — 지금 백업(주)·복원(보조)을 나란히 */
+.backup-section .primary-button {
+  margin-top: 4px;
+}
+.backup-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 4px;
+}
+.secondary-button {
+  height: 52px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+.secondary-button:disabled {
+  opacity: 0.5;
+}
