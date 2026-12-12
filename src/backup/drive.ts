@@ -1,8 +1,10 @@
-// 구글 로그인(GIS 토큰)과 드라이브 REST 호출 — 백업 폴더 하나의 파일만 읽고 쓴다 (yomenai googleDrive.ts 이식)
+// 구글 로그인(GIS 토큰)과 드라이브 REST 호출 — 백업 폴더와 공유 여행 파일을 읽고 쓰고, 공유받은 파일은 Picker 로 고른다 (yomenai googleDrive.ts 이식)
 //
 // gapi 클라이언트는 안 쓴다. GIS 로 얻은 토큰으로 Drive REST 를 fetch 로 부른다.
 // 범위는 drive.file — 이 앱(같은 OAuth 클라이언트)이 만든 파일만 보이고 건드린다 (D-42).
 // 클라이언트 ID 는 빌드 환경 변수에서만 읽는다. 시크릿은 쓰지 않는다 (D-45).
+
+import type { ShareDrive } from '../share/sync.ts'
 
 /** URL 형태(`https://…/`)로 잘못 넣어도 맨몸 client_id 로 고친다. yomenai 에서 invalid_client 로 한 번 겪었다 */
 export function normalizeClientId(raw: string | undefined): string | null {
@@ -12,13 +14,29 @@ export function normalizeClientId(raw: string | undefined): string | null {
 const CLIENT_ID = normalizeClientId(import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)
 const SCOPE = 'https://www.googleapis.com/auth/drive.file'
 const FOLDER_NAME = 'TripCount 백업'
+/** 공유 여행 파일은 백업 폴더와 따로 둔다 — 백업의 정리 단계가 손대지 않게 (D-48) */
+const SHARE_FOLDER_NAME = 'TripCount 공유'
 const GIS_SRC = 'https://accounts.google.com/gsi/client'
+/** Picker 를 불러오는 구글 API 로더. 구글이 이 주소에서만 내준다 (D-50) */
+const GAPI_SRC = 'https://apis.google.com/js/api.js'
+/** Picker 는 API 키가 있어야 뜬다. 비밀값이 아니라 배포된 JS 에 보인다. 웹사이트 제한을 걸어 쓴다 (D-50) */
+const API_KEY = (import.meta.env.VITE_GOOGLE_API_KEY as string | undefined)?.trim() || null
 const DRIVE_API = 'https://www.googleapis.com/drive/v3'
 const DRIVE_UPLOAD = 'https://www.googleapis.com/upload/drive/v3'
 
 /** 이 빌드에 구글 클라이언트 ID 가 들어 있나. 없으면 설정에서 연결 버튼을 막는다 */
 export function hasGoogleClientId(): boolean {
   return CLIENT_ID !== null
+}
+
+/** 공유받은 여행을 열 수 있나(Picker 에 쓸 API 키까지 있나) */
+export function canPickSharedFiles(): boolean {
+  return CLIENT_ID !== null && API_KEY !== null
+}
+
+/** Picker 의 App ID 는 Cloud 프로젝트 번호다. OAuth 클라이언트 ID 의 앞 숫자가 그 번호다 */
+export function projectNumberOf(clientId: string): string {
+  return clientId.split('-')[0] ?? ''
 }
 
 export interface DriveFile {
@@ -72,7 +90,7 @@ let tokenClient: TokenClient | null = null
 let accessToken: string | null = null
 let tokenExpiresAt = 0
 let gisLoaded: Promise<void> | null = null
-let folderId: string | null = null
+const folderIds = new Map<string, string>()
 /** 진행 중인 토큰 요청의 결과를 받을 곳. 클라이언트는 한 번만 만들고 요청마다 이것만 바꾼다 */
 let settle: ((ok: boolean) => void) | null = null
 
@@ -136,7 +154,7 @@ export function disconnect(): void {
   if (accessToken !== null && window.google) window.google.accounts.oauth2.revoke(accessToken, () => {})
   accessToken = null
   tokenExpiresAt = 0
-  folderId = null
+  folderIds.clear()
 }
 
 function auth(extra?: Record<string, string>): HeadersInit {
@@ -153,24 +171,29 @@ async function check(res: Response, what: string): Promise<Response> {
   throw new Error(`드라이브 ${what} 실패 (${res.status})`)
 }
 
-async function findOrCreateFolder(): Promise<string> {
-  if (folderId !== null) return folderId
-  const q = encodeURIComponent(`name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)
+async function findOrCreateFolder(name: string = FOLDER_NAME): Promise<string> {
+  const cached = folderIds.get(name)
+  if (cached !== undefined) return cached
+  const q = encodeURIComponent(`name='${name}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)
   const found = (await (await check(await fetch(`${DRIVE_API}/files?q=${q}&fields=files(id)&spaces=drive`, { headers: auth() }), '폴더 찾기')).json()) as {
     files: { id: string }[]
   }
-  if (found.files[0] !== undefined) return (folderId = found.files[0].id)
+  if (found.files[0] !== undefined) {
+    folderIds.set(name, found.files[0].id)
+    return found.files[0].id
+  }
   const created = (await (
     await check(
       await fetch(`${DRIVE_API}/files?fields=id`, {
         method: 'POST',
         headers: auth({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ name: FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder' }),
+        body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder' }),
       }),
       '폴더 만들기',
     )
   ).json()) as { id: string }
-  return (folderId = created.id)
+  folderIds.set(name, created.id)
+  return created.id
 }
 
 async function listFiles(): Promise<DriveFile[]> {
@@ -209,6 +232,147 @@ async function upload(name: string, content: Blob, existingId?: string): Promise
 async function deleteFile(fileId: string): Promise<void> {
   const res = await fetch(`${DRIVE_API}/files/${fileId}`, { method: 'DELETE', headers: auth() })
   if (res.status !== 404) await check(res, '지우기')
+}
+
+async function fileVersion(fileId: string): Promise<string> {
+  const body = (await (await check(await fetch(`${DRIVE_API}/files/${fileId}?fields=version`, { headers: auth(), cache: 'no-store' }), '파일 정보')).json()) as {
+    version: string
+  }
+  return body.version
+}
+
+async function createInShareFolder(name: string, text: string): Promise<string> {
+  const form = new FormData()
+  form.append('metadata', new Blob([JSON.stringify({ name, parents: [await findOrCreateFolder(SHARE_FOLDER_NAME)] })], { type: 'application/json' }))
+  form.append('file', new Blob([text], { type: 'application/json' }))
+  const res = await check(await fetch(`${DRIVE_UPLOAD}/files?uploadType=multipart&fields=id`, { method: 'POST', headers: auth(), body: form }), '공유 파일 만들기')
+  return ((await res.json()) as { id: string }).id
+}
+
+/** 공유 여행 파일 하나를 읽고 쓴다. 남이 만든 파일도 Picker 로 한 번 골랐으면 drive.file 범위로 다룰 수 있다 */
+export const googleShareDrive: ShareDrive = {
+  async read(fileId) {
+    // 버전을 먼저 본다. 그 뒤 내용이 바뀌었으면 쓰기 전 version() 검사에서 걸러진다
+    const version = await fileVersion(fileId)
+    return { text: await (await download(fileId)).text(), version }
+  },
+  version: fileVersion,
+  async write(fileId, text) {
+    await check(
+      await fetch(`${DRIVE_UPLOAD}/files/${fileId}?uploadType=media`, { method: 'PATCH', headers: auth({ 'Content-Type': 'application/json' }), body: text }),
+      '공유 파일 쓰기',
+    )
+  },
+  create: createInShareFolder,
+}
+
+/**
+ * 동행자를 공유 파일의 편집자로 넣는다. 드라이브가 동행자에게 알림 메일을 보내고, 메일에 앱에서 여는 링크를 적는다.
+ * 구글 계정이 없는 주소면 드라이브가 거절한다
+ */
+export async function inviteToSharedFile(fileId: string, email: string, joinUrl: string): Promise<void> {
+  const params = new URLSearchParams({
+    sendNotificationEmail: 'true',
+    emailMessage: `TripCount 여행 가계부를 같이 써요. 이 링크를 휴대폰에서 열고 '공유받은 여행 열기'를 눌러 주세요. ${joinUrl}`,
+  })
+  const res = await fetch(`${DRIVE_API}/files/${fileId}/permissions?${params}`, {
+    method: 'POST',
+    headers: auth({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ type: 'user', role: 'writer', emailAddress: email }),
+  })
+  if (res.status === 400) throw new Error('초대하지 못했어요. 구글 계정 주소인지 확인해 주세요')
+  await check(res, '초대')
+}
+
+interface PickerDoc {
+  id: string
+}
+interface PickerData {
+  action: string
+  docs?: PickerDoc[]
+}
+interface PickerApi {
+  Action: { PICKED: string; CANCEL: string }
+  ViewId: { DOCS: string }
+  DocsView: new (viewId: string) => {
+    setMimeTypes(types: string): unknown
+    setQuery(q: string): unknown
+    setFileIds(ids: string): unknown
+    setOwnedByMe(me: boolean): unknown
+  }
+  PickerBuilder: new () => {
+    addView(view: unknown): PickerBuilderChain
+  }
+}
+type PickerBuilderChain = {
+  addView(view: unknown): PickerBuilderChain
+  setOAuthToken(t: string): PickerBuilderChain
+  setDeveloperKey(k: string): PickerBuilderChain
+  setAppId(id: string): PickerBuilderChain
+  setTitle(t: string): PickerBuilderChain
+  setCallback(cb: (d: PickerData) => void): PickerBuilderChain
+  build(): { setVisible(v: boolean): void }
+}
+
+declare global {
+  interface Window {
+    gapi?: { load(name: string, cb: () => void): void }
+  }
+}
+
+let pickerLoaded: Promise<PickerApi> | null = null
+
+/** Picker 스크립트를 받는다. 설정·여행 목록에서 공유받기 버튼이 보일 때 미리 부른다 */
+export function preloadPicker(): Promise<PickerApi> {
+  pickerLoaded ??= new Promise<PickerApi>((resolve, reject) => {
+    const fail = (): void => {
+      pickerLoaded = null
+      reject(new Error('구글 파일 고르기 창을 받지 못했어요. 인터넷 연결을 확인해 주세요'))
+    }
+    const ready = (): void => window.gapi!.load('picker', () => resolve((window.google as unknown as { picker: PickerApi }).picker))
+    if (window.gapi) {
+      ready()
+      return
+    }
+    const script = document.createElement('script')
+    script.src = GAPI_SRC
+    script.async = true
+    script.onload = ready
+    script.onerror = fail
+    document.head.appendChild(script)
+  })
+  return pickerLoaded
+}
+
+/**
+ * 공유받은 여행 파일을 구글 Picker 로 고른다. 고른 파일은 이 앱이 drive.file 범위로 읽고 쓸 수 있게 된다.
+ * fileId 를 주면 그 파일만 보인다(초대 링크로 들어왔을 때). 닫으면 null. connect() 가 먼저여야 한다
+ */
+export async function pickSharedFile(fileId?: string): Promise<string | null> {
+  if (CLIENT_ID === null || API_KEY === null) throw new Error('이 빌드에서는 공유받은 여행을 열 수 없어요')
+  if (!isConnected()) throw new Error('구글 연결이 끊겼어요. 다시 연결해 주세요')
+  const picker = await preloadPicker()
+  const view = new picker.DocsView(picker.ViewId.DOCS)
+  if (fileId !== undefined) view.setFileIds(fileId)
+  else {
+    view.setMimeTypes('application/json')
+    view.setOwnedByMe(false)
+    view.setQuery('TripCount 공유')
+  }
+  return new Promise<string | null>((resolve) => {
+    new picker.PickerBuilder()
+      .addView(view)
+      .setOAuthToken(accessToken!)
+      .setDeveloperKey(API_KEY)
+      .setAppId(projectNumberOf(CLIENT_ID))
+      .setTitle('공유받은 여행 파일 고르기')
+      .setCallback((data) => {
+        if (data.action === picker.Action.PICKED) resolve(data.docs?.[0]?.id ?? null)
+        else if (data.action === picker.Action.CANCEL) resolve(null)
+      })
+      .build()
+      .setVisible(true)
+  })
 }
 
 export const googleDrive: BackupDrive = {

@@ -41,9 +41,18 @@ jobs:
             exit 1
           fi
           echo "구글 클라이언트 ID 확인: ${id%%-*}-…apps.googleusercontent.com"
+      # 공유받은 여행을 고르는 Picker 의 API 키(D-50). 없으면 배포는 하되 공유받기만 꺼진다는 경고를 남긴다
+      - name: check google api key
+        env:
+          VITE_GOOGLE_API_KEY: ${{ vars.VITE_GOOGLE_API_KEY || secrets.VITE_GOOGLE_API_KEY }}
+        run: |
+          if [ -z "$(printf '%s' "$VITE_GOOGLE_API_KEY" | tr -d '[:space:]')" ]; then
+            echo "::warning title=VITE_GOOGLE_API_KEY::저장소 Actions 변수 VITE_GOOGLE_API_KEY 가 없어 이 배포에서는 공유받은 여행 열기가 꺼집니다"
+          fi
       - run: npm run build
         env:
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID || secrets.VITE_GOOGLE_CLIENT_ID }}
+          VITE_GOOGLE_API_KEY: ${{ vars.VITE_GOOGLE_API_KEY || secrets.VITE_GOOGLE_API_KEY }}
       # 깊은 링크로 처음 들어오면(서비스워커 설치 전) Pages 가 404 를 준다.
       # 앱 셸을 그대로 돌려줘 BrowserRouter 가 경로를 받게 한다
       - run: cp dist/index.html dist/404.html

@@ -18,7 +18,7 @@ import {
   wasDriveLinked,
 } from './backup.ts'
 import type { BackupDrive, DriveFile } from './drive.ts'
-import { normalizeClientId } from './drive.ts'
+import { normalizeClientId, projectNumberOf } from './drive.ts'
 
 /** 드라이브 폴더 하나를 흉내 낸다. 올리기·지우기 횟수를 센다 */
 class MemoryDrive implements BackupDrive {
@@ -293,5 +293,11 @@ describe('normalizeClientId', () => {
   it('비었으면 null', () => {
     expect(normalizeClientId(undefined)).toBeNull()
     expect(normalizeClientId('  ')).toBeNull()
+  })
+})
+
+describe('projectNumberOf', () => {
+  it('클라이언트 ID 앞 숫자를 Picker App ID(프로젝트 번호)로 쓴다', () => {
+    expect(projectNumberOf('123456789012-abc123.apps.googleusercontent.com')).toBe('123456789012')
   })
 })
