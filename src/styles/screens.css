@@ -661,11 +661,22 @@
 }
 .entry-pair {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   gap: 8px;
   justify-content: flex-end;
 }
+/* 날짜·시간 두 칸이 제 폭을 고집하면 서로 겹친다. 남은 폭을 나눠 갖게 한다 (D-40) */
 .entry-pair .entry-input {
+  flex: 1 1 0;
+  width: 0;
   max-width: none;
+}
+.entry-pair .entry-input[type='date'] {
+  flex-grow: 1.5;
+}
+.entry-input::-webkit-date-and-time-value {
+  text-align: right;
 }
 .entry-input[aria-invalid='true'] {
   color: var(--danger);
