@@ -8,10 +8,13 @@
   box-sizing: border-box;
 }
 
+/* 문서(뷰포트)는 스크롤하지 않고 #root 가 스크롤한다. 아이폰 홈 화면 앱에서 문서가 스크롤하면
+   끝에서 튕길 때 고정된 + 버튼이 떨리고, 아래에 붙은 탭 막대·저장 버튼이 눌리지 않는 일이 있었다 (D-38) */
 html,
 body {
   margin: 0;
   height: 100%;
+  overflow: hidden;
 }
 
 body {
@@ -22,12 +25,13 @@ body {
   font-weight: var(--weight-body);
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
-  /* 가계부는 목록을 쓸어 보는 화면이라 당겨서 새로 고침이 거슬린다 */
-  overscroll-behavior-y: contain;
 }
 
 #root {
-  min-height: 100%;
+  height: 100%;
+  overflow-y: auto;
+  /* 끝에서 튕기며 바깥으로 스크롤이 번지지 않게 한다 */
+  overscroll-behavior-y: contain;
 }
 
 /* 금액은 고정폭 숫자로 오른쪽 정렬한다 (디자인 원칙 1) */

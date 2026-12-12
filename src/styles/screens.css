@@ -4,7 +4,8 @@
 .screen-fill {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  /* 스크롤하는 #root 높이만큼 (global.css) */
+  min-height: 100%;
 }
 
 .screen-fill {
@@ -123,6 +124,10 @@
 .screen-body {
   flex: 1;
   padding: 8px var(--gutter) 24px;
+}
+/* + 버튼이 떠 있는 여행 화면은 맨 아래 줄이 버튼 밑에 가리지 않게 더 내려 쓸 수 있게 한다 */
+.screen.has-fab .screen-body {
+  padding-bottom: 88px;
 }
 
 .screen-footer {

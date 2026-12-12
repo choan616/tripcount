@@ -75,7 +75,7 @@ export default function TripShell(): React.JSX.Element {
     void navigate(`/trips/${trip.id}/receipts`)
   }
   return (
-    <div className="screen">
+    <div className={editing ? 'screen' : 'screen has-fab'}>
       <Outlet context={context} />
       {!editing && menuOpen && <div className="fab-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       {!editing && menuOpen && (
