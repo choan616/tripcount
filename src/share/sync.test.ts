@@ -1,0 +1,268 @@
+// 공유 여행 맞추기 테스트 — 두 폰(각자 IndexedDB)이 메모리 드라이브의 공유 파일 하나로 기록을 주고받는다
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
+import { afterEach, describe, expect, it } from 'vitest'
+import { closeTripCountDB, openTripCountDB, type TripCountDatabase } from '../db/index.ts'
+import type { Category, Expense, ScheduleItem, Trip } from '../db/schema.ts'
+import { deleteExpense } from '../db/expenses.ts'
+import { deleteTripCascade } from '../db/trips.ts'
+import {
+  getShareLink,
+  joinSharedTrip,
+  parseSharedFile,
+  ShareFormatError,
+  startSharing,
+  syncSharedTrip,
+  type ShareDrive,
+  type SyncOptions,
+} from './sync.ts'
+
+class MemoryShareDrive implements ShareDrive {
+  files = new Map<string, { name: string; text: string; version: number }>()
+  writes = 0
+  /** 다음 version() 호출 전에 끼어드는 다른 기기의 쓰기 */
+  intrude: (() => void) | null = null
+  private seq = 0
+  async read(id: string): Promise<{ text: string; version: string }> {
+    const f = this.get(id)
+    return { text: f.text, version: String(f.version) }
+  }
+  async version(id: string): Promise<string> {
+    const hook = this.intrude
+    this.intrude = null
+    hook?.()
+    return String(this.get(id).version)
+  }
+  async write(id: string, text: string): Promise<void> {
+    const f = this.get(id)
+    this.writes++
+    this.files.set(id, { ...f, text, version: f.version + 1 })
+  }
+  async create(name: string, text: string): Promise<string> {
+    const id = `s${++this.seq}`
+    this.files.set(id, { name, text, version: 1 })
+    return id
+  }
+  private get(id: string): { name: string; text: string; version: number } {
+    const f = this.files.get(id)
+    if (f === undefined) throw new Error('404')
+    return f
+  }
+}
+
+// 폰마다 IndexedDB 를 따로 둔다. 바꿀 때 연결을 닫고 전역 indexedDB 를 갈아 끼운다
+const phones = new Map<string, IDBFactory>()
+async function phone(name: string): Promise<TripCountDatabase> {
+  await closeTripCountDB()
+  if (!phones.has(name)) phones.set(name, new IDBFactory())
+  globalThis.indexedDB = phones.get(name)!
+  return openTripCountDB()
+}
+
+afterEach(async () => {
+  await closeTripCountDB()
+  phones.clear()
+})
+
+let clock = 1_000_000
+const opts = (device: string): SyncOptions => ({ now: () => (clock += 1000), newId: () => `dev-${device}` })
+
+const trip: Trip = {
+  id: 't1',
+  name: '오사카',
+  startDate: '2026-03-10',
+  endDate: '2026-03-14',
+  countries: ['JP'],
+  baseCurrency: 'JPY',
+  homeCurrency: 'KRW',
+  travelers: [
+    { id: 'a', name: '나' },
+    { id: 'b', name: '친구' },
+  ],
+  createdAt: '2026-03-01T10:00',
+}
+
+function expense(id: string, patch: Partial<Expense> = {}): Expense {
+  return {
+    id,
+    tripId: 't1',
+    amount: 1200,
+    currency: 'JPY',
+    paidBy: 'a',
+    splitAmong: ['a', 'b'],
+    categoryId: 'food',
+    paymentMethod: 'card',
+    phase: 'trip',
+    spentAt: '2026-03-11T12:30',
+    source: 'manual',
+    createdAt: '2026-03-11T12:31',
+    ...patch,
+  }
+}
+
+const item: ScheduleItem = { id: 's1', tripId: 't1', date: '2026-03-11', title: '도톤보리', order: 0 }
+
+/** A 폰에서 여행을 만들고 공유를 시작한 뒤, B 폰이 받는다 */
+async function shared(drive: MemoryShareDrive): Promise<string> {
+  const a = await phone('A')
+  await a.put('trips', trip)
+  await a.put('scheduleItems', item)
+  await a.put('expenses', expense('e1', { scheduleItemId: 's1' }))
+  const link = await startSharing(a, drive, 't1', opts('A'))
+  const b = await phone('B')
+  expect(await joinSharedTrip(b, drive, link.fileId, opts('B'))).toBe('t1')
+  return link.fileId
+}
+
+describe('공유 시작과 받기', () => {
+  it('B 폰이 받으면 여행·일정·지출이 그대로 들어온다', async () => {
+    const drive = new MemoryShareDrive()
+    const fileId = await shared(drive)
+    const b = await phone('B')
+    expect(await b.get('trips', 't1')).toEqual(trip)
+    expect(await b.get('scheduleItems', 's1')).toEqual(item)
+    expect(await b.get('expenses', 'e1')).toEqual(expense('e1', { scheduleItemId: 's1' }))
+    expect((await getShareLink(b, 't1'))?.fileId).toBe(fileId)
+    expect(drive.files.get(fileId)!.name).toBe('TripCount 공유 - 오사카.json')
+  })
+
+  it('지출이 쓰는 사용자 분류도 함께 온다', async () => {
+    const drive = new MemoryShareDrive()
+    const a = await phone('A')
+    const cat: Category = { id: 'c-snack', name: '간식', icon: 'cup', color: '#123456', isDefault: false, order: 9 }
+    await a.put('categories', cat)
+    await a.put('trips', trip)
+    await a.put('expenses', expense('e1', { categoryId: 'c-snack' }))
+    const { fileId } = await startSharing(a, drive, 't1', opts('A'))
+    const b = await phone('B')
+    await joinSharedTrip(b, drive, fileId, opts('B'))
+    expect(await b.get('categories', 'c-snack')).toEqual(cat)
+  })
+})
+
+describe('맞추기', () => {
+  it('양쪽에서 다른 지출을 더하면 둘 다 양쪽에 생긴다', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    const a = await phone('A')
+    await a.put('expenses', expense('ea'))
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    const b = await phone('B')
+    await b.put('expenses', expense('eb', { paidBy: 'b' }))
+    const rb = await syncSharedTrip(b, drive, 't1', opts('B'))
+    expect(rb.applied).toBe(1)
+    expect((await b.getAllKeys('expenses')).sort()).toEqual(['e1', 'ea', 'eb'])
+    const a2 = await phone('A')
+    await syncSharedTrip(a2, drive, 't1', opts('A'))
+    expect((await a2.getAllKeys('expenses')).sort()).toEqual(['e1', 'ea', 'eb'])
+  })
+
+  it('같은 지출을 둘이 고치면 나중에 고친 쪽을 따른다', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    const a = await phone('A')
+    await a.put('expenses', expense('e1', { scheduleItemId: 's1', amount: 1500 }))
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    const b = await phone('B')
+    await b.put('expenses', expense('e1', { scheduleItemId: 's1', amount: 1800 }))
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    const a2 = await phone('A')
+    await syncSharedTrip(a2, drive, 't1', opts('A'))
+    expect((await a2.get('expenses', 'e1'))?.amount).toBe(1800)
+  })
+
+  it('지운 지출은 다른 폰에서도 지워지고 되살아나지 않는다', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    const b = await phone('B')
+    await deleteExpense(b, 'e1')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    const a = await phone('A')
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    expect(await a.get('expenses', 'e1')).toBeUndefined()
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    const b2 = await phone('B')
+    await syncSharedTrip(b2, drive, 't1', opts('B'))
+    expect(await b2.get('expenses', 'e1')).toBeUndefined()
+  })
+
+  it('지워진 일정에 붙은 지출은 미배정으로 돌아간다', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    const b = await phone('B')
+    await b.delete('scheduleItems', 's1') // 지출은 그대로 일정을 가리키는 채로 둔다
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    const a = await phone('A')
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    expect(await a.get('scheduleItems', 's1')).toBeUndefined()
+    expect((await a.get('expenses', 'e1'))?.scheduleItemId).toBeUndefined()
+  })
+
+  it('바뀐 게 없으면 파일을 다시 쓰지 않는다', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    const a = await phone('A')
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    const before = drive.writes
+    const r = await syncSharedTrip(a, drive, 't1', opts('A'))
+    expect(r).toEqual({ applied: 0, wrote: false })
+    expect(drive.writes).toBe(before)
+  })
+
+  it('읽은 뒤 다른 폰이 먼저 쓰면 다시 읽고 합쳐 둘 다 남긴다', async () => {
+    const drive = new MemoryShareDrive()
+    const fileId = await shared(drive)
+    // B 가 eb 를 더해 먼저 맞춰 둔 파일 내용을 미리 만든다
+    const b = await phone('B')
+    await b.put('expenses', expense('eb'))
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    const afterB = drive.files.get(fileId)!
+    // 파일을 B 이전으로 돌려 두고, A 가 읽은 직후 B 의 쓰기가 끼어들게 한다
+    const a = await phone('A')
+    const beforeB = JSON.parse(afterB.text) as { entries: Record<string, unknown> }
+    delete beforeB.entries['expense:eb']
+    drive.files.set(fileId, { ...afterB, text: JSON.stringify(beforeB), version: 10 })
+    drive.intrude = () => drive.files.set(fileId, { ...afterB, version: 11 })
+    await a.put('expenses', expense('ea'))
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    expect((await a.getAllKeys('expenses')).sort()).toEqual(['e1', 'ea', 'eb'])
+    const file = parseSharedFile(drive.files.get(fileId)!.text)
+    expect(Object.keys(file.entries).filter((k) => k.startsWith('expense:')).sort()).toEqual(['expense:e1', 'expense:ea', 'expense:eb'])
+  })
+
+  it('다른 여행의 기록은 파일에 있어도 받지 않는다', async () => {
+    const drive = new MemoryShareDrive()
+    const fileId = await shared(drive)
+    const f = drive.files.get(fileId)!
+    const file = JSON.parse(f.text) as { entries: Record<string, unknown> }
+    file.entries['expense:x'] = { kind: 'expense', id: 'x', t: 9e15, d: 'evil', data: expense('x', { tripId: 'other' }) }
+    drive.files.set(fileId, { ...f, text: JSON.stringify(file), version: f.version + 1 })
+    const a = await phone('A')
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    expect(await a.get('expenses', 'x')).toBeUndefined()
+  })
+
+  it('여행을 이 폰에서 지우면 공유 연결도 사라지고 동행자 기록은 남는다', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    const a = await phone('A')
+    await deleteTripCascade(a, 't1')
+    expect(await getShareLink(a, 't1')).toBeUndefined()
+    const b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    expect(await b.get('trips', 't1')).toEqual(trip)
+    expect(await b.get('expenses', 'e1')).toBeDefined()
+  })
+})
+
+describe('파일 검사', () => {
+  it('TripCount 공유 파일이 아니면 거부한다', () => {
+    expect(() => parseSharedFile('{"app":"x"}')).toThrow(ShareFormatError)
+    expect(() => parseSharedFile('nope')).toThrow(ShareFormatError)
+  })
+
+  it('이 앱보다 새 DB 버전에서 쓴 파일은 거부한다', () => {
+    const text = JSON.stringify({ app: 'tripcount', format: 'shared-trip', version: 1, dbVersion: 999, tripId: 't', tripName: '', updatedAt: '', entries: {} })
+    expect(() => parseSharedFile(text)).toThrow(/새 버전/)
+  })
+})
