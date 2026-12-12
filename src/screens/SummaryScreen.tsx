@@ -1,9 +1,13 @@
-// S9 결산·정산 탭 — [결산] 분류별 비율 막대·여행 중 일자별 막대·평균·단계별 합계, [정산] 사람별 낸 돈·부담·차액과 송금 목록 (F-14·15·23)
+// S9 결산·정산 탭 — [결산] 분류별 비율 막대·여행 중 일자별 막대·평균·단계별 합계·CSV 내보내기, [정산] 사람별 낸 돈·부담·차액과 송금 목록 (F-14·15·16·23)
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
 import { listExpenses } from '../db/expenses.ts'
-import type { Category, CurrencyCode, Expense, Trip } from '../db/schema.ts'
+import type { Category, CurrencyCode, Expense, ScheduleItem, Trip } from '../db/schema.ts'
+import { listScheduleItems } from '../db/trips.ts'
 import { sumSpending, type SpendingTotal } from '../expense/convert.ts'
+import { buildExpenseCsv, csvFileName } from '../export/csv.ts'
+import { deliverCsv } from '../export/deliver.ts'
 import { PHASE_LABEL } from '../expense/phase.ts'
 import { formatMoney } from '../money.ts'
 import { settle, settlementOn } from '../settle/settle.ts'
@@ -22,7 +26,11 @@ export default function SummaryScreen(): React.JSX.Element {
   // 동행자가 없거나 여행에서 정산을 껐으면 정산을 숨긴다(S9 규칙 1)
   const canSettle = settlementOn(trip)
   const view: View = canSettle && params.get('view') === 'settle' ? 'settle' : 'summary'
-  const [state] = useLoad(async (db) => ({ expenses: await listExpenses(db, trip.id), categories: await listCategories(db) }), [trip.id])
+  // 일정 이름은 CSV 에만 쓴다. 공유 시트는 누른 직후에만 열려 누를 때 읽지 않고 미리 읽어 둔다
+  const [state] = useLoad(
+    async (db) => ({ expenses: await listExpenses(db, trip.id), categories: await listCategories(db), scheduleItems: await listScheduleItems(db, trip.id) }),
+    [trip.id],
+  )
   const data = state.status === 'ready' ? state.data : null
   const total = data === null ? null : sumSpending(data.expenses)
 
@@ -53,7 +61,14 @@ export default function SummaryScreen(): React.JSX.Element {
         {data !== null && data.expenses.length > 0 && total !== null && (
           <>
             <UnconfirmedNotice trip={trip} expenses={data.expenses} total={total} view={view} />
-            {view === 'summary' ? <SummaryView trip={trip} expenses={data.expenses} categories={data.categories} /> : <SettleView trip={trip} expenses={data.expenses} />}
+            {view === 'summary' ? (
+              <>
+                <SummaryView trip={trip} expenses={data.expenses} categories={data.categories} />
+                <CsvExport trip={trip} expenses={data.expenses} categories={data.categories} scheduleItems={data.scheduleItems} />
+              </>
+            ) : (
+              <SettleView trip={trip} expenses={data.expenses} />
+            )}
           </>
         )}
       </main>
@@ -79,6 +94,37 @@ function SummaryHead({ trip, expenses, total }: { trip: Trip; expenses: Expense[
         {(['cash', 'card'] as const).map((m) => `${METHOD_LABEL[m]} ${formatMoney(byMethod[m].home, trip.homeCurrency)}`).join(' · ')}
       </div>
     </div>
+  )
+}
+
+/** 여행 하나의 지출을 CSV 파일로 보낸다. 엑셀·넘버스·구글 시트에서 연다 (F-16) */
+function CsvExport({ trip, expenses, categories, scheduleItems }: { trip: Trip; expenses: Expense[]; categories: Category[]; scheduleItems: ScheduleItem[] }): React.JSX.Element {
+  const [message, setMessage] = useState<string | null>(null)
+
+  function onExport(): void {
+    setMessage(null)
+    const csv = buildExpenseCsv({ trip, expenses, categories, scheduleItems })
+    deliverCsv(csvFileName(trip.name, todayIso()), csv).then(
+      (r) => setMessage(r === 'downloaded' ? '파일을 내려받았어요.' : null),
+      (e: unknown) => setMessage(`파일을 만들지 못했어요. ${e instanceof Error ? e.message : ''}`.trim()),
+    )
+  }
+
+  return (
+    <section className="summary-section csv-export" aria-labelledby="summary-csv">
+      <h2 id="summary-csv" className="summary-heading">
+        내보내기
+      </h2>
+      <button type="button" className="secondary-button" onClick={onExport}>
+        CSV 내보내기
+      </button>
+      <p className="field-hint">지출 {expenses.length}건을 엑셀·넘버스·구글 시트에서 열 수 있는 파일로 보내요.</p>
+      {message !== null && (
+        <p className="status-line" role="status">
+          {message}
+        </p>
+      )}
+    </section>
   )
 }
 
