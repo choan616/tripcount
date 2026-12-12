@@ -173,6 +173,19 @@ describe('맞추기', () => {
     expect((await a2.get('expenses', 'e1'))?.amount).toBe(1800)
   })
 
+  it('일정에 넣은 좌표가 동행자 폰에도 맞춰진다 (v1-2)', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    const a = await phone('A')
+    await a.put('scheduleItems', { ...item, place: '도톤보리', lat: 34.6687, lng: 135.5013 })
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    const b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    const got = await b.get('scheduleItems', 's1')
+    expect(got?.lat).toBe(34.6687)
+    expect(got?.lng).toBe(135.5013)
+  })
+
   it('지운 지출은 다른 폰에서도 지워지고 되살아나지 않는다', async () => {
     const drive = new MemoryShareDrive()
     await shared(drive)

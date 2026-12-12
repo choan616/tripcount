@@ -1,15 +1,17 @@
-// S4 일정 편집 — 날짜, 시작·종료 시간, 이름, 장소, 메모. 장소가 있으면 '지도에서 보기'로 구글 지도를 연다 (F-03·27)
+// S4 일정 편집 — 날짜, 시작·종료 시간, 이름, 장소, 위치(좌표), 메모. 장소가 있으면 '지도에서 보기'로 구글 지도를 연다 (F-03·27, v1-2)
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { openTripCountDB } from '../db/index.ts'
 import type { ScheduleItem } from '../db/schema.ts'
 import { deleteScheduleItem, listScheduleItems, saveScheduleItem } from '../db/trips.ts'
+import { countryView } from '../map/route.ts'
 import { placeSearchUrl } from '../maps.ts'
 import { formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
 import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
+import { LocationField } from './LocationField.tsx'
 import { useTrip } from './TripShell.tsx'
 
 function FieldError({ id, text }: { id: string; text: string | undefined }): React.JSX.Element | null {
@@ -24,7 +26,7 @@ function Editor({ existing, defaultDate }: { existing: ScheduleItem | null; defa
   const { trip } = useTrip()
   const navigate = useNavigate()
   const [form, setForm] = useState<ScheduleForm>(() =>
-    existing !== null ? itemToForm(existing) : { date: defaultDate, startTime: '', endTime: '', title: '', place: '', memo: '' },
+    existing !== null ? itemToForm(existing) : { date: defaultDate, startTime: '', endTime: '', title: '', place: '', memo: '', coords: null },
   )
   const [errors, setErrors] = useState<ScheduleFormErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -68,7 +70,7 @@ function Editor({ existing, defaultDate }: { existing: ScheduleItem | null; defa
   }
 
   const minDate = trip.prepStartDate ?? trip.startDate
-  const mapUrl = placeSearchUrl({ place: form.place })
+  const mapUrl = placeSearchUrl({ place: form.place, ...(form.coords ?? {}) })
   const described = (key: keyof ScheduleForm): { 'aria-invalid'?: true; 'aria-describedby'?: string } =>
     errors[key] === undefined ? {} : { 'aria-invalid': true, 'aria-describedby': `err-${key}` }
 
@@ -134,6 +136,14 @@ function Editor({ existing, defaultDate }: { existing: ScheduleItem | null; defa
             <Icon name="map" size={16} /> 지도에서 보기
           </a>
         )}
+
+        <LocationField
+          query={form.place.trim() !== '' ? form.place : form.title}
+          countries={trip.countries}
+          coords={form.coords}
+          onChange={(p) => set('coords', p)}
+          fallbackView={countryView(trip.countries)}
+        />
 
         <label className="field">
           <span className="field-label">메모 (선택)</span>

@@ -1,4 +1,4 @@
-// S4 폼 검사·조립 고정 — 시간 짝, 빈 칸 빼기, 장소가 바뀌면 좌표 버리기
+// S4 폼 검사·조립 고정 — 시간 짝, 빈 칸 빼기, 좌표는 폼 값대로·장소 ID 는 장소가 바뀌면 버리기
 import { describe, expect, it } from 'vitest'
 import type { ScheduleItem } from '../db/schema.ts'
 import { formToItem, itemToForm, validateScheduleForm, type ScheduleForm } from './form.ts'
@@ -10,6 +10,7 @@ const form = (patch: Partial<ScheduleForm> = {}): ScheduleForm => ({
   title: '오사카성',
   place: '',
   memo: '',
+  coords: null,
   ...patch,
 })
 
@@ -34,11 +35,18 @@ describe('formToItem', () => {
     const item = formToItem(form({ title: ' 점심 ', place: ' 도톤보리 ', startTime: '12:30' }), base)
     expect(item).toEqual({ id: 's1', tripId: 't1', order: 2, date: '2026-12-18', title: '점심', place: '도톤보리', startTime: '12:30' })
   })
-  it('장소 이름이 같으면 좌표를 두고, 바뀌면 버린다', () => {
+  it('장소 이름이 같으면 장소 ID 를 두고, 바뀌면 버린다. 좌표는 폼 값을 따른다 (D-56)', () => {
     const existing: ScheduleItem = { ...base, date: '2026-12-18', title: '성', place: '오사카성', placeId: 'p', lat: 1, lng: 2 }
     expect(formToItem(itemToForm(existing), base, existing)).toEqual(existing)
     const moved = formToItem({ ...itemToForm(existing), place: '난바' }, base, existing)
     expect(moved.placeId).toBeUndefined()
-    expect(moved.lat).toBeUndefined()
+    expect([moved.lat, moved.lng]).toEqual([1, 2])
+    const cleared = formToItem({ ...itemToForm(existing), coords: null }, base, existing)
+    expect(cleared.lat).toBeUndefined()
+    expect(cleared.lng).toBeUndefined()
+  })
+  it('새로 고른 좌표를 싣는다', () => {
+    const item = formToItem(form({ coords: { lat: 34.68, lng: 135.18 } }), base)
+    expect([item.lat, item.lng]).toEqual([34.68, 135.18])
   })
 })

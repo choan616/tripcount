@@ -1,5 +1,7 @@
 // S4 일정 편집 폼의 값 검사와 ScheduleItem 조립 — 화면과 떼어 테스트로 고정한다 (F-03)
 import type { ScheduleItem } from '../db/schema.ts'
+import type { LatLng } from '../map/nominatim.ts'
+import { hasCoords } from '../map/route.ts'
 import { isIsoDate } from '../trip/dates.ts'
 
 export interface ScheduleForm {
@@ -9,6 +11,8 @@ export interface ScheduleForm {
   title: string
   place: string
   memo: string
+  /** '위치 찾기'나 지도에서 고른 좌표(v1-2). 없으면 null */
+  coords: LatLng | null
 }
 
 export type ScheduleFormErrors = Partial<Record<keyof ScheduleForm, string>>
@@ -23,6 +27,7 @@ export function itemToForm(item: ScheduleItem): ScheduleForm {
     title: item.title,
     place: item.place ?? '',
     memo: item.memo ?? '',
+    coords: hasCoords(item) ? { lat: item.lat!, lng: item.lng! } : null,
   }
 }
 
@@ -43,7 +48,10 @@ export function validateScheduleForm(form: ScheduleForm): ScheduleFormErrors {
   return errors
 }
 
-/** 비운 칸은 키째 뺀다. 장소 ID·좌표(v1)는 편집 전 값을 두되, 장소 이름이 바뀌면 함께 버린다 — 다른 곳을 가리키게 된다 */
+/**
+ * 비운 칸은 키째 뺀다. 좌표는 폼에 보이는 값을 그대로 쓴다 — 사용자가 위치 줄을 보고 고치거나 지운다 (D-56).
+ * 구글 장소 ID(F-28)는 편집 전 값을 두되, 장소 이름이 바뀌면 버린다 — 다른 곳을 가리키게 된다
+ */
 export function formToItem(form: ScheduleForm, base: Pick<ScheduleItem, 'id' | 'tripId' | 'order'>, existing?: ScheduleItem): ScheduleItem {
   const item: ScheduleItem = { ...base, date: form.date, title: form.title.trim() }
   if (form.startTime !== '') item.startTime = form.startTime
@@ -52,10 +60,10 @@ export function formToItem(form: ScheduleForm, base: Pick<ScheduleItem, 'id' | '
   if (place !== '') item.place = place
   const memo = form.memo.trim()
   if (memo !== '') item.memo = memo
-  if (existing !== undefined && existing.place === item.place) {
-    if (existing.placeId !== undefined) item.placeId = existing.placeId
-    if (existing.lat !== undefined) item.lat = existing.lat
-    if (existing.lng !== undefined) item.lng = existing.lng
+  if (existing !== undefined && existing.place === item.place && existing.placeId !== undefined) item.placeId = existing.placeId
+  if (form.coords !== null) {
+    item.lat = form.coords.lat
+    item.lng = form.coords.lng
   }
   return item
 }
