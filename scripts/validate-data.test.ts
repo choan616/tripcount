@@ -16,7 +16,7 @@ const kr = {
   name: '한국',
   countries: ['KR'],
   ocrLangs: ['kor', 'eng'],
-  number: { groupSeparator: ',', decimalSeparator: '', decimalDigits: 0 },
+  number: { groupSeparator: ',', decimalSeparator: '' },
   currencies: [{ code: 'KRW', symbols: ['₩', '원'] }],
   totalKeywords: ['합계', '총액', '결제금액'],
   excludeKeywords: ['받은돈', '거스름돈', '부가세'],
@@ -45,8 +45,8 @@ describe('로캘 팩 스키마', () => {
     expect(validate({ ...kr, countries: ['KOR'] })).toBe(false)
   })
 
-  it('소수 자릿수는 정수라야 한다', () => {
-    expect(validate({ ...kr, number: { ...kr.number, decimalDigits: 0.5 } })).toBe(false)
+  it('소수 자릿수는 팩에 두지 않는다 — 통화 코드 표가 정한다 (D-28)', () => {
+    expect(validate({ ...kr, number: { ...kr.number, decimalDigits: 0 } })).toBe(false)
   })
 
   it('세금 방식은 세 값 중 하나다', () => {

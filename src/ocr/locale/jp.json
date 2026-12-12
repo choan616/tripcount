@@ -1,0 +1,20 @@
+{
+  "id": "jp",
+  "name": "일본",
+  "countries": ["JP"],
+  "ocrLangs": ["jpn", "eng"],
+  "number": { "groupSeparator": ",", "decimalSeparator": "" },
+  "currencies": [{ "code": "JPY", "symbols": ["¥", "円"] }],
+  "totalKeywords": ["合計", "税込合計", "お買上げ", "お買上", "御買上", "お会計", "ご利用金額", "お支払", "合計金額", "総合計"],
+  "subtotalKeywords": ["小計"],
+  "taxKeywords": ["消費税", "外税"],
+  "excludeKeywords": ["小計", "内消費税", "内税", "対象", "値引", "割引", "ポイント", "明細", "税合計"],
+  "tenderKeywords": ["お預り", "お預かり", "預り", "お預"],
+  "changeKeywords": ["お釣り", "お釣", "釣銭", "おつり"],
+  "tax": { "mode": "mixed" },
+  "tip": { "present": false },
+  "dateFormats": ["YYYY/MM/DD", "YYYY年M月D日", "EE年M月D日", "YYYY-MM-DD", "YYYY.MM.DD", "YY/MM/DD"],
+  "eras": [{ "name": "令和", "startYear": 2019 }, { "name": "平成", "startYear": 1989 }],
+  "paymentKeywords": { "cash": ["現金"], "card": ["クレジット", "カード", "VISA", "JCB", "MASTER", "AMEX", "売上票"] },
+  "notes": "外税(별도) 영수증은 小計 + 消費税 = 合計 로 검증한다. 内消費税等 줄은 합계에서 뺀다"
+}

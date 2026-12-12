@@ -1,0 +1,19 @@
+{
+  "id": "kr",
+  "name": "한국",
+  "countries": ["KR"],
+  "ocrLangs": ["kor", "eng"],
+  "number": { "groupSeparator": ",", "decimalSeparator": "" },
+  "currencies": [{ "code": "KRW", "symbols": ["₩", "원"] }],
+  "totalKeywords": ["합계", "총액", "총합계", "결제금액", "받을금액", "청구금액", "판매금액", "승인금액", "합계금액"],
+  "subtotalKeywords": ["소계"],
+  "taxKeywords": ["부가세", "부가가치세"],
+  "excludeKeywords": ["부가세", "부가가치세", "과세물품", "면세물품", "공급가액", "과세금액", "할인"],
+  "tenderKeywords": ["받은돈", "받은금액", "현금받음"],
+  "changeKeywords": ["거스름돈", "거스름"],
+  "tax": { "mode": "included" },
+  "tip": { "present": false },
+  "dateFormats": ["YYYY-MM-DD", "YYYY.MM.DD", "YYYY/MM/DD", "YYYY년M월D일", "YY.MM.DD", "YY/MM/DD"],
+  "paymentKeywords": { "cash": ["현금"], "card": ["카드", "신용", "승인번호", "일시불", "체크"] },
+  "notes": "키워드는 PRD 로캘 표와 국내 카드 전표·편의점 영수증의 흔한 표기에서 골랐다. 공백은 비교 전에 지운다(합 계 = 합계)"
+}

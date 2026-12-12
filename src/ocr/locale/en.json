@@ -1,0 +1,24 @@
+{
+  "id": "en",
+  "name": "영어권",
+  "countries": ["US", "GB", "AU", "CA", "NZ", "IE"],
+  "ocrLangs": ["eng"],
+  "number": { "groupSeparator": ",", "decimalSeparator": "." },
+  "currencies": [
+    { "code": "USD", "symbols": ["$", "US$", "USD"] },
+    { "code": "GBP", "symbols": ["£", "GBP"] },
+    { "code": "AUD", "symbols": ["A$", "AUD"] },
+    { "code": "CAD", "symbols": ["C$", "CAD"] }
+  ],
+  "totalKeywords": ["TOTAL", "GRAND TOTAL", "AMOUNT DUE", "BALANCE DUE", "TOTAL DUE", "AMOUNT"],
+  "subtotalKeywords": ["SUBTOTAL", "SUB TOTAL", "SUB-TOTAL"],
+  "taxKeywords": ["TAX", "SALES TAX", "VAT", "GST", "HST"],
+  "excludeKeywords": ["SUBTOTAL", "SUB TOTAL", "SUB-TOTAL", "VAT", "DISCOUNT", "SAVINGS"],
+  "tenderKeywords": ["CASH", "TENDERED", "TENDER"],
+  "changeKeywords": ["CHANGE"],
+  "tax": { "mode": "excluded" },
+  "tip": { "present": true, "keywords": ["TIP", "GRATUITY"] },
+  "dateFormats": ["MM/DD/YYYY", "DD/MM/YYYY", "YYYY-MM-DD", "DD.MM.YYYY", "MM/DD/YY", "DD/MM/YY"],
+  "paymentKeywords": { "cash": ["CASH"], "card": ["CARD", "VISA", "MASTERCARD", "AMEX", "DEBIT", "CREDIT"] },
+  "notes": "미국은 판매세 별도, 영국은 VAT 포함이다. 월·일 순서가 둘이라 여행 날짜에 드는 쪽을 고른다"
+}
