@@ -30,6 +30,8 @@ body {
 #root {
   height: 100%;
   overflow-y: auto;
+  /* 세로만 스크롤한다. 몇 px 넘치는 요소가 있어도 화면이 옆으로 밀리지 않게 (D-40) */
+  overflow-x: hidden;
   /* 끝에서 튕기며 바깥으로 스크롤이 번지지 않게 한다 */
   overscroll-behavior-y: contain;
 }
@@ -45,6 +47,16 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+/* 아이폰의 날짜·시간 입력란은 기본 모양일 때 width 를 무시하고 제 폭을 고집해
+   칸 밖으로 넘친다(일정 편집이 옆으로 밀린 원인). 기본 모양을 끄면 칸에 맞춰 줄어든다 (D-40) */
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
 }
 
 /* 주요 버튼·아이콘 버튼의 최소 터치 영역 */

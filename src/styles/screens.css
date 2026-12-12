@@ -383,7 +383,8 @@
 }
 .field-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* 1fr 은 내용 폭 아래로 안 줄어든다. minmax(0, 1fr) 로 두 칸을 늘 반씩 */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 .field-label {
@@ -417,6 +418,9 @@
   border-radius: 8px;
   background: var(--surface);
   font-size: 16px; /* iOS 가 16px 미만 입력란을 확대한다 */
+}
+.field input::-webkit-date-and-time-value {
+  text-align: left;
 }
 .field input:disabled {
   background: var(--info-soft);
@@ -566,7 +570,12 @@
 
 /* S6 지출 입력 */
 .hero-trip-name {
+  /* 여행 이름이 길면 줄임표로 자른다. 안 그러면 머리줄이 화면 밖으로 넘친다 (D-40) */
+  min-width: 0;
+  max-width: 45%;
   padding-right: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .amount-block {
