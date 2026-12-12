@@ -4,8 +4,7 @@
 
 ## 사용자가 할 일
 
-- [ ] 영수증 사진 20장을 `bench/receipts/`에 넣는다. 파일명이 곧 id가 된다(예: `jp-conv-01.jpg`). 한국·일본 편의점·식당·교통을 섞는다
-- [ ] `bench/truth.csv`에 사진을 직접 보고 정답을 적는다. 양식은 `bench/README.md`
+- [ ] 영수증이 더 생기면 `bench/receipts/`에 넣고 `bench/truth.csv`에 정답을 더한다. 단계 0 은 12장으로 쟀다(목표 20장). 교통 영수증이 하나도 없다
 - [ ] 여행지 일러스트(오사카·리스본·타이베이)를 만들어 `public/themes/<slug>/`에 넣는다. 자리와 크기는 `docs/design/*.dc.html` 참고
 - [ ] 홈 화면 아이콘을 직접 만들 거라면 `public/icons/icon.svg`를 교체한다(현재는 자리 표시용)
 - [ ] 결정 필요. ExchangeRate-API 키를 배포 사이트에 쓸지 정한다. 키 없이도 Frankfurter 로 환율이 들어온다(D-22). 키를 `.env.local`의 `VITE_EXCHANGERATE_API_KEY=`에 적고 빌드하면 오늘 환율만 그 키로 받는데, 정적 사이트라 키가 배포된 JS 에 그대로 보인다(D-23). GitHub Pages 배포(Actions)에는 넣지 않았다
@@ -13,13 +12,13 @@
 
 ## 단계 0 — OCR 검증
 
-하네스는 올라갔다. 사진과 정답이 들어오면 돌리면 된다.
+12장으로 쟀고 기본값을 정했다(흑백+대비 · PSM 6, D-26 / 금액 영역은 eng + 문자 제한, D-27). 결과는 `context-notes.md` 의 '단계 0 OCR 측정'.
 
-- [ ] 사진 20장이 들어온 뒤 `npm run dev`로 `/bench/`를 열어 측정을 돌린다
-- [ ] 전처리 조합(원본 / 흑백+대비 / Otsu 이진화 / 기울기 보정)과 PSM 4·6을 비교해 기본값을 정한다
-- [ ] 영역 지정 조건(PSM 7 + `tessedit_char_whitelist`)이 LSTM 엔진에서 듣는지 확인한다
-- [ ] 측정 결과와 결정을 `context-notes.md`에 적고 `decisions.md`를 갱신한다
-- [ ] `receipt-fixture-writer`로 `tests/fixtures/receipts/*.json` 픽스처를 만든다
+- [ ] 로컬에서 `npm run dev` → `/bench/` 로 한 번 돌려 클라우드(node) 결과와 맞는지 본다. 클라우드는 브라우저가 없어 축소·회전을 따로 짠 node 러너로 쟀다
+- [ ] 영수증이 늘면(20장 이상) 다시 돌려 D-26 을 확인한다
+- [ ] 단계 4 전처리에 영수증 영역 자르기(PRD '여백 자르기')를 넣을지 정한다. 긴 변을 3200px 로 키우면 합계 6 → 7, 날짜 5 → 8 이었다. 사진 속 영수증이 작아 글자가 작은 게 가장 큰 원인으로 보인다
+- [ ] bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽어 판단에 못 쓴다. 단계 4 에서 영역 지정을 만들 때 잘라 낸 한 줄로 시험하도록 바꾼다
+- [ ] `receipt-fixture-writer`로 `tests/fixtures/receipts/*.json` 픽스처를 만든다(커밋 여부는 위 '결정 필요')
 
 ## 단계 1 — 기반
 
@@ -27,10 +26,9 @@
 
 ## 단계 2 들어가기 전에 고칠 것
 
-stage-reviewer 지적 여섯 중 다섯은 브랜치 `claude/tripcount-step2-prep` 에서 끝냈다(DB 열기 실패 재시도, 새로고침 필요 상태, `--info` 대비, 마이그레이션 테스트, DB v2 인덱스 정리). 남은 것 하나다.
+stage-reviewer 지적 여섯 중 다섯은 브랜치 `claude/tripcount-step2-prep` 에서 끝내고 main 에 합쳤다(DB 열기 실패 재시도, 새로고침 필요 상태, `--info` 대비, 마이그레이션 테스트, DB v2 인덱스 정리). 남은 것 하나다.
 
 - [ ] 시작 파일 크기 가드를 `tests/` 에 더한다. 체크리스트 `[x]` 가드와 `tokens.css` 대비 테스트는 이미 있다(`tests/checklist.test.ts`, `tests/contrast.test.ts`). CLAUDE.md §7 의 대상 파일과 한도가 저장소에 없어 클라우드 세션이 수치를 몰랐다. 로컬 CLAUDE.md 에서 수치를 옮겨 `tests/checklist.test.ts` 옆에 둔다
-- [ ] 브랜치 `claude/tripcount-step2-prep` 를 검토하고 main 에 합친다. main 에 올리면 Pages 에 배포되고, 이미 설치된 기기의 DB 가 v1 에서 v2 로 올라간다
 
 ## 단계 2 이후
 
