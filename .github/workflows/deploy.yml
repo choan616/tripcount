@@ -28,7 +28,11 @@ jobs:
       - run: npm test
       - run: npm run validate:data
       # build 가 tsc --noEmit 을 먼저 돌린다
+      # 구글 로그인 클라이언트 ID 는 저장소 Actions 변수(Settings → Secrets and variables → Actions → Variables)에서 받는다.
+      # 비밀값이 아니라 배포된 JS 에 그대로 보인다. 없으면 설정의 백업이 '쓸 수 없음'으로 뜬다 (D-45)
       - run: npm run build
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
       # 깊은 링크로 처음 들어오면(서비스워커 설치 전) Pages 가 404 를 준다.
       # 앱 셸을 그대로 돌려줘 BrowserRouter 가 경로를 받게 한다
       - run: cp dist/index.html dist/404.html
