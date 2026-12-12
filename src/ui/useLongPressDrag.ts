@@ -1,0 +1,106 @@
+// 길게 눌러 끌어 놓기 — S3 미배정 지출을 일정 카드 위에 놓는다. 누르는 동안 움직이면 스크롤로 보고, 0.5초 버티면 끌기로 바꾼다 (F-04)
+import { useEffect, useRef, useState } from 'react'
+
+const HOLD_MS = 500
+const SLOP_PX = 8
+
+export interface DragState<T> {
+  item: T
+  x: number
+  y: number
+  /** 지금 손가락 아래의 놓을 자리(data-drop-id) */
+  over: string | null
+}
+
+/**
+ * 놓을 자리는 `data-drop-id` 속성으로 표시한다. 끌기가 시작되면 문서의 touchmove 를 막아 화면이 따라 스크롤되지 않게 하고,
+ * 끌고 난 직후의 click(링크 이동)은 한 번 삼킨다
+ */
+export function useLongPressDrag<T>(onDrop: (item: T, targetId: string) => void): {
+  drag: DragState<T> | null
+  bind: (item: T) => React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
+} {
+  const [drag, setDrag] = useState<DragState<T> | null>(null)
+  const dragRef = useRef<DragState<T> | null>(null)
+  const press = useRef<{ item: T; x: number; y: number; timer: number; pointerId: number } | null>(null)
+  const swallowClick = useRef(false)
+  const dropRef = useRef(onDrop)
+  dropRef.current = onDrop
+
+  const set = (next: DragState<T> | null): void => {
+    dragRef.current = next
+    setDrag(next)
+  }
+
+  useEffect(() => {
+    // touchstart 이전에 등록해 둬야 iOS 에서 막을 수 있다. 끌 때만 막는다
+    const block = (e: TouchEvent): void => {
+      if (dragRef.current !== null) e.preventDefault()
+    }
+    document.addEventListener('touchmove', block, { passive: false })
+    return () => document.removeEventListener('touchmove', block)
+  }, [])
+
+  function cancelPress(): void {
+    if (press.current !== null) window.clearTimeout(press.current.timer)
+    press.current = null
+  }
+
+  function targetAt(x: number, y: number): string | null {
+    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop-id]')
+    return el?.dataset.dropId ?? null
+  }
+
+  function bind(item: T): React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean } {
+    return {
+      onPointerDown: (e) => {
+        if (e.button !== 0) return
+        cancelPress()
+        const { clientX: x, clientY: y, pointerId } = e
+        const el = e.currentTarget
+        const timer = window.setTimeout(() => {
+          press.current = null
+          try {
+            el.setPointerCapture(pointerId)
+          } catch {
+            // 이미 손을 뗀 포인터
+          }
+          navigator.vibrate?.(10)
+          set({ item, x, y, over: targetAt(x, y) })
+        }, HOLD_MS)
+        press.current = { item, x, y, timer, pointerId }
+      },
+      onPointerMove: (e) => {
+        const p = press.current
+        if (p !== null && Math.hypot(e.clientX - p.x, e.clientY - p.y) > SLOP_PX) cancelPress()
+        const d = dragRef.current
+        if (d !== null) set({ ...d, x: e.clientX, y: e.clientY, over: targetAt(e.clientX, e.clientY) })
+      },
+      onPointerUp: (e) => {
+        cancelPress()
+        const d = dragRef.current
+        if (d === null) return
+        swallowClick.current = true
+        set(null)
+        const target = targetAt(e.clientX, e.clientY)
+        if (target !== null) dropRef.current(d.item, target)
+      },
+      onPointerCancel: () => {
+        cancelPress()
+        if (dragRef.current !== null) swallowClick.current = true
+        set(null)
+      },
+      onClickCapture: (e) => {
+        if (swallowClick.current) {
+          swallowClick.current = false
+          e.preventDefault()
+          e.stopPropagation()
+        }
+      },
+      onContextMenu: (e) => e.preventDefault(),
+      'data-dragging': drag !== null && drag.item === item ? true : undefined,
+    } as React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
+  }
+
+  return { drag, bind }
+}

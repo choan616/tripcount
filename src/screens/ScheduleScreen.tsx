@@ -3,9 +3,10 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
 import { listExpenses } from '../db/expenses.ts'
+import { openTripCountDB } from '../db/index.ts'
 import type { Category, CurrencyCode, Expense, ScheduleItem } from '../db/schema.ts'
 import { listScheduleItems } from '../db/trips.ts'
-import { isUnconfirmed, sameCurrencyTotal, sumSpending, type SpendingTotal } from '../expense/convert.ts'
+import { sameCurrencyTotal, sumSpending } from '../expense/convert.ts'
 import { formatMoney } from '../money.ts'
 import { placeSearchUrl, routeStopCount, routeUrls } from '../maps.ts'
 import { dayTabs, initialTabKey, itemsForTab, type DayTab } from '../schedule/days.ts'
@@ -14,6 +15,8 @@ import { dayOfTrip, formatMonthDay, todayIso, weekdayKo } from '../trip/dates.ts
 import { Icon } from '../ui/icons.tsx'
 import { LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
+import { useLongPressDrag } from '../ui/useLongPressDrag.ts'
+import { expenseLabel, ExpenseRow, totalText } from './expenseParts.tsx'
 import { TripHeader, useTrip } from './TripShell.tsx'
 
 function dayHeading(tab: DayTab, trip: Parameters<typeof dayOfTrip>[0]): { title: string; sub: string } {
@@ -40,49 +43,10 @@ function RouteLinks({ items }: { items: ScheduleItem[] }): React.JSX.Element | n
   )
 }
 
-/** 원화가 정해진 합계와, 미확정분을 현지 통화별로. 미확정이 없으면 원화만 */
-function totalText(total: SpendingTotal, home: CurrencyCode): string {
-  const parts: string[] = []
-  if (total.home > 0 || total.unconfirmedCount === 0) parts.push(formatMoney(total.home, home))
-  for (const [currency, amount] of total.unconfirmed) parts.push(`${formatMoney(amount, currency)} 미확정`)
-  return parts.join(' + ')
-}
-
 /** 일정 카드의 금액 — 한 통화면 그 통화로(시안 S3), 섞였으면 원화 합계로 */
 function itemTotalText(expenses: readonly Expense[], home: CurrencyCode): string {
   const same = sameCurrencyTotal(expenses)
   return same !== null ? formatMoney(same.amount, same.currency) : totalText(sumSpending(expenses), home)
-}
-
-function expenseLabel(expense: Expense, categories: ReadonlyMap<string, Category>): string {
-  return expense.merchant ?? expense.memo ?? categories.get(expense.categoryId)?.name ?? '지출'
-}
-
-function ExpenseRow({
-  expense,
-  categories,
-  tripId,
-  homeCurrency,
-  showTime,
-}: {
-  expense: Expense
-  categories: ReadonlyMap<string, Category>
-  tripId: string
-  homeCurrency: CurrencyCode
-  showTime: boolean
-}): React.JSX.Element {
-  const color = categories.get(expense.categoryId)?.color ?? 'var(--cat-etc)'
-  return (
-    <li>
-      <Link to={`/trips/${tripId}/expenses/${expense.id}`} className="expense-row">
-        <span className="chip-dot" style={{ background: color }} aria-hidden="true" />
-        <span className="expense-name">{expenseLabel(expense, categories)}</span>
-        {isUnconfirmed(expense) && expense.currency !== homeCurrency && <span className="unconfirmed-tag">원화 미확정</span>}
-        {showTime && <span className="expense-time num">{expense.spentAt.slice(11, 16)}</span>}
-        <span className="expense-amount num">{formatMoney(expense.amount, expense.currency)}</span>
-      </Link>
-    </li>
-  )
 }
 
 function ItemRow({
@@ -92,6 +56,7 @@ function ItemRow({
   expenses,
   categories,
   homeCurrency,
+  dropActive,
 }: {
   item: ScheduleItem
   showDate: boolean
@@ -99,11 +64,12 @@ function ItemRow({
   expenses: Expense[]
   categories: ReadonlyMap<string, Category>
   homeCurrency: CurrencyCode
+  dropActive: boolean
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const mapUrl = placeSearchUrl(item)
   return (
-    <li className="timeline-row">
+    <li className="timeline-row" data-drop-id={item.id} data-drop-active={dropActive || undefined}>
       <div className="timeline-time num">
         {showDate && <div>{formatMonthDay(item.date)}</div>}
         <div>{item.startTime ?? ''}</div>
@@ -144,7 +110,7 @@ function ItemRow({
 export default function ScheduleScreen(): React.JSX.Element {
   const { trip } = useTrip()
   const [params, setParams] = useSearchParams()
-  const [state] = useLoad(
+  const [state, reload] = useLoad(
     async (db) => ({
       items: await listScheduleItems(db, trip.id),
       expenses: await listExpenses(db, trip.id),
@@ -162,6 +128,18 @@ export default function ScheduleScreen(): React.JSX.Element {
   const heading = active === null ? null : dayHeading(active, trip)
   const spending = active === null || state.status !== 'ready' ? null : daySpending(active, tabs, dayItems, items, state.data.expenses)
   const categories = state.status === 'ready' ? state.data.categories : new Map<string, Category>()
+  const [moveError, setMoveError] = useState<string | null>(null)
+  // 미배정 지출을 길게 눌러 일정 카드에 놓으면 그 일정에 붙인다
+  const { drag, bind } = useLongPressDrag<Expense>((expense, itemId) => {
+    setMoveError(null)
+    openTripCountDB()
+      .then(async (db) => {
+        const fresh = await db.get('expenses', expense.id)
+        if (fresh !== undefined) await db.put('expenses', { ...fresh, scheduleItemId: itemId })
+      })
+      .then(reload)
+      .catch((e: unknown) => setMoveError(e instanceof Error ? e.message : String(e)))
+  })
   // 준비·여행일 칩에서 새 일정의 기본 날짜. 기간 밖 칩에서는 첫 여행일
   const newDate = active !== null && active.dates.length > 0 ? (active.key === 'prep' ? active.dates.at(-1)! : active.dates[0]!) : trip.startDate
 
@@ -226,6 +204,7 @@ export default function ScheduleScreen(): React.JSX.Element {
                     expenses={spending?.byItem.get(item.id) ?? []}
                     categories={categories}
                     homeCurrency={trip.homeCurrency}
+                    dropActive={drag?.over === item.id}
                   />
                 ))}
               </ul>
@@ -234,15 +213,20 @@ export default function ScheduleScreen(): React.JSX.Element {
               <div className="unassigned">
                 <div className="unassigned-head">
                   <span>
-                    미배정 <span className="sub">· 눌러서 일정을 고를 수 있어요</span>
+                    미배정 <span className="sub">· 길게 눌러 일정 위에 놓으세요</span>
                   </span>
                   <span className="num">{totalText(sumSpending(spending.unassigned), trip.homeCurrency)}</span>
                 </div>
                 <ul className="expense-list">
                   {spending.unassigned.map((e) => (
-                    <ExpenseRow key={e.id} expense={e} categories={categories} tripId={trip.id} homeCurrency={trip.homeCurrency} showTime />
+                    <ExpenseRow key={e.id} expense={e} categories={categories} tripId={trip.id} homeCurrency={trip.homeCurrency} showTime dragProps={bind(e)} />
                   ))}
                 </ul>
+              </div>
+            )}
+            {moveError !== null && (
+              <div className="notice" role="alert">
+                일정에 붙이지 못했어요. {moveError}
               </div>
             )}
             {newDate !== undefined && (
@@ -253,6 +237,11 @@ export default function ScheduleScreen(): React.JSX.Element {
           </section>
         )}
       </main>
+      {drag !== null && (
+        <div className="drag-ghost num" style={{ left: drag.x, top: drag.y }} aria-hidden="true">
+          {expenseLabel(drag.item, categories)} · {formatMoney(drag.item.amount, drag.item.currency)}
+        </div>
+      )}
     </>
   )
 }
