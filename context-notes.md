@@ -327,3 +327,11 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 끌기 손맛(0.5초, 스크롤과 구분, 링크 누르기 삼킴)은 기존 `useLongPressDrag` 그대로. 이 환경에 브라우저가 없어 화면으로는 확인 못 함 — 아이폰에서 본다.
 
 - 13:13 choan 아이폰: 놓아도 순서가 잘 안 바뀜. 원인 후보 둘을 고침. ① 놓을 자리를 '손가락 아래 일정'으로만 정해 일정 사이 틈·목록 밖에서 떼면 아무 일도 없었다 → 손가락 높이와 일정 세로 가운데로 자리를 정한다(`slotAt`). ② 일정 줄 안의 링크를 길게 누르면 iOS 가 시스템 끌어 놓기로 가져가 pointercancel 로 끊길 수 있다 → `-webkit-user-drag: none`, `draggable={false}`. ②는 실기기에서만 확인된다.
+
+## v1-2 앱 안 지도 (2026-12-12)
+- 코드: `src/map/nominatim.ts`(검색 주소·응답 풀기·1초 간격·같은 검색 캐시), `src/map/route.ts`(좌표 있는 일정만 순서대로 번호, 나라별 처음 화면), `src/map/MapView.tsx`(MapLibre 지도, 번호 핀·직선·고르기 핀), `src/screens/LocationField.tsx`(S4), `src/screens/DayMap.tsx`(S3). 지도는 `LazyMapView` 로 동적 import 하고, 불러오기·스타일이 실패하면 번호 목록을 대신 보인다.
+- 데이터 모양은 그대로(ScheduleItem 의 lat·lng 는 원래 있었다). DB 버전을 올리지 않았다. 공유는 기록 전체로 지문을 매겨 좌표도 저절로 맞춰지고(테스트 더함), 백업도 일정 기록을 통째로 담는다.
+- maplibre-gl 6.22.0 은 ESM 전용이라 워커를 `?worker&url` 로 따로 내보내고 `setWorkerUrl` 로 건다(OpenFreeMap 빠른 시작과 같은 방법). 마커 요소의 transform 은 MapLibre 가 덮어쓰므로 고르기 핀의 회전은 안쪽 요소에 준다.
+- Nominatim 은 jsonv2, countrycodes 는 여행 나라 코드, limit 5, accept-language ko,ja,en. 자동완성은 정책상 금지라 버튼을 눌렀을 때만 찾는다. 출처 '© OpenStreetMap' 를 결과 아래 둔다.
+- 하루 지도는 기본 접힘이고 열고 닫은 상태를 기기에 기억한다(localStorage). 열면 일정 줄 제목 앞에 같은 번호가 붙는다. 지도는 한 손가락 끌기를 막아(cooperativeGestures) 화면 스크롤과 안 헷갈리게 했다.
+- 확인한 것: tsc, 테스트 294개, validate:data, build. 앱 JS 는 main 438kB → 447kB(gzip 139 → 142kB). 확인 못 한 것: 이 환경에 브라우저가 없어 화면으로 못 봤고, Nominatim·OpenFreeMap 을 실제로 부르지 않았다. 아이폰 WebGL·손가락 움직임·핀 끌기는 실기기에서 본다.
