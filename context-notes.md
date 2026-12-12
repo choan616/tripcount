@@ -280,3 +280,5 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 07:10 choan: 띠가 이번엔 떴지만 [새로고침]이 '받는 중'에서 멈춤 → registration.update() 약속이 아이폰에서 끝나지 않는 것으로 추정. update+설치 대기 전체를 8초 한도(withTimeout)로 묶고 넘으면 그냥 다시 연다. 띠에 닫기(×) 버튼 추가, 닫으면 이번 실행 동안만 숨김.
 - 07:12 choan: 한참(8초) 뒤 '새로고침'으로 돌아오고 띠가 안 없어짐 → 다시 열렸는데 여전히 옛 코드이거나, CDN 이 옛 version.json 을 줘서 번호만 다른 경우로 추정(사이트를 이 환경에서 못 열어 확인 불가).
 - 고침: version.json 에 빌드 시각 추가, 받은 쪽이 더 늦게 빌드됐을 때만 안내. 새로고침한 번호를 sessionStorage 에 적어 같은 번호로는 다시 안 띄움(반복 방지). 설정 화면 맨 아래에 '버전 xxxxxxx' 표시 — 폰이 실제로 어느 버전인지 choan 이 볼 수 있게.
+- 07:22 choan: 설정에 버전 줄이 없음 → 폰이 여전히 옛 코드. 진짜 원인 찾음: dist/sw.js 에 install 때 skipWaiting() 이 없다. vite-plugin-pwa 2.0.0 은 injectRegister 가 auto 일 때만 autoUpdate 에 skipWaiting 을 켠다(dist/index.js 874행). 단계 초반 dd31c14 에서 injectRegister: false 로 바꾼 뒤로 새 SW 는 늘 대기에 머물렀고, 앱을 완전히 닫아야만 넘어왔다. 띠가 안 뜨던 것, 새로고침이 8초 기다리다 옛 화면으로 돌아오던 것 모두 이것.
+- 고침(D-39): skipWaiting: true. 새로고침은 대기 SW 에 SKIP_WAITING 메시지. 등록 때 대기 SW 가 있으면 띠를 띄움. 이번 배포의 sw.js 는 설치 즉시 활성화되므로 대기에 묶인 폰도 다음 확인 때 풀릴 것으로 예상(아이폰 확인 못 함).

@@ -104,6 +104,9 @@ export default defineConfig(({ command, isPreview }) => {
           globIgnores: ['**/ocr/**'],
           navigateFallback: `${BASE}index.html`,
           cleanupOutdatedCaches: true,
+          // injectRegister: false 로 두면 플러그인이 autoUpdate 라도 skipWaiting 을 켜 주지 않는다.
+          // 빠지면 새 SW 가 '대기'에 머물러 앱을 완전히 닫기 전까지 새 버전이 안 뜬다 (D-39)
+          skipWaiting: true,
           clientsClaim: true,
           runtimeCaching: [
             {

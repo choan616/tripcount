@@ -50,6 +50,8 @@ export function startUpdateWatch(): void {
     onNeedReload: markReady,
     onRegisteredSW(_swUrl, reg) {
       registration = reg
+      // skipWaiting 이 빠졌던 옛 SW 가 새 SW 를 대기에 묶어 둔 경우 — 안내를 띄우고, 누르면 깨운다
+      if (reg?.waiting) markReady()
     },
   })
   document.addEventListener('visibilitychange', check)
@@ -72,9 +74,12 @@ function waitForActivation(worker: ServiceWorker): Promise<void> {
 
 async function waitForNewWorker(): Promise<void> {
   if (registration === undefined) return
-  await registration.update()
+  await withTimeout(registration.update(), INSTALL_WAIT_MS)
   const pending = registration.installing ?? registration.waiting
-  if (pending !== null) await waitForActivation(pending)
+  if (pending === null) return
+  // 대기 중인 SW 는 스스로 넘어오지 않으니 깨운다(workbox SW 가 이 메시지를 듣는다)
+  if (pending.state === 'installed') pending.postMessage({ type: 'SKIP_WAITING' })
+  await waitForActivation(pending)
 }
 
 // 새 SW 가 아직 설치 중이면 끝날 때까지 기다렸다 다시 연다. 바로 다시 열면 옛 SW 가
