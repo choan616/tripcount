@@ -1,0 +1,81 @@
+// S4 '위치 찾기' — 장소 이름을 Nominatim(OSM)으로 한 번 찾아 좌표 후보로 바꾼다 (v1-2, D-54)
+/**
+ * 공식 문서(nominatim.org/release-docs/5.0/api/Search, 2026-12 확인): `GET /search?q=…&format=jsonv2`,
+ * countrycodes 는 ISO 3166-1 alpha-2 쉼표 목록(엄격한 거르기), limit 은 기본 10·최대 40.
+ * jsonv2 의 lat·lon 은 문자열이다. 사용 정책: 1초 1회까지, 글자마다 검색(자동완성) 금지, 출처 표기.
+ * 그래서 버튼을 누를 때만 부르고, 같은 검색어는 메모리에 담아 다시 부르지 않고, 앞 요청과 1초를 띄운다
+ */
+export const NOMINATIM_SEARCH = 'https://nominatim.openstreetmap.org/search'
+export const MAX_RESULTS = 5
+
+export interface LatLng {
+  lat: number
+  lng: number
+}
+
+export interface PlaceCandidate extends LatLng {
+  /** 짧은 이름. 없으면 주소 첫 마디 */
+  name: string
+  /** 나머지 주소(이름 뺀 display_name) */
+  address: string
+}
+
+export function searchUrl(query: string, countries: readonly string[]): string {
+  const params = new URLSearchParams({ q: query.trim(), format: 'jsonv2', limit: String(MAX_RESULTS), 'accept-language': 'ko,ja,en' })
+  const codes = countries.filter((c) => /^[A-Za-z]{2}$/.test(c)).map((c) => c.toLowerCase())
+  if (codes.length > 0) params.set('countrycodes', codes.join(','))
+  return `${NOMINATIM_SEARCH}?${params.toString()}`
+}
+
+/** 응답(jsonv2 배열)을 후보로 바꾼다. 좌표가 숫자로 안 읽히는 항목은 버린다 */
+export function parseResults(body: unknown): PlaceCandidate[] {
+  if (!Array.isArray(body)) return []
+  const out: PlaceCandidate[] = []
+  for (const raw of body) {
+    if (raw === null || typeof raw !== 'object') continue
+    const r = raw as Record<string, unknown>
+    const lat = Number(r.lat)
+    const lng = Number(r.lon)
+    if (!isValidLatLng({ lat, lng })) continue
+    const display = typeof r.display_name === 'string' ? r.display_name.trim() : ''
+    const parts = display === '' ? [] : display.split(',').map((p) => p.trim())
+    const name = typeof r.name === 'string' && r.name.trim() !== '' ? r.name.trim() : (parts[0] ?? '')
+    const rest = parts[0] === name ? parts.slice(1) : parts
+    out.push({ name: name === '' ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : name, address: rest.join(', '), lat, lng })
+    if (out.length === MAX_RESULTS) break
+  }
+  return out
+}
+
+export function isValidLatLng(p: { lat: number; lng: number }): boolean {
+  return Number.isFinite(p.lat) && Number.isFinite(p.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180
+}
+
+type Fetch = (url: string, init?: RequestInit) => Promise<Response>
+
+/**
+ * 검색기. 같은 URL 은 담아 둔 결과를 돌려주고, 새 요청은 앞 요청과 1초 이상 띄운다.
+ * fetch·시계·기다리기를 넘겨받아 테스트에서 바꿔 끼운다
+ */
+export function createPlaceSearch(deps: { fetch?: Fetch; now?: () => number; sleep?: (ms: number) => Promise<void> } = {}) {
+  const doFetch = deps.fetch ?? ((url, init) => fetch(url, init))
+  const now = deps.now ?? (() => Date.now())
+  const sleep = deps.sleep ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms)))
+  const cache = new Map<string, PlaceCandidate[]>()
+  let last = Number.NEGATIVE_INFINITY
+
+  return async function search(query: string, countries: readonly string[]): Promise<PlaceCandidate[]> {
+    if (query.trim() === '') return []
+    const url = searchUrl(query, countries)
+    const hit = cache.get(url)
+    if (hit !== undefined) return hit
+    const wait = last + 1000 - now()
+    if (wait > 0) await sleep(wait)
+    last = now()
+    const res = await doFetch(url, { headers: { Accept: 'application/json' } })
+    if (!res.ok) throw new Error(`위치 검색이 응답하지 않았어요 (${res.status})`)
+    const results = parseResults(await res.json())
+    cache.set(url, results)
+    return results
+  }
+}
