@@ -27,6 +27,8 @@ function loadMapLib(): Promise<MapLib> {
 }
 
 const LINE_SOURCE = 'tripcount-route'
+/** 이만큼 지나도 스타일이 다 안 그려지면 실패로 본다 */
+const LOAD_TIMEOUT_MS = 20_000
 
 function pinElement(label: string, kind: 'stop' | 'pick'): HTMLElement {
   const el = document.createElement('div')
@@ -78,6 +80,10 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
   pickRef.current = onPick
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
+  /** 실패 까닭 — 아이폰에서 왜 안 뜨는지 알 수 있게 작게 보인다 */
+  const [reason, setReason] = useState('')
+  /** '다시 불러오기'를 누를 때마다 늘려 지도를 새로 만든다 */
+  const [attempt, setAttempt] = useState(0)
   const failRef = useRef(onFail)
   failRef.current = onFail
 
@@ -86,6 +92,9 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
   useEffect(() => {
     let cancelled = false
     let created: MlMap | null = null
+    let timer = 0
+    setFailed(false)
+    setReady(false)
     loadMapLib()
       .then((lib) => {
         if (cancelled || box.current === null) return
@@ -122,31 +131,42 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
             layout: { 'line-join': 'round', 'line-cap': 'round' },
             paint: { 'line-color': '#2b78ca', 'line-width': 3, 'line-opacity': 0.85 },
           })
+          window.clearTimeout(timer)
           map.current = { lib, map: created }
           setReady(true)
         })
-        created.on('error', (e) => {
-          // 타일 하나 실패는 넘긴다. 스타일조차 못 받아 load 전이면 실패로 본다
-          if (map.current === null && !cancelled && created !== null && !created.isStyleLoaded()) {
-            console.warn('map error', e.error)
-            setFailed(true)
-            failRef.current?.()
-          }
+        // 스타일 주소를 못 받거나 WebGL 을 못 만들면 바로 실패, 그 밖의 오류(타일·글꼴 하나)는 넘긴다.
+        // 그래도 한참 안 뜨면 실패로 본다 — 타일 하나가 실패했다고 지도를 통째로 버리지 않는다
+        const fail = (why: string): void => {
+          if (cancelled || map.current !== null) return
+          window.clearTimeout(timer)
+          setReason(why)
+          setFailed(true)
+          failRef.current?.()
+        }
+        timer = window.setTimeout(() => fail('시간 초과'), LOAD_TIMEOUT_MS)
+        created.on('error', (e: { error?: { message?: string; url?: string; status?: number } }) => {
+          const url = e.error?.url ?? ''
+          console.warn('map error', e.error)
+          if (url.startsWith(MAP_STYLE)) fail(`스타일 ${e.error?.status ?? ''}`.trim())
         })
+        created.on('webglcontextlost', () => fail('WebGL 끊김'))
       })
-      .catch(() => {
+      .catch((e: unknown) => {
         if (cancelled) return
+        setReason(e instanceof Error ? e.message : String(e))
         setFailed(true)
         failRef.current?.()
       })
     return () => {
       cancelled = true
+      window.clearTimeout(timer)
       markers.current = []
       pinMarker.current = null
       map.current = null
       created?.remove()
     }
-  }, [cooperative])
+  }, [cooperative, attempt])
 
   // 번호 핀과 직선 — 점이 바뀌면 다시 그린다
   const stopsKey = stops.map((s) => `${s.id}:${s.number}:${s.lat}:${s.lng}:${s.title}`).join('|')
@@ -197,7 +217,15 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
     <div className="map-view" role="region" aria-label={label}>
       <div ref={box} className="map-canvas" />
       {!ready && !failed && <p className="map-status">지도를 불러오는 중…</p>}
-      {failed && <p className="map-status">지도를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>}
+      {failed && (
+        <div className="map-status">
+          <p>지도를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>
+          {reason !== '' && <p className="map-reason">({reason})</p>}
+          <button type="button" className="text-button" onClick={() => setAttempt((n) => n + 1)}>
+            다시 불러오기
+          </button>
+        </div>
+      )}
     </div>
   )
 }

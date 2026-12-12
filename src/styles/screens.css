@@ -1482,6 +1482,17 @@ button.notice-link {
   color: var(--ink-sub);
   text-align: center;
   pointer-events: none;
+  flex-direction: column;
+  gap: 4px;
+}
+.map-status p {
+  margin: 0;
+}
+.map-status button {
+  pointer-events: auto;
+}
+.map-reason {
+  font-size: 12px;
 }
 .map-pin {
   display: inline-flex;

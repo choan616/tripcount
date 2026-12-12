@@ -1,5 +1,5 @@
 // S4 위치 — '위치 찾기'(Nominatim 한 번 검색)로 후보를 고르거나, 지도에서 눌러 핀을 놓아 좌표를 정한다 (v1-2, D-54·56)
-import { Suspense, useState } from 'react'
+import { useState } from 'react'
 import { createPlaceSearch, type LatLng, type PlaceCandidate } from '../map/nominatim.ts'
 import { LazyMapView } from '../map/LazyMapView.tsx'
 import { Icon } from '../ui/icons.tsx'
@@ -40,9 +40,7 @@ function MapPicker({
         <span className="icon-button-spacer" />
       </header>
       <div className="map-picker-stage">
-        <Suspense fallback={<p className="map-status">지도를 불러오는 중…</p>}>
-          <LazyMapView pin={draft} onPick={setDraft} fallbackView={fallbackView} label="위치를 고를 지도" />
-        </Suspense>
+        <LazyMapView pin={draft} onPick={setDraft} fallbackView={fallbackView} label="위치를 고를 지도" />
       </div>
       <footer className="map-picker-footer">
         <p className="field-hint" aria-live="polite">

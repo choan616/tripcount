@@ -1,5 +1,5 @@
 // S3 하루 지도 — 위치가 있는 일정을 그날 순서대로 번호 핀으로 찍고 직선으로 잇는 접이식 카드 (v1-2, D-54)
-import { Suspense, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ScheduleItem } from '../db/schema.ts'
 import type { MapStop } from '../map/route.ts'
@@ -47,7 +47,15 @@ export function DayMap({
   const [failed, setFailed] = useState(false)
   return (
     <div className="day-map">
-      <button type="button" className="day-map-toggle" aria-expanded={open} onClick={() => onToggle(!open)}>
+      <button
+        type="button"
+        className="day-map-toggle"
+        aria-expanded={open}
+        onClick={() => {
+          setFailed(false) // 접었다 펴면 다시 불러 본다
+          onToggle(!open)
+        }}
+      >
         <Icon name="map" size={18} />
         <span>지도{stops.length > 0 ? ` · ${stops.length}곳` : ''}</span>
         <Icon name={open ? 'up' : 'down'} size={16} />
@@ -57,19 +65,22 @@ export function DayMap({
           {stops.length === 0 ? (
             <p className="field-hint">위치가 있는 일정이 없어요. 일정을 눌러 '위치 찾기'로 넣으면 여기에 보여요.</p>
           ) : failed ? (
-            // 지도가 안 뜨면(오프라인·WebGL 없음) 핀 목록만 보인다
-            <ol className="map-fallback-list">
-              {stops.map((s) => (
-                <li key={s.id}>
-                  <span className="map-pin num">{s.number}</span> {s.title}
-                </li>
-              ))}
-            </ol>
+            // 지도가 안 뜨면(오프라인·WebGL 없음) 핀 목록을 보이고, 다시 불러올 수 있게 한다
+            <>
+              <ol className="map-fallback-list">
+                {stops.map((s) => (
+                  <li key={s.id}>
+                    <span className="map-pin num">{s.number}</span> {s.title}
+                  </li>
+                ))}
+              </ol>
+              <button type="button" className="text-button" onClick={() => setFailed(false)}>
+                지도 다시 불러오기
+              </button>
+            </>
           ) : (
             <div className="day-map-box">
-              <Suspense fallback={<p className="map-status">지도를 불러오는 중…</p>}>
-                <LazyMapView stops={stops} cooperative label="이날 일정 지도" onFail={() => setFailed(true)} />
-              </Suspense>
+              <LazyMapView stops={stops} cooperative label="이날 일정 지도" onFail={() => setFailed(true)} />
             </div>
           )}
           {missing.length > 0 && (
