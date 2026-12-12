@@ -1,6 +1,6 @@
 // version.json 비교 고정 — 받기 실패는 안내하지 않고, 번호가 다를 때만 새 버전으로 본다
 import { describe, expect, it } from 'vitest'
-import { CURRENT_BUILD, fetchDeployedBuild, isOutdated, withTimeout } from './version.ts'
+import { CURRENT, fetchDeployedBuild, isOutdated, shortBuild, withTimeout } from './version.ts'
 
 function reply(ok: boolean, body: unknown) {
   return async () => ({ ok, json: async () => body })
@@ -13,9 +13,9 @@ describe('fetchDeployedBuild', () => {
     const build = await fetchDeployedBuild('/tripcount/', async (url, i) => {
       asked = url
       init = i
-      return { ok: true, json: async () => ({ build: 'abc123' }) }
+      return { ok: true, json: async () => ({ build: 'abc123', time: '2026-12-12T07:00:00.000Z' }) }
     }, 42)
-    expect(build).toBe('abc123')
+    expect(build).toEqual({ build: 'abc123', time: '2026-12-12T07:00:00.000Z' })
     expect(asked).toBe('/tripcount/version.json?t=42')
     expect(init?.cache).toBe('no-store')
   })
@@ -31,14 +31,26 @@ describe('fetchDeployedBuild', () => {
 })
 
 describe('isOutdated', () => {
-  it('번호가 다를 때만 새 버전', () => {
-    expect(isOutdated('a', 'b')).toBe(true)
-    expect(isOutdated('a', 'a')).toBe(false)
-    expect(isOutdated('a', undefined)).toBe(false)
+  const current = { build: 'b2', time: '2026-12-12T07:00:00.000Z' }
+  it('번호가 다르고 더 늦게 빌드된 것만 새 버전', () => {
+    expect(isOutdated(current, { build: 'b3', time: '2026-12-12T07:30:00.000Z' })).toBe(true)
+    expect(isOutdated(current, { build: 'b2', time: '2026-12-12T07:30:00.000Z' })).toBe(false)
+    expect(isOutdated(current, undefined)).toBe(false)
   })
+  it('CDN 이 옛 version.json 을 주면 안내하지 않는다', () => {
+    expect(isOutdated(current, { build: 'b1', time: '2026-12-12T06:00:00.000Z' })).toBe(false)
+    expect(isOutdated(current, { build: 'b1' })).toBe(false)
+  })
+  it('테스트에서도 빌드 번호·시각이 박힌다', () => {
+    expect(CURRENT.build).not.toBe('')
+    expect(CURRENT.time).toMatch(/^\d{4}-/)
+  })
+})
 
-  it('테스트에서도 빌드 번호가 박힌다', () => {
-    expect(CURRENT_BUILD).not.toBe('')
+describe('shortBuild', () => {
+  it('커밋 번호는 7자리로 줄이고 그 밖은 그대로', () => {
+    expect(shortBuild('01801a8abcde')).toBe('01801a8')
+    expect(shortBuild('2026-12-12T07:00:00.000Z')).toBe('2026-12-12T07:00:00.000Z')
   })
 })
 

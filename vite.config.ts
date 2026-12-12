@@ -41,13 +41,16 @@ function ocrAssets(): Plugin {
 // 배포마다 바뀌는 빌드 번호. 앱 코드에 __BUILD_ID__ 로 박고, 같은 값을 version.json 으로도 내보낸다.
 // 열린 앱이 version.json 을 받아 자기 번호와 다르면 새 버전 안내를 띄운다 (D-37)
 const BUILD_ID = (process.env.GITHUB_SHA ?? '').slice(0, 12) || new Date().toISOString()
+// 빌드 시각. 받은 version.json 이 이 코드보다 늦게 빌드됐을 때만 새 버전으로 본다
+// (CDN 이 옛 version.json 을 줘도 안내가 뜨지 않게)
+const BUILD_TIME = new Date().toISOString()
 
 function buildVersion(): Plugin {
   return {
     name: 'tripcount-build-version',
     apply: 'build',
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD_ID }) })
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD_ID, time: BUILD_TIME }) })
     },
   }
 }
@@ -56,7 +59,7 @@ export default defineConfig(({ command, isPreview }) => {
   const base = command === 'build' || isPreview ? BASE : '/'
   return {
     base,
-    define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
+    define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __BUILD_TIME__: JSON.stringify(BUILD_TIME) },
     build: {
       // bench/ 는 단계 0 측정용이라 배포 산출물에 넣지 않는다. dev 서버에서만 연다
       rollupOptions: { input: { app: resolve(import.meta.dirname, 'index.html') } },

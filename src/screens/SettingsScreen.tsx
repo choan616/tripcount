@@ -17,6 +17,7 @@ import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
+import { CURRENT, shortBuild } from '../pwa/version.ts'
 
 function ColorPicker({ value, onChange, label }: { value: string; onChange: (c: string) => void; label: string }): React.JSX.Element {
   return (
@@ -244,6 +245,7 @@ export default function SettingsScreen(): React.JSX.Element {
             </button>
           </form>
         </section>
+        <p className="field-hint num">버전 {shortBuild(CURRENT.build)}</p>
       </main>
     </div>
   )
