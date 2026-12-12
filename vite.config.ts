@@ -1,12 +1,42 @@
+import { createReadStream, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // GitHub Pages 프로젝트 페이지라 배포는 choan616.github.io/tripcount/ 서브패스다.
 // dev 는 '/' 로 둔다 — /bench/ 같은 보조 페이지 주소가 짧아지고 라우터 basename 과 엇갈리지 않는다.
 // 루트 호스팅으로 옮기면 여기 base 와 manifest 의 start_url·scope 세 줄을 고친다 (decisions.md D-02).
 const BASE = '/tripcount/'
+
+// Tesseract 엔진(워커 + LSTM 전용 wasm 코어 셋)을 node_modules 에서 그대로 꺼내 `ocr/` 로 내보낸다 (D-10·D-30).
+// 저장소에 사본을 두지 않아 패키지를 올리면 같이 따라간다. 언어 데이터는 npm 패키지에 없어 CDN 에서 받는다
+const OCR_ASSETS: Record<string, string> = {
+  'worker.min.js': 'node_modules/tesseract.js/dist/worker.min.js',
+  'tesseract-core-lstm.wasm.js': 'node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js',
+  'tesseract-core-simd-lstm.wasm.js': 'node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
+  'tesseract-core-relaxedsimd-lstm.wasm.js': 'node_modules/tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js',
+}
+
+function ocrAssets(): Plugin {
+  return {
+    name: 'tripcount-ocr-assets',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const name = /\/ocr\/([\w.-]+)$/.exec(req.url?.split('?')[0] ?? '')?.[1]
+        const file = name === undefined ? undefined : OCR_ASSETS[name]
+        if (file === undefined) return next()
+        res.setHeader('Content-Type', 'text/javascript')
+        createReadStream(resolve(import.meta.dirname, file)).pipe(res)
+      })
+    },
+    generateBundle() {
+      for (const [name, file] of Object.entries(OCR_ASSETS)) {
+        this.emitFile({ type: 'asset', fileName: `ocr/${name}`, source: readFileSync(resolve(import.meta.dirname, file)) })
+      }
+    },
+  }
+}
 
 export default defineConfig(({ command, isPreview }) => {
   const base = command === 'build' || isPreview ? BASE : '/'
@@ -22,6 +52,7 @@ export default defineConfig(({ command, isPreview }) => {
     },
     plugins: [
       react(),
+      ocrAssets(),
       VitePWA({
         registerType: 'autoUpdate',
         // 등록은 src/pwa/updates.ts 가 virtual:pwa-register 로 한다(열린 앱의 새 버전 확인)
@@ -62,6 +93,16 @@ export default defineConfig(({ command, isPreview }) => {
               options: {
                 cacheName: 'tripcount-ocr-v1',
                 expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              // 언어 데이터(jpn·kor·eng 4.0.0_best_int). 판이 고정된 주소라 CacheFirst 다 (D-30)
+              urlPattern: ({ url }) => url.hostname === 'cdn.jsdelivr.net' && url.pathname.startsWith('/npm/@tesseract.js-data/'),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'tripcount-ocr-lang-v1',
+                expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 365 },
                 cacheableResponse: { statuses: [0, 200] },
               },
             },
