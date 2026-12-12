@@ -1,6 +1,6 @@
 // version.json 비교 고정 — 받기 실패는 안내하지 않고, 번호가 다를 때만 새 버전으로 본다
 import { describe, expect, it } from 'vitest'
-import { CURRENT_BUILD, fetchDeployedBuild, isOutdated } from './version.ts'
+import { CURRENT_BUILD, fetchDeployedBuild, isOutdated, withTimeout } from './version.ts'
 
 function reply(ok: boolean, body: unknown) {
   return async () => ({ ok, json: async () => body })
@@ -39,5 +39,25 @@ describe('isOutdated', () => {
 
   it('테스트에서도 빌드 번호가 박힌다', () => {
     expect(CURRENT_BUILD).not.toBe('')
+  })
+})
+
+describe('withTimeout', () => {
+  it('끝나지 않는 약속도 시간이 되면 넘어간다', async () => {
+    let fire: (() => void) | undefined
+    const waiting = withTimeout(new Promise(() => undefined), 8000, (fn) => { fire = fn })
+    let passed = false
+    void waiting.then(() => { passed = true })
+    await Promise.resolve()
+    expect(passed).toBe(false)
+    fire?.()
+    await waiting
+    expect(passed).toBe(true)
+  })
+
+  it('먼저 끝나거나 실패해도 넘어간다', async () => {
+    const never = (): void => undefined
+    await withTimeout(Promise.resolve(), 8000, never)
+    await withTimeout(Promise.reject(new Error('x')), 8000, never)
   })
 })

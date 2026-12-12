@@ -277,3 +277,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 추정: 문서(뷰포트)가 스크롤하며 끝에서 튕길 때 fixed + 버튼과 sticky 탭 막대가 따로 움직이고, sticky 요소의 누르는 영역이 어긋남. body 의 overscroll-behavior 는 아이폰 뷰포트에 적용되지 않았다.
 - 고침(D-38): html·body overflow hidden, #root 가 스크롤. + 버튼 화면은 본문 아래 여백 88px(마지막 줄이 + 버튼 밑에 가리지 않게).
 - 스크롤 위치를 다루는 코드는 없었다(grep). 길게 눌러 끌기의 touchmove 막기는 document 단위라 그대로 동작한다.
+- 07:10 choan: 띠가 이번엔 떴지만 [새로고침]이 '받는 중'에서 멈춤 → registration.update() 약속이 아이폰에서 끝나지 않는 것으로 추정. update+설치 대기 전체를 8초 한도(withTimeout)로 묶고 넘으면 그냥 다시 연다. 띠에 닫기(×) 버튼 추가, 닫으면 이번 실행 동안만 숨김.

@@ -531,6 +531,21 @@
   font-size: var(--size-body);
   font-weight: 600;
 }
+.update-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.update-banner-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--surface);
+}
 
 /* 지출 추가 버튼 — 어느 탭에서나 탭 막대 위에 뜬다. 흰 아이콘이 얹히므로 진한 코럴 (D-03) */
 .fab {

@@ -22,6 +22,15 @@ export async function fetchDeployedBuild(baseUrl: string, fetchFn: FetchLike = f
   }
 }
 
+// 약속이 끝나지 않아도 ms 뒤에는 넘어간다. 아이폰에서 SW 갱신 약속이 끝나지 않아
+// [새로고침]이 '받는 중'에서 멈춘 적이 있다
+export function withTimeout(promise: Promise<unknown>, ms: number, timer: (fn: () => void, ms: number) => unknown = setTimeout): Promise<void> {
+  return new Promise((done) => {
+    timer(done, ms)
+    promise.then(() => done(), () => done())
+  })
+}
+
 export function isOutdated(current: string, deployed: string | undefined): boolean {
   return deployed !== undefined && deployed !== current
 }
