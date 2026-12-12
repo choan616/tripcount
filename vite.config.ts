@@ -38,10 +38,25 @@ function ocrAssets(): Plugin {
   }
 }
 
+// 배포마다 바뀌는 빌드 번호. 앱 코드에 __BUILD_ID__ 로 박고, 같은 값을 version.json 으로도 내보낸다.
+// 열린 앱이 version.json 을 받아 자기 번호와 다르면 새 버전 안내를 띄운다 (D-37)
+const BUILD_ID = (process.env.GITHUB_SHA ?? '').slice(0, 12) || new Date().toISOString()
+
+function buildVersion(): Plugin {
+  return {
+    name: 'tripcount-build-version',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD_ID }) })
+    },
+  }
+}
+
 export default defineConfig(({ command, isPreview }) => {
   const base = command === 'build' || isPreview ? BASE : '/'
   return {
     base,
+    define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
     build: {
       // bench/ 는 단계 0 측정용이라 배포 산출물에 넣지 않는다. dev 서버에서만 연다
       rollupOptions: { input: { app: resolve(import.meta.dirname, 'index.html') } },
@@ -53,6 +68,7 @@ export default defineConfig(({ command, isPreview }) => {
     plugins: [
       react(),
       ocrAssets(),
+      buildVersion(),
       VitePWA({
         registerType: 'autoUpdate',
         // 등록은 src/pwa/updates.ts 가 virtual:pwa-register 로 한다(열린 앱의 새 버전 확인)
@@ -77,6 +93,7 @@ export default defineConfig(({ command, isPreview }) => {
           ],
         },
         workbox: {
+          // version.json 은 .json 이라 여기 안 잡힌다. 프리캐시에 넣으면 옛 SW 가 옛 번호를 돌려줘 안내가 안 뜬다
           globPatterns: ['**/*.{js,css,html,woff2,svg,png}'],
           // ocr/ — Tesseract 엔진과 언어 데이터(10MB 넘음). 프리캐시에 넣지 않는다.
           // 카메라를 안 쓰는 동안 받게 할 이유가 없고, 아래 런타임 캐시가 첫 사용 때 받는다.
