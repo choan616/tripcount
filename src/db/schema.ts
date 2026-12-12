@@ -155,13 +155,14 @@ export interface TripCountDB extends DBSchema {
   scheduleItems: {
     key: string
     value: ScheduleItem
-    indexes: { 'by-trip': string; 'by-trip-date': [string, IsoDate] }
+    /** 여행 하나 전부는 by-trip-date 를 tripRange() 로 훑는다 */
+    indexes: { 'by-trip-date': [string, IsoDate] }
   }
   expenses: {
     key: string
     value: Expense
+    /** 여행 하나 전부는 by-trip-spentAt 를 tripRange() 로 훑는다 */
     indexes: {
-      'by-trip': string
       'by-trip-spentAt': [string, IsoDateTime]
       'by-trip-category': [string, string]
       'by-schedule': string

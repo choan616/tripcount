@@ -9,6 +9,7 @@ import {
   migrations,
   openTripCountDB,
   runMigrations,
+  tripRange,
   type Migration,
 } from './index.ts'
 import type { Expense, Trip } from './schema.ts'
@@ -16,8 +17,8 @@ import type { Expense, Trip } from './schema.ts'
 /** 스토어마다 있어야 하는 인덱스. 여기를 고치면 upgrade 블록도 같이 고친다 */
 const EXPECTED: Record<string, string[]> = {
   trips: ['by-startDate'],
-  scheduleItems: ['by-trip', 'by-trip-date'],
-  expenses: ['by-trip', 'by-trip-spentAt', 'by-trip-category', 'by-schedule'],
+  scheduleItems: ['by-trip-date'],
+  expenses: ['by-trip-spentAt', 'by-trip-category', 'by-schedule'],
   receipts: ['by-expense'],
   categories: ['by-order'],
   merchantRules: [],
@@ -136,6 +137,22 @@ describe('openTripCountDB', () => {
     expect(db.version).toBe(DB_VERSION)
   })
 
+  it('tripRange 로 여행 하나의 지출과 일정을 빠짐없이 고른다', async () => {
+    const db = await openTripCountDB()
+    await Promise.all([
+      db.put('expenses', expense('e1', '2026-12-18T09:10', 480)),
+      db.put('expenses', expense('e2', '2026-12-21T23:59', 3_200)),
+      db.put('expenses', { ...expense('x1', '2026-12-19T12:00', 1_100), tripId: 't10' }),
+      db.put('scheduleItems', { id: 's1', tripId: 't1', date: '2026-12-18', title: '도톤보리', order: 0 }),
+      db.put('scheduleItems', { id: 's2', tripId: 't10', date: '2026-12-18', title: '다른 여행', order: 0 }),
+    ])
+
+    const spent = await db.getAllFromIndex('expenses', 'by-trip-spentAt', tripRange('t1'))
+    expect(spent.map((e) => e.id)).toEqual(['e1', 'e2'])
+    const items = await db.getAllFromIndex('scheduleItems', 'by-trip-date', tripRange('t1'))
+    expect(items.map((i) => i.id)).toEqual(['s1'])
+  })
+
   it('환율은 날짜·기준·대상 복합 키로 한 건만 남는다', async () => {
     const db = await openTripCountDB()
     const row = { date: '2026-12-18', base: 'JPY', quote: 'KRW', rate: 9.4, source: 'api' } as const
@@ -175,6 +192,22 @@ describe('마이그레이션', () => {
     const hits = await next.getAllFromIndex('expenses', 'by-merchant', '로손')
     expect(hits.map((e: Expense) => e.id)).toEqual(['e1'])
     next.close()
+  })
+})
+
+describe('v1 에서 v2 로', () => {
+  it('데이터는 남기고 단일 by-trip 인덱스만 뺀다', async () => {
+    const v1 = await openAt(1)
+    await v1.put('trips', trip)
+    await v1.put('expenses', expense('e1', '2026-12-18T09:10', 480))
+    v1.close()
+
+    const db = await openTripCountDB()
+    expect(await db.get('trips', 't1')).toEqual(trip)
+    expect(await db.getAllFromIndex('expenses', 'by-trip-spentAt', tripRange('t1'))).toHaveLength(1)
+    const tx = db.transaction(['expenses', 'scheduleItems'])
+    expect([...tx.objectStore('expenses').indexNames]).not.toContain('by-trip')
+    expect([...tx.objectStore('scheduleItems').indexNames]).not.toContain('by-trip')
   })
 })
 

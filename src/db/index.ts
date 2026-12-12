@@ -41,6 +41,12 @@ export const migrations: readonly Migration[] = [
     db.createObjectStore('exchangeRates', { keyPath: ['date', 'base', 'quote'] })
     db.createObjectStore('settings', { keyPath: 'key' })
   },
+  // v2 — 복합 인덱스가 덮는 단일 인덱스를 뺀다. 쓰기마다 비용만 더한다.
+  // 여행 하나의 전부는 by-trip-spentAt·by-trip-date 를 tripRange() 로 훑는다
+  (_db, tx) => {
+    tx.objectStore('expenses').deleteIndex('by-trip')
+    tx.objectStore('scheduleItems').deleteIndex('by-trip')
+  },
 ]
 
 /** 스키마 버전. 마이그레이션 개수와 같아 한쪽만 올리는 실수가 없다 */
@@ -55,6 +61,14 @@ export function runMigrations(
   list: readonly Migration[] = migrations,
 ): void {
   for (let v = oldVersion; v < newVersion; v++) list[v]!(db, tx)
+}
+
+/**
+ * [tripId, …] 복합 인덱스에서 여행 하나에 속한 전부를 고르는 범위.
+ * 두 번째 칸은 날짜 문자열이라 '' 부터 '\uffff' 까지면 빠짐없이 들어온다
+ */
+export function tripRange(tripId: string): IDBKeyRange {
+  return IDBKeyRange.bound([tripId, ''], [tripId, '\uffff'])
 }
 
 export type TripCountDatabase = IDBPDatabase<TripCountDB>
