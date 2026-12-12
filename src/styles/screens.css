@@ -1461,10 +1461,11 @@ button.notice-link {
 }
 
 /* v1-2 지도 (D-54) — MapLibre 지도 상자, 번호 핀, S3 하루 지도 카드, S4 위치 고르기 */
+/* 부모(하루 지도 상자·고르기 화면 무대)는 position: relative 다. height: 100% 는 아이폰 사파리에서
+   flex 로 늘어난 부모(고르기 화면) 높이를 못 받아 0 이 되어 지도가 하얗게 비었다 — 절대 위치로 채운다 */
 .map-view {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
 }
 .map-canvas {
   position: absolute;
