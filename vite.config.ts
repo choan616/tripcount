@@ -140,6 +140,27 @@ export default defineConfig(({ command, isPreview }) => {
                 cacheableResponse: { statuses: [200] },
               },
             },
+            {
+              // 지도 스타일·타일 목록은 바뀔 수 있어 저장본을 먼저 쓰고 뒤에서 새로 받는다 (v1-2, D-54)
+              urlPattern: ({ url }) =>
+                url.hostname === 'tiles.openfreemap.org' && (url.pathname.startsWith('/styles/') || /^\/planet\/?$/.test(url.pathname)),
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'tripcount-map-style-v1',
+                expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [200] },
+              },
+            },
+            {
+              // 타일·글꼴·아이콘은 날짜 붙은 주소라 한 번 받은 것을 다시 쓴다. 본 곳만 남고 오래된 것부터 지운다 (v1-2)
+              urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org',
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'tripcount-map-tiles-v1',
+                expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [200] },
+              },
+            },
           ],
         },
         devOptions: { enabled: false }, // dev 서버에는 SW 를 붙이지 않는다
