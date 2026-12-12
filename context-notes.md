@@ -271,3 +271,9 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 고침(D-37): version.json 비교. GITHUB_SHA 는 Actions 가 자동으로 넣는다. dev 에서는 비교하지 않는다.
 - 남은 위험: GitHub Pages CDN 이 sw.js 를 몇 분 옛것으로 주면 새로고침 뒤에도 옛 화면이고 띠가 다시 뜰 수 있다. 몇 분 뒤 다시 누르면 풀린다.
 - 당겨서 새로고침은 choan 이 보류.
+
+## 긴 화면 스크롤·+ 버튼 떨림 (2026-12-12)
+- choan: 화면이 길 때 하단 버튼이 안 눌리고 + 버튼이 떨림. 아이폰 재현은 못 함.
+- 추정: 문서(뷰포트)가 스크롤하며 끝에서 튕길 때 fixed + 버튼과 sticky 탭 막대가 따로 움직이고, sticky 요소의 누르는 영역이 어긋남. body 의 overscroll-behavior 는 아이폰 뷰포트에 적용되지 않았다.
+- 고침(D-38): html·body overflow hidden, #root 가 스크롤. + 버튼 화면은 본문 아래 여백 88px(마지막 줄이 + 버튼 밑에 가리지 않게).
+- 스크롤 위치를 다루는 코드는 없었다(grep). 길게 눌러 끌기의 touchmove 막기는 document 단위라 그대로 동작한다.
