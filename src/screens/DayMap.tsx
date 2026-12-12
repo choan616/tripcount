@@ -45,6 +45,8 @@ export function DayMap({
   onToggle: (open: boolean) => void
 }): React.JSX.Element {
   const [failed, setFailed] = useState(false)
+  /** 평소엔 낮게, 누르면 크게 — 이번 실행 동안 날짜를 바꿔도 그대로 */
+  const [big, setBig] = useState(false)
   return (
     <div className="day-map">
       <button
@@ -79,8 +81,11 @@ export function DayMap({
               </button>
             </>
           ) : (
-            <div className="day-map-box">
-              <LazyMapView stops={stops} cooperative label="이날 일정 지도" onFail={() => setFailed(true)} />
+            <div className={big ? 'day-map-box big' : 'day-map-box'}>
+              <LazyMapView stops={stops} cooperative refit={big} label="이날 일정 지도" onFail={() => setFailed(true)} />
+              <button type="button" className="day-map-size" aria-pressed={big} onClick={() => setBig(!big)}>
+                {big ? '작게 보기' : '크게 보기'}
+              </button>
             </div>
           )}
           {missing.length > 0 && (

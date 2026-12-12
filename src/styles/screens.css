@@ -1559,13 +1559,33 @@ button.notice-link {
   font-size: var(--size-sub);
   font-weight: 600;
 }
+/* 가로는 화면 끝까지(본문 좌우 여백만큼 밖으로), 평소엔 낮게 두고 '크게 보기'로 키운다 */
 .day-map-box {
   position: relative;
-  height: 260px;
+  height: 180px;
+  margin: 0 calc(-1 * var(--gutter));
   overflow: hidden;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
   background: var(--surface-sunk);
+}
+.day-map-box.big {
+  height: min(70vh, 560px);
+}
+.day-map-size {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--info);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(19, 34, 56, 0.15);
 }
 .day-map .field-hint {
   margin: 0;

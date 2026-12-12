@@ -65,11 +65,13 @@ export interface MapViewProps {
   /** 페이지 안에 놓인 지도는 두 손가락으로만 움직여 한 손가락 스크롤을 막지 않는다 */
   cooperative?: boolean
   label: string
+  /** 값이 바뀌면(지도 상자를 크게·작게 바꿀 때) 새 크기에 맞춰 점들을 다시 다 보이게 한다 */
+  refit?: unknown
   /** 지도를 그리지 못했을 때 */
   onFail?: () => void
 }
 
-export function MapView({ stops = [], pin = null, onPick, fallbackView = null, cooperative = false, label, onFail }: MapViewProps): React.JSX.Element {
+export function MapView({ stops = [], pin = null, onPick, fallbackView = null, cooperative = false, label, refit, onFail }: MapViewProps): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<{ lib: MapLib; map: MlMap } | null>(null)
   const markers = useRef<Marker[]>([])
@@ -190,6 +192,18 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- stopsKey 가 stops 내용을 대신한다
   }, [ready, stopsKey])
+
+  // 상자 크기가 바뀌면 새 크기로 다시 맞춘다. 처음 그릴 때는 건너뛴다
+  const lastRefit = useRef(refit)
+  useEffect(() => {
+    const m = map.current
+    if (!ready || m === null || lastRefit.current === refit) return
+    lastRefit.current = refit
+    m.map.resize() // CSS 로 높이가 바뀐 것을 바로 반영한다(ResizeObserver 를 기다리지 않음)
+    if (stops.length === 1) m.map.jumpTo({ center: [stops[0]!.lng, stops[0]!.lat] })
+    else if (stops.length > 1) m.map.fitBounds(boundsOf(stops)!, { padding: 48, maxZoom: 16, duration: 0 })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refit 이 바뀔 때만
+  }, [ready, refit])
 
   // 고르는 핀
   useEffect(() => {
