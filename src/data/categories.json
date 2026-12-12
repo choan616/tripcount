@@ -1,0 +1,11 @@
+[
+  { "id": "flight", "name": "항공", "icon": "plane", "color": "#2D7DD2", "order": 0 },
+  { "id": "lodging", "name": "숙소", "icon": "bed", "color": "#7B61D9", "order": 1 },
+  { "id": "transit", "name": "교통", "icon": "train", "color": "#1FA98B", "order": 2 },
+  { "id": "food", "name": "식비", "icon": "bowl", "color": "#F2A93B", "order": 3 },
+  { "id": "cafe", "name": "카페·간식", "icon": "cup", "color": "#C98B5B", "order": 4 },
+  { "id": "shopping", "name": "쇼핑", "icon": "bag", "color": "#E05A8A", "order": 5 },
+  { "id": "sightseeing", "name": "관광·입장료", "icon": "ticket", "color": "#6DBE45", "order": 6 },
+  { "id": "telecom", "name": "통신", "icon": "signal", "color": "#5B7A99", "order": 7 },
+  { "id": "etc", "name": "기타", "icon": "dots", "color": "#A7B0BA", "order": 8 }
+]
