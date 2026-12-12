@@ -7,7 +7,6 @@
 - [ ] 영수증이 더 생기면 `bench/receipts/`에 넣고 `bench/truth.csv`에 정답을 더한다. 단계 0 은 12장으로 쟀다(목표 20장). 교통 영수증이 하나도 없다
 - [ ] 여행지 일러스트(오사카·리스본·타이베이)를 만들어 `public/themes/<slug>/`에 넣는다. 자리와 크기는 `docs/design/*.dc.html` 참고
 - [ ] 홈 화면 아이콘을 직접 만들 거라면 `public/icons/icon.svg`를 교체한다(현재는 자리 표시용)
-- [ ] 공유받기 준비(D-50). Google Cloud 콘솔(구글 클라이언트 ID 와 같은 프로젝트)에서 Google Picker API 를 켜고 API 키를 만든다. 키에 웹사이트 제한을 걸면 배포 주소와 함께 `https://docs.google.com/*` 도 허용한다. 키를 저장소 Actions 변수 `VITE_GOOGLE_API_KEY` 로 넣는다(로컬은 `.env.local`)
 - [ ] 동행자가 로그인할 수 있게 OAuth 게시 상태를 프로덕션으로 바꾸거나 동행자 구글 계정을 테스트 사용자로 넣는다. 테스트 상태면 동의가 7일 뒤 풀린다
 - [ ] 결정 필요. ExchangeRate-API 키를 배포 사이트에 쓸지 정한다. 키 없이도 Frankfurter 로 환율이 들어온다(D-22). 키를 `.env.local`의 `VITE_EXCHANGERATE_API_KEY=`에 적고 빌드하면 오늘 환율만 그 키로 받는데, 정적 사이트라 키가 배포된 JS 에 그대로 보인다(D-23). GitHub Pages 배포(Actions)에는 넣지 않았다
 
@@ -40,7 +39,6 @@ stage-reviewer 지적 여섯 중 다섯은 브랜치 `claude/tripcount-step2-pre
 - [ ] 결과 화면 등 다른 화면에서도 앱 묶음 크기를 보고 OCR 엔진을 동적 import 로 뗄지 정한다. 지금 앱 JS 는 390kB(gzip 125kB)
 - [ ] S1 여행 목록의 '오늘 쓴 돈'·예산 진행 바를 단다. 날짜 없는(계획 중) 여행의 지출은 S5 가 생길 때까지 S3 에 안 보인다
 - [ ] 로컬 개발에서 구글 로그인을 쓰려면 Google Cloud 콘솔 클라이언트의 승인된 JavaScript 원본에 `http://localhost:5173` 을 더하고 `.env.local` 에 ID 를 적는다
-- [ ] 공유를 아이폰 두 대(또는 아이폰과 다른 기기)로 확인한다: 여행 편집 → 공유 시작 → 동행자 초대 → 동행자가 메일 링크를 열고 '공유받은 여행 열기' → 고르기 창이 홈 화면 앱에서도 뜨는지 → 양쪽에서 지출을 더하고 고치고 지운 뒤 머리줄 맞추기 버튼으로 서로 보이는지
 - [ ] 백업 알림을 확인한다: 마지막 백업이 7일 넘으면 여행 목록 위에 '마지막 백업이 N일 전이에요'가 뜨는지
 
 ## 급하지 않은 것
