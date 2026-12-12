@@ -13,7 +13,7 @@ export type CurrencyCode = string
 /**
  * 금액은 **통화 최소 단위 정수**다. 원·엔은 그대로, 달러·유로는 센트.
  * 부동소수점 오차를 피하려는 것이고, 소수 자릿수는 통화마다 달라서
- * 보여 줄 때만 로캘 팩의 `number.decimalDigits` 로 나눈다.
+ * 보여 줄 때만 `src/money.ts` 의 통화 코드 표로 나눈다 (decisions.md D-09).
  */
 export type MinorAmount = number
 
