@@ -1,4 +1,4 @@
-// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, '지도에서 보기'와 '동선 열기'(구글 지도) (F-03·04·12·27, D-55)
+// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, '지도에서 보기'와 '동선 열기'(구글 지도), 하루 지도(번호 핀·직선) (F-03·04·12·27, D-54·55)
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
@@ -8,6 +8,7 @@ import type { Category, CurrencyCode, Expense, ScheduleItem } from '../db/schema
 import { listScheduleItems, moveScheduleItem } from '../db/trips.ts'
 import { sameCurrencyTotal, sumSpending } from '../expense/convert.ts'
 import { formatMoney } from '../money.ts'
+import { mapStops } from '../map/route.ts'
 import { placeSearchUrl, routeStopCount, routeUrls } from '../maps.ts'
 import { dayTabs, initialTabKey, itemsForTab, type DayTab } from '../schedule/days.ts'
 import { outOfOrderTimes, slotAt } from '../schedule/order.ts'
@@ -17,6 +18,7 @@ import { Icon } from '../ui/icons.tsx'
 import { LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
 import { useLongPressDrag } from '../ui/useLongPressDrag.ts'
+import { DayMap, useDayMapOpen } from './DayMap.tsx'
 import { expenseLabel, ExpenseRow, totalText } from './expenseParts.tsx'
 import { TripHeader, useTrip } from './TripShell.tsx'
 
@@ -60,6 +62,7 @@ function ItemRow({
   dropActive,
   dropSide,
   timeOff,
+  pinNumber,
   dragProps,
 }: {
   item: ScheduleItem
@@ -73,6 +76,8 @@ function ItemRow({
   dropSide: 'before' | 'after' | undefined
   /** 앞선 일정보다 이른 시간 — 순서는 끌기가 정하고 시간은 표시만 하므로 흐리게 보인다 */
   timeOff: boolean
+  /** 하루 지도를 펼쳤을 때 이 일정의 핀 번호. 위치가 없거나 지도를 접었으면 undefined */
+  pinNumber: number | undefined
   dragProps: React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
@@ -87,7 +92,14 @@ function ItemRow({
       <div className="timeline-body">
         <div className="timeline-head">
           <Link to={`/trips/${tripId}/schedule/${item.id}`} className="timeline-main" draggable={false}>
-            <div className="row-title">{item.title}</div>
+            <div className="row-title">
+              {pinNumber !== undefined && (
+                <span className="map-pin map-pin-inline num" aria-label={`지도 핀 ${pinNumber}`}>
+                  {pinNumber}
+                </span>
+              )}
+              {item.title}
+            </div>
             {item.place !== undefined && <div className="row-sub">{item.place}</div>}
             {item.memo !== undefined && <div className="row-memo">{item.memo}</div>}
           </Link>
@@ -172,6 +184,10 @@ export default function ScheduleScreen(): React.JSX.Element {
       .catch((e: unknown) => setOrderError(e instanceof Error ? e.message : String(e)))
   })
   const timesOff = outOfOrderTimes(dayItems)
+  // 하루 지도 — 좌표가 있는 일정을 화면 순서(D-55) 그대로 번호를 매긴다
+  const [mapOpen, setMapOpen] = useDayMapOpen()
+  const { stops, missing } = mapStops(dayItems)
+  const pinNumbers = new Map(stops.map((s) => [s.id, s.number] as const))
   // 놓으면 들어갈 자리를 선으로 보인다. 제자리로 돌아가는 자리면 선을 그리지 않는다
   const dropLine = ((): { id: string; side: 'before' | 'after' } | null => {
     if (itemDrag === null) return null
@@ -232,6 +248,7 @@ export default function ScheduleScreen(): React.JSX.Element {
               )}
             </div>
             <RouteLinks items={dayItems} />
+            {dayItems.length > 0 && <DayMap stops={stops} missing={missing} tripId={trip.id} open={mapOpen} onToggle={setMapOpen} />}
             {dayItems.length > 1 && <p className="timeline-hint">길게 눌러 끌면 순서를 바꿀 수 있어요</p>}
             {dayItems.length === 0 ? (
               <p className="empty-text">이날 일정이 없어요.</p>
@@ -249,6 +266,7 @@ export default function ScheduleScreen(): React.JSX.Element {
                     dropActive={drag?.over === item.id}
                     dropSide={dropSide(item)}
                     timeOff={timesOff.has(item.id)}
+                    pinNumber={mapOpen ? pinNumbers.get(item.id) : undefined}
                     dragProps={bindItem(item)}
                   />
                 ))}

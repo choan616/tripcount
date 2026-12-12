@@ -1,0 +1,92 @@
+// S3 하루 지도 — 위치가 있는 일정을 그날 순서대로 번호 핀으로 찍고 직선으로 잇는 접이식 카드 (v1-2, D-54)
+import { Suspense, useState } from 'react'
+import { Link } from 'react-router-dom'
+import type { ScheduleItem } from '../db/schema.ts'
+import type { MapStop } from '../map/route.ts'
+import { LazyMapView } from '../map/LazyMapView.tsx'
+import { Icon } from '../ui/icons.tsx'
+
+
+const OPEN_KEY = 'tripcount.dayMapOpen'
+
+/** 펼침 상태는 이 기기에만 둔다 — 날짜를 바꿔도, 앱을 다시 열어도 그대로 */
+export function useDayMapOpen(): [boolean, (open: boolean) => void] {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(OPEN_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  return [
+    open,
+    (next) => {
+      setOpen(next)
+      try {
+        localStorage.setItem(OPEN_KEY, next ? '1' : '0')
+      } catch {
+        // 사파리 개인 정보 보호 모드 등 — 이번 실행 동안만 기억한다
+      }
+    },
+  ]
+}
+
+export function DayMap({
+  stops,
+  missing,
+  tripId,
+  open,
+  onToggle,
+}: {
+  stops: readonly MapStop[]
+  missing: readonly ScheduleItem[]
+  tripId: string
+  open: boolean
+  onToggle: (open: boolean) => void
+}): React.JSX.Element {
+  const [failed, setFailed] = useState(false)
+  return (
+    <div className="day-map">
+      <button type="button" className="day-map-toggle" aria-expanded={open} onClick={() => onToggle(!open)}>
+        <Icon name="map" size={18} />
+        <span>지도{stops.length > 0 ? ` · ${stops.length}곳` : ''}</span>
+        <Icon name={open ? 'up' : 'down'} size={16} />
+      </button>
+      {open && (
+        <>
+          {stops.length === 0 ? (
+            <p className="field-hint">위치가 있는 일정이 없어요. 일정을 눌러 '위치 찾기'로 넣으면 여기에 보여요.</p>
+          ) : failed ? (
+            // 지도가 안 뜨면(오프라인·WebGL 없음) 핀 목록만 보인다
+            <ol className="map-fallback-list">
+              {stops.map((s) => (
+                <li key={s.id}>
+                  <span className="map-pin num">{s.number}</span> {s.title}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div className="day-map-box">
+              <Suspense fallback={<p className="map-status">지도를 불러오는 중…</p>}>
+                <LazyMapView stops={stops} cooperative label="이날 일정 지도" onFail={() => setFailed(true)} />
+              </Suspense>
+            </div>
+          )}
+          {missing.length > 0 && (
+            <p className="day-map-missing">
+              위치 없는 일정 {missing.length}곳:{' '}
+              {missing.map((item, i) => (
+                <span key={item.id}>
+                  {i > 0 && ', '}
+                  <Link to={`/trips/${tripId}/schedule/${item.id}`} className="notice-link">
+                    {item.title}
+                  </Link>
+                </span>
+              ))}
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
