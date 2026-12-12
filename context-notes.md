@@ -296,3 +296,5 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 같은 클라우드 프로젝트의 drive.file 이라 yomenai 가 만든 `YomenaiSync` 폴더도 이 앱에서 보일 수 있다. 폴더 이름으로 'TripCount 백업' 만 고른다.
 - 영수증 사진은 앱이 이미 긴 변 1600px JPEG 0.8 로 줄여 둔 것을 그대로 올린다(대략 장당 수백 KB). 두 번째 백업부터는 새 사진만 올라가 시간이 짧다.
 - 남은 확인: 배포 사이트에서 연결 → 지금 백업 → 드라이브 폴더 확인 → 다른 폰(또는 앱 지우고 다시 설치)에서 복원. 홈 화면 앱(standalone)에서 구글 팝업이 뜨고 돌아오는지(yomenai 는 됐음).
+- 08:41 choan 이 Actions 변수 등록(GitHub 메뉴: Settings → Security and quality → Secrets and variables → Actions → Variables). 앞서 내가 준 설정 페이지 링크는 확인하지 않고 만든 주소라 choan 이 한참 찾았다 — 주소는 문서로 확인한 것만 준다.
+- 배포 빌드에 ID 검사 단계를 넣었다(없거나 모양이 틀리면 실패). 5b7be56 배포에서 검사·빌드·배포 모두 성공 = 변수가 들어왔고 모양이 맞다. 값 자체와 실제 구글 로그인은 이 환경에서 확인 못 함.
