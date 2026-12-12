@@ -1,6 +1,10 @@
-// S1 여행 목록 — 진행 중(없으면 다가올) 여행을 위에 크게, 나머지를 계획 중·다가올·지난 여행으로 나눠 보여 준다 (F-02)
+// S1 여행 목록 — 진행 중(없으면 다가올) 여행을 위에 크게(예산 진행·오늘 쓴 돈, F-13), 나머지를 계획 중·다가올·지난 여행으로 나눠 보여 준다 (F-02)
 import { Link } from 'react-router-dom'
-import type { Trip } from '../db/schema.ts'
+import { listExpenses } from '../db/expenses.ts'
+import type { Expense, Trip } from '../db/schema.ts'
+import { sameCurrencyTotal, sumSpending } from '../expense/convert.ts'
+import { budgetBarWidth, budgetProgress, expensesOn, percentText } from '../summary/summary.ts'
+import { totalText } from './expenseParts.tsx'
 import { countryName } from '../trip/countries.ts'
 import { dayOfTrip, diffDays, formatTripRange, todayIso, tripLengthDays, tripStatus } from '../trip/dates.ts'
 import { featuredTrip, groupTrips } from '../trip/order.ts'
@@ -16,7 +20,63 @@ function companions(trip: Trip): string {
   return trip.travelers.length > 1 ? ` · 동행 ${trip.travelers.length}명` : ''
 }
 
-function FeaturedTrip({ trip, today }: { trip: Trip; today: string }): React.JSX.Element {
+/** 오늘 쓴 돈 — 지출 통화가 하나면 그 통화로(시안 S1 '¥8,420'), 섞이면 확정 원화 + 미확정 통화별(D-25 와 같게). 없으면 현지 통화 0 (D-58) */
+export function todaySpendingText(trip: Trip, expenses: readonly Expense[], today: string): string {
+  const todays = expensesOn(expenses, today)
+  if (todays.length === 0) return formatMoney(0, trip.baseCurrency)
+  const same = sameCurrencyTotal(todays)
+  return same !== null ? formatMoney(same.amount, same.currency) : totalText(sumSpending(todays), trip.homeCurrency)
+}
+
+/** 대표 카드 아래쪽 돈 — 진행 중이면 오늘 쓴 돈, 예산이 있으면 잔액과 진행 막대 (F-13) */
+function FeaturedMoney({ trip, today, expenses }: { trip: Trip; today: string; expenses: readonly Expense[] }): React.JSX.Element | null {
+  const ongoing = tripStatus(trip, today) === 'ongoing'
+  const progress = budgetProgress(trip, expenses)
+  if (!ongoing && progress === null) return null
+  const home = trip.homeCurrency
+  const over = progress !== null && progress.remaining < 0
+  const remaining =
+    progress === null ? null : (
+      <div className={over ? 'featured-remaining is-over' : 'featured-remaining'}>
+        <span className="sub">{over ? '넘음' : '잔액'}</span> <b>{formatMoney(Math.abs(progress.remaining), home)}</b>
+      </div>
+    )
+  const todayText = ongoing ? todaySpendingText(trip, expenses, today) : ''
+
+  return (
+    <div className="featured-money num">
+      {ongoing ? (
+        <>
+          <div className="featured-today-label">오늘 쓴 돈</div>
+          <div className="featured-money-row">
+            <div className={todayText.length > 12 ? 'featured-today is-long' : 'featured-today'}>{todayText}</div>
+            {remaining}
+          </div>
+        </>
+      ) : (
+        <div className="featured-money-row featured-budget">
+          <div>
+            <span className="sub">예산</span> <b>{formatMoney(progress!.budget, home)}</b>
+          </div>
+          {remaining}
+        </div>
+      )}
+      {progress !== null && (
+        <>
+          <div className="budget-track" aria-hidden="true">
+            <div className={over ? 'budget-fill is-over' : 'budget-fill'} style={{ width: `${budgetBarWidth(progress)}%` }} />
+          </div>
+          <div className="budget-caption">
+            {ongoing ? `예산 ${formatMoney(progress.budget, home)}의 ` : '예산의 '}
+            {percentText(progress.percent)} 사용{progress.unconfirmedCount > 0 && ' (미확정 빼고)'}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+export function FeaturedTrip({ trip, today, expenses }: { trip: Trip; today: string; expenses: readonly Expense[] | null }): React.JSX.Element {
   const status = tripStatus(trip, today)
   const day = dayOfTrip(trip, today)
   const length = tripLengthDays(trip)
@@ -31,11 +91,7 @@ function FeaturedTrip({ trip, today }: { trip: Trip; today: string }): React.JSX
         {length !== null && ` · ${length}일`}
         {companions(trip)}
       </div>
-      {trip.budget !== undefined && (
-        <div className="featured-budget num">
-          <span className="sub">예산</span> <b>{formatMoney(trip.budget, trip.homeCurrency)}</b>
-        </div>
-      )}
+      {expenses !== null && <FeaturedMoney trip={trip} today={today} expenses={expenses} />}
     </Link>
   )
 }
@@ -91,6 +147,8 @@ export default function TripListScreen(): React.JSX.Element {
   const featured = groups === null ? null : featuredTrip(groups)
   // 위에 크게 보인 여행은 아래 목록에서 뺀다
   const rest = (list: Trip[]): Trip[] => list.filter((t) => t.id !== featured?.id)
+  // 대표 여행의 지출만 읽는다. 못 읽으면 돈 줄 없이 보인다
+  const [spent] = useLoad(async (db) => (featured === null ? [] : listExpenses(db, featured.id)), [featured?.id ?? null])
 
   return (
     <div className="screen">
@@ -101,7 +159,7 @@ export default function TripListScreen(): React.JSX.Element {
             <Icon name="settings" />
           </Link>
         </header>
-        {featured !== null && <FeaturedTrip trip={featured} today={today} />}
+        {featured !== null && <FeaturedTrip trip={featured} today={today} expenses={spent.status === 'ready' ? spent.data : null} />}
         {state.status === 'ready' && featured === null && (
           <p className="hero-empty">
             {state.data.length === 0 ? '첫 여행을 만들어 보세요.' : '다가오는 여행이 없어요.'}
