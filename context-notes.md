@@ -282,3 +282,9 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 고침: version.json 에 빌드 시각 추가, 받은 쪽이 더 늦게 빌드됐을 때만 안내. 새로고침한 번호를 sessionStorage 에 적어 같은 번호로는 다시 안 띄움(반복 방지). 설정 화면 맨 아래에 '버전 xxxxxxx' 표시 — 폰이 실제로 어느 버전인지 choan 이 볼 수 있게.
 - 07:22 choan: 설정에 버전 줄이 없음 → 폰이 여전히 옛 코드. 진짜 원인 찾음: dist/sw.js 에 install 때 skipWaiting() 이 없다. vite-plugin-pwa 2.0.0 은 injectRegister 가 auto 일 때만 autoUpdate 에 skipWaiting 을 켠다(dist/index.js 874행). 단계 초반 dd31c14 에서 injectRegister: false 로 바꾼 뒤로 새 SW 는 늘 대기에 머물렀고, 앱을 완전히 닫아야만 넘어왔다. 띠가 안 뜨던 것, 새로고침이 8초 기다리다 옛 화면으로 돌아오던 것 모두 이것.
 - 고침(D-39): skipWaiting: true. 새로고침은 대기 SW 에 SKIP_WAITING 메시지. 등록 때 대기 SW 가 있으면 띠를 띄움. 이번 배포의 sw.js 는 설치 즉시 활성화되므로 대기에 묶인 폰도 다음 확인 때 풀릴 것으로 예상(아이폰 확인 못 함).
+
+## 가로 넘침 점검 (2026-12-12)
+- choan: 일정 편집이 옆으로 움직임, 다른 화면도 점검 요청. D-38 로 #root 가 overflow-y: auto 가 되면서 넘치는 요소가 있으면 #root 가 옆으로도 스크롤된다.
+- 원인 추정: 아이폰 date/time 입력란이 기본 모양일 때 width 를 무시하고 제 폭을 고집. 일정 편집(시작·끝 두 칸), 여행 편집(출발·귀국 두 칸)이 해당. S6·영수증 확인의 날짜·시간은 min-width 0 인 줄에 있어 덜하지만 같은 규칙이 적용된다.
+- 정적 점검(CSS grep): nowrap 인데 줄임이 없는 곳은 S6 머리줄 여행 이름 하나 → 줄임표. 300px 넘는 고정 폭·100vw 없음. 결산 일자별 막대는 의도한 가로 스크롤 상자 안이라 화면을 밀지 않는다.
+- 브라우저가 없어 화면으로는 확인 못 함.
