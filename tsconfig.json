@@ -19,5 +19,5 @@
     "resolveJsonModule": true,
     "noEmit": true
   },
-  "include": ["src", "bench", "scripts", "vite.config.ts"]
+  "include": ["src", "bench", "scripts", "tests", "vite.config.ts"]
 }
