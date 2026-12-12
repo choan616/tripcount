@@ -265,3 +265,9 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - Trip.settlementOff, Expense.excludeFromSettlement 둘 다 선택 필드라 기존 데이터는 그대로 정산 켜짐·포함으로 읽힌다. DB 버전은 올리지 않았다.
 - 정산 꺼진 여행의 지출도 paidBy/splitAmong 은 기본값(첫 사람·전원)으로 저장된다. 나중에 다시 켜면 그 값으로 정산된다.
 - 분류별 제외(항공권 분류 전체 빼기)는 하지 않았다. 지출 단위 체크로 충분한지 choan 확인 뒤에 판단.
+
+## 새 버전 안내 띠 (2026-12-12)
+- choan: 띠를 한 번도 본 적 없음. 원인 추정: 홈 화면 앱을 새로 열면 아이폰이 앱 코드보다 먼저 새 SW 를 설치·활성화해 workbox-window 의 'activated' 를 못 듣는다. 아이폰 확인은 못 함.
+- 고침(D-37): version.json 비교. GITHUB_SHA 는 Actions 가 자동으로 넣는다. dev 에서는 비교하지 않는다.
+- 남은 위험: GitHub Pages CDN 이 sw.js 를 몇 분 옛것으로 주면 새로고침 뒤에도 옛 화면이고 띠가 다시 뜰 수 있다. 몇 분 뒤 다시 누르면 풀린다.
+- 당겨서 새로고침은 choan 이 보류.

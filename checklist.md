@@ -51,3 +51,4 @@ stage-reviewer 지적 여섯 중 다섯은 브랜치 `claude/tripcount-step2-pre
 - [ ] `bench/bench.ts` 가 파일명을 escape 없이 `innerHTML` 에 넣고, `revokeObjectURL` 이 `a.click()` 직후 동기로 돌아 브라우저에 따라 내려받기가 끊긴다. 로컬 전용이라 낮게 둔다
 - [ ] `rotate` 와 `preprocess` 는 테스트가 없다(test environment 가 node 라 canvas 가 없다). 기울기 부호는 손으로 맞다고 확인했지만 `rotate` 방향이 뒤집히는 회귀는 `preprocess.test.ts` 가 못 잡는다
 - [ ] 정산 켜고 끄기를 아이폰에서 확인한다: S2 '동행자끼리 정산하기'를 끄면 [정산] 탭과 지출 입력의 낸 사람·나눌 사람이 숨는지, 지출 '정산에서 빼기'를 고르면 송금에서 빠지고 결산 합계에는 남는지
+- [ ] 새 버전 안내를 아이폰에서 확인한다: 다음 배포 뒤 홈 화면 앱을 열면 '새 버전이 있어요' 띠가 뜨는지, [새로고침]을 누르면 새 화면으로 바뀌는지
