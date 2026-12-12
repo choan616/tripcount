@@ -48,13 +48,29 @@ function expense(id: string, spentAt: string, amount: number): Expense {
   }
 }
 
-afterEach(async () => {
-  await closeTripCountDB()
-  await new Promise<void>((resolve, reject) => {
+function rawDelete(): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
     const req = indexedDB.deleteDatabase(DB_NAME)
     req.onsuccess = () => resolve()
     req.onerror = () => reject(new Error('DB 삭제 실패'))
   })
+}
+
+/** idb 를 거치지 않고 지정한 버전으로 한 번 열었다 닫는다 */
+function rawOpen(version: number): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, version)
+    req.onsuccess = () => {
+      req.result.close()
+      resolve()
+    }
+    req.onerror = () => reject(new Error('DB 열기 실패'))
+  })
+}
+
+afterEach(async () => {
+  await closeTripCountDB()
+  await rawDelete()
 })
 
 describe('openTripCountDB', () => {
@@ -99,6 +115,16 @@ describe('openTripCountDB', () => {
     )
     expect(day.map((e) => e.id)).toEqual(['e1', 'e2'])
     expect(day.reduce((sum, e) => sum + e.amount, 0)).toBe(3_680)
+  })
+
+  it('열기에 실패해도 다음 호출이 다시 연다', async () => {
+    // 더 높은 버전이 이미 있으면 DB_VERSION 으로 여는 쪽이 VersionError 로 거부된다
+    await rawOpen(DB_VERSION + 1)
+    await expect(openTripCountDB()).rejects.toThrow()
+
+    await rawDelete()
+    const db = await openTripCountDB()
+    expect(db.version).toBe(DB_VERSION)
   })
 
   it('환율은 날짜·기준·대상 복합 키로 한 건만 남는다', async () => {

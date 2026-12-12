@@ -57,6 +57,10 @@ export function openTripCountDB(): Promise<TripCountDatabase> {
       // 브라우저가 연결을 끊었다(저장소 정리 등). 다음 호출에서 다시 연다
       connection = null
     },
+  }).catch((error: unknown) => {
+    // 거부된 Promise 를 들고 있으면 새로고침 전까지 같은 실패만 돌려준다. 다음 호출이 다시 열게 비운다
+    connection = null
+    throw error
   })
   return connection
 }
