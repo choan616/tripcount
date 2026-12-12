@@ -47,6 +47,16 @@ describe('tokens.css 대비', () => {
     expect(contrast(token('info'), token('surface'))).toBeGreaterThanOrEqual(AA_TEXT)
   })
 
+  it('링크 칩 글자는 칩 배경에서, 위험 글자는 흰 바탕에서 AA 를 넘는다', () => {
+    expect(contrast(token('info-ink'), token('info-soft'))).toBeGreaterThanOrEqual(AA_TEXT)
+    expect(contrast(token('danger'), token('surface'))).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+
+  it('코럴 글자·보조 글자는 기본 테마 배경 위에서도 AA 를 넘는다 (S1 진행 중 표시)', () => {
+    expect(contrast(token('accent-ink'), token('theme-list'))).toBeGreaterThanOrEqual(AA_TEXT)
+    expect(contrast(token('ink-sub'), token('theme-list'))).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+
   it('본문·보조 글자는 흰 바탕에서 AA 를 넘는다', () => {
     expect(contrast(token('ink'), token('surface'))).toBeGreaterThanOrEqual(AA_TEXT)
     expect(contrast(token('ink-sub'), token('surface'))).toBeGreaterThanOrEqual(AA_TEXT)

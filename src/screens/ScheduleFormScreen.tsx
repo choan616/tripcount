@@ -1,0 +1,186 @@
+// S4 일정 편집 — 날짜, 시작·종료 시간, 이름, 장소, 메모. 장소가 있으면 '지도에서 보기'로 구글 지도를 연다 (F-03·27)
+import { useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { openTripCountDB } from '../db/index.ts'
+import type { ScheduleItem } from '../db/schema.ts'
+import { deleteScheduleItem, listScheduleItems } from '../db/trips.ts'
+import { placeSearchUrl } from '../maps.ts'
+import { nextOrder } from '../schedule/days.ts'
+import { formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
+import { Icon } from '../ui/icons.tsx'
+import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
+import { useBack } from '../ui/useBack.ts'
+import { useLoad } from '../ui/useLoad.ts'
+import { useTrip } from './TripShell.tsx'
+
+function FieldError({ id, text }: { id: string; text: string | undefined }): React.JSX.Element | null {
+  return text === undefined ? null : (
+    <p id={id} className="field-error" role="alert">
+      {text}
+    </p>
+  )
+}
+
+function Editor({ items, existing, defaultDate }: { items: ScheduleItem[]; existing: ScheduleItem | null; defaultDate: string }): React.JSX.Element {
+  const { trip } = useTrip()
+  const navigate = useNavigate()
+  const [form, setForm] = useState<ScheduleForm>(() =>
+    existing !== null ? itemToForm(existing) : { date: defaultDate, startTime: '', endTime: '', title: '', place: '', memo: '' },
+  )
+  const [errors, setErrors] = useState<ScheduleFormErrors>({})
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const set = <K extends keyof ScheduleForm>(key: K, value: ScheduleForm[K]): void => setForm((f) => ({ ...f, [key]: value }))
+  const backToDay = (date: string): void => {
+    void navigate(`/trips/${trip.id}/schedule?day=${date}`, { replace: true })
+  }
+  const back = useBack(`/trips/${trip.id}/schedule?day=${existing?.date ?? defaultDate}`)
+
+  async function save(event: React.FormEvent): Promise<void> {
+    event.preventDefault()
+    const found = validateScheduleForm(form)
+    setErrors(found)
+    setSaveError(null)
+    if (Object.keys(found).length > 0) return
+    setBusy(true)
+    try {
+      // 날짜를 옮기면 옮긴 날의 끝 순서를 받는다
+      const order = existing !== null && existing.date === form.date ? existing.order : nextOrder(items, form.date, existing?.id)
+      const item = formToItem(form, { id: existing?.id ?? crypto.randomUUID(), tripId: trip.id, order }, existing ?? undefined)
+      await (await openTripCountDB()).put('scheduleItems', item)
+      backToDay(item.date)
+    } catch (e) {
+      setSaveError(errorMessage(e))
+      setBusy(false)
+    }
+  }
+
+  async function remove(): Promise<void> {
+    if (existing === null) return
+    if (!window.confirm(`'${existing.title}' 일정을 지울까요? 이 일정에 붙은 지출은 지워지지 않고 미배정으로 돌아가요.`)) return
+    setBusy(true)
+    try {
+      await deleteScheduleItem(await openTripCountDB(), existing)
+      backToDay(existing.date)
+    } catch (e) {
+      setSaveError(errorMessage(e))
+      setBusy(false)
+    }
+  }
+
+  const minDate = trip.prepStartDate ?? trip.startDate
+  const mapUrl = placeSearchUrl({ place: form.place })
+  const described = (key: keyof ScheduleForm): { 'aria-invalid'?: true; 'aria-describedby'?: string } =>
+    errors[key] === undefined ? {} : { 'aria-invalid': true, 'aria-describedby': `err-${key}` }
+
+  return (
+    <form className="screen-fill" onSubmit={(e) => void save(e)} noValidate>
+      <div className="hero hero-entry">
+        <header className="hero-bar">
+          <button type="button" className="icon-button" aria-label="뒤로" onClick={back}>
+            <Icon name="back" />
+          </button>
+          <h1 className="screen-title">{existing === null ? '일정 추가' : '일정 편집'}</h1>
+          <span className="icon-button-spacer" />
+        </header>
+      </div>
+
+      <main className="screen-body form">
+        <label className="field">
+          <span className="field-label">일정 이름</span>
+          <input
+            value={form.title}
+            onChange={(e) => set('title', e.target.value)}
+            placeholder="점심 · 도톤보리"
+            maxLength={60}
+            autoFocus={existing === null}
+            {...described('title')}
+          />
+          <FieldError id="err-title" text={errors.title} />
+        </label>
+
+        <label className="field">
+          <span className="field-label">날짜</span>
+          <input
+            type="date"
+            value={form.date}
+            min={minDate}
+            max={trip.endDate}
+            onChange={(e) => set('date', e.target.value)}
+            {...described('date')}
+          />
+          <FieldError id="err-date" text={errors.date} />
+        </label>
+
+        <div className="field-row">
+          <label className="field">
+            <span className="field-label">시작</span>
+            <input type="time" value={form.startTime} onChange={(e) => set('startTime', e.target.value)} {...described('startTime')} />
+            <FieldError id="err-startTime" text={errors.startTime} />
+          </label>
+          <label className="field">
+            <span className="field-label">끝</span>
+            <input type="time" value={form.endTime} onChange={(e) => set('endTime', e.target.value)} {...described('endTime')} />
+            <FieldError id="err-endTime" text={errors.endTime} />
+          </label>
+        </div>
+        <p className="field-hint">시간을 넣어 두면 나중에 그 시간대 영수증이 이 일정에 모여요.</p>
+
+        <label className="field">
+          <span className="field-label">장소 (선택)</span>
+          <input value={form.place} onChange={(e) => set('place', e.target.value)} placeholder="오사카성" maxLength={100} />
+        </label>
+        {mapUrl !== null && (
+          <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="route-chip">
+            <Icon name="map" size={16} /> 지도에서 보기
+          </a>
+        )}
+
+        <label className="field">
+          <span className="field-label">메모 (선택)</span>
+          <textarea value={form.memo} onChange={(e) => set('memo', e.target.value)} rows={3} maxLength={500} />
+        </label>
+
+        {saveError !== null && (
+          <div className="notice" role="alert">
+            저장하지 못했어요. {saveError}
+          </div>
+        )}
+
+        {existing !== null && (
+          <button type="button" className="danger-button" onClick={() => void remove()} disabled={busy}>
+            일정 지우기
+          </button>
+        )}
+      </main>
+
+      <footer className="screen-footer">
+        <button type="submit" className="primary-button" disabled={busy}>
+          저장
+        </button>
+      </footer>
+    </form>
+  )
+}
+
+export default function ScheduleFormScreen(): React.JSX.Element {
+  const { trip } = useTrip()
+  const { itemId } = useParams()
+  const [params] = useSearchParams()
+  const [state] = useLoad((db) => listScheduleItems(db, trip.id), [trip.id, itemId])
+
+  if (state.status === 'loading') return <Loading />
+  if (state.status === 'error') return <LoadError error={state.error} />
+
+  const existing = itemId === undefined ? null : (state.data.find((i) => i.id === itemId) ?? null)
+  if (itemId !== undefined && existing === null) {
+    return (
+      <main className="screen-body">
+        <p>일정을 찾지 못했어요. 지워졌을 수 있어요.</p>
+      </main>
+    )
+  }
+  const asked = params.get('date')
+  return <Editor key={itemId ?? 'new'} items={state.data} existing={existing} defaultDate={asked ?? trip.startDate ?? ''} />
+}

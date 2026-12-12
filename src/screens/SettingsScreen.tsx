@@ -1,0 +1,209 @@
+// S10 설정 — 지금은 분류 관리(F-17)만 있다. 기본 분류는 순서만, 사용자 분류는 이름·색·순서·삭제까지 바꾼다
+import { useState } from 'react'
+import type { Category } from '../db/schema.ts'
+import { openTripCountDB } from '../db/index.ts'
+import {
+  addCategory,
+  CATEGORY_COLORS,
+  CategoryInUseError,
+  deleteCategory,
+  listCategories,
+  moveCategory,
+  updateCategory,
+} from '../db/categories.ts'
+import { Icon } from '../ui/icons.tsx'
+import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
+import { useBack } from '../ui/useBack.ts'
+import { useLoad } from '../ui/useLoad.ts'
+
+function ColorPicker({ value, onChange, label }: { value: string; onChange: (c: string) => void; label: string }): React.JSX.Element {
+  return (
+    <div className="color-picker" role="radiogroup" aria-label={label}>
+      {CATEGORY_COLORS.map((color) => (
+        <button
+          key={color}
+          type="button"
+          role="radio"
+          aria-checked={color === value}
+          aria-label={color}
+          className="color-swatch"
+          style={{ background: color }}
+          onClick={() => onChange(color)}
+        />
+      ))}
+    </div>
+  )
+}
+
+function CategoryRow({
+  category,
+  first,
+  last,
+  onChanged,
+  onError,
+}: {
+  category: Category
+  first: boolean
+  last: boolean
+  onChanged: () => void
+  onError: (text: string) => void
+}): React.JSX.Element {
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState(category.name)
+  const [color, setColor] = useState(category.color)
+
+  async function run(action: () => Promise<void>): Promise<boolean> {
+    try {
+      await action()
+      onChanged()
+      return true
+    } catch (e) {
+      onError(e instanceof CategoryInUseError ? `'${category.name}'을(를) 쓰는 지출이 ${e.count}건 있어 지울 수 없어요.` : errorMessage(e))
+      return false
+    }
+  }
+
+  async function saveEdit(event: React.FormEvent): Promise<void> {
+    event.preventDefault()
+    if (await run(async () => updateCategory(await openTripCountDB(), category.id, { name, color }))) setEditing(false)
+  }
+
+  if (editing) {
+    return (
+      <li className="category-row editing">
+        <form onSubmit={(e) => void saveEdit(e)} className="category-edit">
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} aria-label="분류 이름" autoFocus />
+          <ColorPicker value={color} onChange={setColor} label="분류 색" />
+          <div className="button-row">
+            <button type="button" className="text-button" onClick={() => setEditing(false)}>
+              취소
+            </button>
+            <button type="submit" className="text-button strong">
+              저장
+            </button>
+          </div>
+        </form>
+      </li>
+    )
+  }
+
+  return (
+    <li className="category-row">
+      <span className="dot" style={{ background: category.color }} aria-hidden="true" />
+      <span className="category-name">
+        {category.name}
+        {category.isDefault && <span className="badge">기본</span>}
+      </span>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={`${category.name} 위로`}
+        disabled={first}
+        onClick={() => void run(async () => moveCategory(await openTripCountDB(), category.id, -1))}
+      >
+        <Icon name="up" size={20} />
+      </button>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={`${category.name} 아래로`}
+        disabled={last}
+        onClick={() => void run(async () => moveCategory(await openTripCountDB(), category.id, 1))}
+      >
+        <Icon name="down" size={20} />
+      </button>
+      {!category.isDefault && (
+        <>
+          <button type="button" className="icon-button" aria-label={`${category.name} 고치기`} onClick={() => setEditing(true)}>
+            <Icon name="edit" size={20} />
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={`${category.name} 지우기`}
+            onClick={() => {
+              if (window.confirm(`'${category.name}' 분류를 지울까요?`)) void run(async () => deleteCategory(await openTripCountDB(), category.id))
+            }}
+          >
+            <Icon name="trash" size={20} />
+          </button>
+        </>
+      )}
+    </li>
+  )
+}
+
+export default function SettingsScreen(): React.JSX.Element {
+  const back = useBack('/')
+  const [state, reload] = useLoad(listCategories, [])
+  const [name, setName] = useState('')
+  const [color, setColor] = useState(CATEGORY_COLORS[0]!)
+  const [message, setMessage] = useState<string | null>(null)
+
+  async function add(event: React.FormEvent): Promise<void> {
+    event.preventDefault()
+    setMessage(null)
+    try {
+      await addCategory(await openTripCountDB(), name, color)
+      setName('')
+      reload()
+    } catch (e) {
+      setMessage(errorMessage(e))
+    }
+  }
+
+  return (
+    <div className="screen">
+      <div className="hero hero-entry">
+        <header className="hero-bar">
+          <button type="button" className="icon-button" aria-label="뒤로" onClick={back}>
+            <Icon name="back" />
+          </button>
+          <h1 className="screen-title">설정</h1>
+          <span className="icon-button-spacer" />
+        </header>
+      </div>
+
+      <main className="screen-body">
+        <section className="list-section">
+          <h2 className="section-title">분류</h2>
+          <p className="field-hint">기본 분류는 순서만 바꿀 수 있어요. 지출 입력에서 이 순서대로 보여요.</p>
+          {state.status === 'loading' && <Loading />}
+          {state.status === 'error' && <LoadError error={state.error} />}
+          {state.status === 'ready' && (
+            <ul className="category-list">
+              {state.data.map((category, i) => (
+                <CategoryRow
+                  key={`${category.id}:${category.name}:${category.color}`}
+                  category={category}
+                  first={i === 0}
+                  last={i === state.data.length - 1}
+                  onChanged={() => {
+                    setMessage(null)
+                    reload()
+                  }}
+                  onError={setMessage}
+                />
+              ))}
+            </ul>
+          )}
+          {message !== null && (
+            <div className="notice" role="alert">
+              {message}
+            </div>
+          )}
+          <form className="category-add" onSubmit={(e) => void add(e)}>
+            <label className="field">
+              <span className="field-label">새 분류</span>
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="선물" maxLength={20} />
+            </label>
+            <ColorPicker value={color} onChange={setColor} label="새 분류 색" />
+            <button type="submit" className="text-button strong">
+              <Icon name="plus" size={18} /> 추가
+            </button>
+          </form>
+        </section>
+      </main>
+    </div>
+  )
+}
