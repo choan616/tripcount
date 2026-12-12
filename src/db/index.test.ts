@@ -1,6 +1,6 @@
 // IndexedDB 스키마 고정 — 스토어·인덱스 구성과 재접속 후 데이터 유지를 확인한다
 import 'fake-indexeddb/auto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { closeTripCountDB, DB_NAME, DB_VERSION, openTripCountDB } from './index.ts'
 import type { Expense, Trip } from './schema.ts'
 
@@ -135,5 +135,21 @@ describe('openTripCountDB', () => {
 
     expect(await db.count('exchangeRates')).toBe(1)
     expect(await db.get('exchangeRates', ['2026-12-18', 'JPY', 'KRW'])).toMatchObject({ rate: 9.42 })
+  })
+})
+
+describe('다른 탭이 새 버전으로 올릴 때', () => {
+  it('연결을 내주고, 새로고침 전까지 다시 열지 않는다', async () => {
+    // 표시는 모듈 상태라 새로고침으로만 풀린다. 다른 테스트에 번지지 않게 모듈을 새로 받는다
+    vi.resetModules()
+    const tab = await import('./index.ts')
+    await tab.openTripCountDB()
+    expect(tab.isReloadRequired()).toBe(false)
+
+    // 다른 탭: 한 버전 위로 연다. 이 탭이 연결을 닫아야 열린다
+    await rawOpen(DB_VERSION + 1)
+
+    expect(tab.isReloadRequired()).toBe(true)
+    await expect(tab.openTripCountDB()).rejects.toBeInstanceOf(tab.ReloadRequiredError)
   })
 })
