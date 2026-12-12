@@ -9,7 +9,6 @@
 - [ ] 홈 화면 아이콘을 직접 만들 거라면 `public/icons/icon.svg`를 교체한다(현재는 자리 표시용)
 - [ ] 공유받기 준비(D-50). Google Cloud 콘솔(구글 클라이언트 ID 와 같은 프로젝트)에서 Google Picker API 를 켜고 API 키를 만든다. 키에 웹사이트 제한을 걸면 배포 주소와 함께 `https://docs.google.com/*` 도 허용한다. 키를 저장소 Actions 변수 `VITE_GOOGLE_API_KEY` 로 넣는다(로컬은 `.env.local`)
 - [ ] 동행자가 로그인할 수 있게 OAuth 게시 상태를 프로덕션으로 바꾸거나 동행자 구글 계정을 테스트 사용자로 넣는다. 테스트 상태면 동의가 7일 뒤 풀린다
-- [x] Picker 스크립트(`apis.google.com/js/api.js`)를 실행 중에 불러 쓰는 것을 승인한다(D-50, choan 2026-12-12)
 - [ ] 결정 필요. ExchangeRate-API 키를 배포 사이트에 쓸지 정한다. 키 없이도 Frankfurter 로 환율이 들어온다(D-22). 키를 `.env.local`의 `VITE_EXCHANGERATE_API_KEY=`에 적고 빌드하면 오늘 환율만 그 키로 받는데, 정적 사이트라 키가 배포된 JS 에 그대로 보인다(D-23). GitHub Pages 배포(Actions)에는 넣지 않았다
 
 ## 단계 0 — OCR 검증
