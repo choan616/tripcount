@@ -508,10 +508,10 @@
   box-shadow: 0 0 0 2px var(--ink);
 }
 
-/* 새 버전 안내 — 탭 바와 겹치지 않게 위에 띄운다 */
+/* 새 버전 안내 — 아래쪽, 탭 막대·저장 버튼 위에 띄운다. 위쪽은 아이폰 홈 화면 앱의 흐림 띠에 걸린다 (D-52) */
 .update-banner {
   position: fixed;
-  top: calc(8px + var(--safe-top));
+  bottom: calc(84px + var(--safe-bottom));
   left: 12px;
   right: 12px;
   z-index: 10;
@@ -524,6 +524,10 @@
   background: var(--ink);
   color: var(--surface);
   font-size: var(--size-body);
+}
+/* + 버튼이 떠 있는 여행 화면에서는 버튼을 가리지 않게 그 위로 올린다 */
+body:has(.has-fab) .update-banner {
+  bottom: calc(152px + var(--safe-bottom));
 }
 .update-banner-button {
   min-height: var(--tap);
