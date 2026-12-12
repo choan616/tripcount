@@ -1467,9 +1467,13 @@ button.notice-link {
   position: absolute;
   inset: 0;
 }
-.map-canvas {
+/* MapLibre 가 지도 상자에 .maplibregl-map { position: relative } 를 붙이고 그 CSS 가 나중에 불러와져
+   inset 이 무시되어 높이가 0 이 됐다(지도·핀·출처가 모두 잘려 빈 상자로 보임). 선택자를 더 세게 하고 크기도 직접 준다 */
+.map-view > .map-canvas {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
 }
 .map-status {
   position: absolute;
