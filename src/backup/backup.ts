@@ -1,5 +1,5 @@
 // 드라이브 백업·복원 — 기록은 JSON 한 파일, 영수증 사진은 장마다 파일 하나로 올리고 받는다 (F-19, D-42·D-43)
-import { DB_VERSION, type TripCountDatabase } from '../db/index.ts'
+import { DB_VERSION, ORDER_BY_DRAG_VERSION, upgradeScheduleOrder, type TripCountDatabase } from '../db/index.ts'
 import type { Category, ExchangeRate, Expense, MerchantRule, Receipt, ScheduleItem, Setting, Trip } from '../db/schema.ts'
 import type { BackupDrive, DriveFile } from './drive.ts'
 import { DEVICE_ID_KEY } from '../share/sync.ts'
@@ -188,19 +188,28 @@ export async function restoreBackup(
   }
 
   onProgress({ phase: 'save' })
+  // 순서 끌기(D-55) 전 백업은 일정 order 를 DB v3 마이그레이션과 같은 규칙으로 옮겨 넣는다
+  let { scheduleItems, settings } = backup
+  if (backup.dbVersion < ORDER_BY_DRAG_VERSION) {
+    const up = upgradeScheduleOrder(scheduleItems, settings)
+    const items = new Map(up.items.map((i) => [i.id, i] as const))
+    const links = new Map(up.settings.map((s) => [s.key, s] as const))
+    scheduleItems = scheduleItems.map((i) => items.get(i.id) ?? i)
+    settings = settings.map((s) => links.get(s.key) ?? s)
+  }
   const stores = ['trips', 'scheduleItems', 'expenses', 'receipts', 'categories', 'merchantRules', 'exchangeRates', 'settings'] as const
   const tx = db.transaction([...stores], 'readwrite')
   const keep = (await tx.objectStore('settings').getAll()).filter((s) => LOCAL_KEYS.has(s.key))
   await Promise.all(stores.map((s) => tx.objectStore(s).clear()))
   const puts: Promise<unknown>[] = []
   for (const v of backup.trips) puts.push(tx.objectStore('trips').put(v))
-  for (const v of backup.scheduleItems) puts.push(tx.objectStore('scheduleItems').put(v))
+  for (const v of scheduleItems) puts.push(tx.objectStore('scheduleItems').put(v))
   for (const v of backup.expenses) puts.push(tx.objectStore('expenses').put(v))
   for (const v of receipts) puts.push(tx.objectStore('receipts').put(v))
   for (const v of backup.categories) puts.push(tx.objectStore('categories').put(v))
   for (const v of backup.merchantRules) puts.push(tx.objectStore('merchantRules').put(v))
   for (const v of backup.exchangeRates) puts.push(tx.objectStore('exchangeRates').put(v))
-  for (const v of [...backup.settings.filter((s) => !LOCAL_KEYS.has(s.key)), ...keep]) puts.push(tx.objectStore('settings').put(v))
+  for (const v of [...settings.filter((s) => !LOCAL_KEYS.has(s.key)), ...keep]) puts.push(tx.objectStore('settings').put(v))
   await Promise.all([...puts, tx.done])
   return countsOf(backup)
 }

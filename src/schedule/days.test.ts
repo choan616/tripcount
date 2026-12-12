@@ -1,7 +1,7 @@
 // S3 날짜 칩·정렬 고정 — 준비 칩, 기간 밖 칩, 시간 없는 일정의 자리, 처음 열 칩
 import { describe, expect, it } from 'vitest'
 import type { ScheduleItem } from '../db/schema.ts'
-import { dayTabs, initialTabKey, itemsForTab, nextOrder, sortScheduleItems } from './days.ts'
+import { dayTabs, initialTabKey, itemsForTab, sortScheduleItems } from './days.ts'
 
 function item(id: string, date: string, startTime?: string, order = 0): ScheduleItem {
   return { id, tripId: 't1', date, title: id, order, ...(startTime !== undefined && { startTime }) }
@@ -32,15 +32,13 @@ describe('dayTabs', () => {
 })
 
 describe('정렬과 순서', () => {
-  it('시간순, 시간 없는 일정은 그날 끝에 등록 순', () => {
-    const items = [item('notime2', '2026-12-18', undefined, 3), item('late', '2026-12-18', '15:00'), item('notime1', '2026-12-18', undefined, 1), item('early', '2026-12-18', '09:30')]
-    expect(sortScheduleItems(items).map((i) => i.id)).toEqual(['early', 'late', 'notime1', 'notime2'])
+  it('날짜 → order 만 본다. 시간은 순서를 정하지 않는다 (D-55)', () => {
+    const items = [item('b', '2026-12-18', '09:00', 1), item('next-day', '2026-12-19', '08:00', 0), item('a', '2026-12-18', '10:00', 0), item('c', '2026-12-18', undefined, 2)]
+    expect(sortScheduleItems(items).map((i) => i.id)).toEqual(['a', 'b', 'c', 'next-day'])
   })
-  it('같은 날 다음 order', () => {
-    const items = [item('a', '2026-12-18', undefined, 0), item('b', '2026-12-18', undefined, 4), item('c', '2026-12-19', undefined, 9)]
-    expect(nextOrder(items, '2026-12-18')).toBe(5)
-    expect(nextOrder(items, '2026-12-18', 'b')).toBe(1)
-    expect(nextOrder(items, '2026-12-20')).toBe(0)
+  it('order 가 겹치면 시간 → id 로 늘 같은 답', () => {
+    const items = [item('z', '2026-12-18', undefined, 0), item('y', '2026-12-18', '11:00', 0), item('x', '2026-12-18', undefined, 0)]
+    expect(sortScheduleItems(items).map((i) => i.id)).toEqual(['y', 'x', 'z'])
   })
 })
 

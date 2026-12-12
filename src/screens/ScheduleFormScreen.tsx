@@ -3,9 +3,8 @@ import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { openTripCountDB } from '../db/index.ts'
 import type { ScheduleItem } from '../db/schema.ts'
-import { deleteScheduleItem, listScheduleItems } from '../db/trips.ts'
+import { deleteScheduleItem, listScheduleItems, saveScheduleItem } from '../db/trips.ts'
 import { placeSearchUrl } from '../maps.ts'
-import { nextOrder } from '../schedule/days.ts'
 import { formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
 import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
@@ -21,7 +20,7 @@ function FieldError({ id, text }: { id: string; text: string | undefined }): Rea
   )
 }
 
-function Editor({ items, existing, defaultDate }: { items: ScheduleItem[]; existing: ScheduleItem | null; defaultDate: string }): React.JSX.Element {
+function Editor({ existing, defaultDate }: { existing: ScheduleItem | null; defaultDate: string }): React.JSX.Element {
   const { trip } = useTrip()
   const navigate = useNavigate()
   const [form, setForm] = useState<ScheduleForm>(() =>
@@ -45,10 +44,9 @@ function Editor({ items, existing, defaultDate }: { items: ScheduleItem[]; exist
     if (Object.keys(found).length > 0) return
     setBusy(true)
     try {
-      // 날짜를 옮기면 옮긴 날의 끝 순서를 받는다
-      const order = existing !== null && existing.date === form.date ? existing.order : nextOrder(items, form.date, existing?.id)
-      const item = formToItem(form, { id: existing?.id ?? crypto.randomUUID(), tripId: trip.id, order }, existing ?? undefined)
-      await (await openTripCountDB()).put('scheduleItems', item)
+      // 순서는 saveScheduleItem 이 정한다 — 날짜·시작 시간이 바뀌면 그날 시간 순서 자리로 (D-55)
+      const item = formToItem(form, { id: existing?.id ?? crypto.randomUUID(), tripId: trip.id, order: existing?.order ?? 0 }, existing ?? undefined)
+      await saveScheduleItem(await openTripCountDB(), item, existing)
       backToDay(item.date)
     } catch (e) {
       setSaveError(errorMessage(e))
@@ -182,5 +180,5 @@ export default function ScheduleFormScreen(): React.JSX.Element {
     )
   }
   const asked = params.get('date')
-  return <Editor key={itemId ?? 'new'} items={state.data} existing={existing} defaultDate={asked ?? trip.startDate ?? ''} />
+  return <Editor key={itemId ?? 'new'} existing={existing} defaultDate={asked ?? trip.startDate ?? ''} />
 }

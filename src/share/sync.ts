@@ -1,5 +1,6 @@
 // 공유 여행 맞추기 — 기기의 여행 기록과 드라이브 공유 파일을 merge.ts 규칙으로 합쳐 양쪽에 쓴다 (D-47·D-48)
-import { DB_VERSION, tripRange, type TripCountDatabase } from '../db/index.ts'
+import { DB_VERSION, ORDER_BY_DRAG_VERSION, tripRange, type TripCountDatabase } from '../db/index.ts'
+import { legacyRenumber } from '../schedule/order.ts'
 import type { Category, Expense, ScheduleItem, Trip } from '../db/schema.ts'
 import {
   entryKey,
@@ -116,7 +117,18 @@ export function parseSharedFile(text: string): SharedTripFile {
       (e.deleted === true || (typeof e.data === 'object' && e.data !== null))
     if (!ok) throw new ShareFormatError(`'${key}' 항목이 이상해요`)
   }
-  return f as SharedTripFile
+  const file = f as SharedTripFile
+  if (file.dbVersion < ORDER_BY_DRAG_VERSION) upgradeScheduleOrder(file.entries)
+  return file
+}
+
+/**
+ * 순서 끌기(D-55) 전 앱이 쓴 파일의 일정 order 를 DB v3 마이그레이션과 같은 규칙으로 옮긴다.
+ * 마이그레이션한 기기의 기록과 내용이 같아져, 아무도 안 고친 일정이 고친 것처럼 보이지 않는다. 꼬리표(t, d)는 그대로 둔다
+ */
+function upgradeScheduleOrder(entries: Entries): void {
+  const items = Object.values(entries).flatMap((e) => (e.kind === 'schedule' && e.deleted !== true ? [e.data as ScheduleItem] : []))
+  for (const item of legacyRenumber(items)) entries[entryKey('schedule', item.id)]!.data = item
 }
 
 function serialize(tripId: string, tripName: string, entries: Entries, now: number): string {

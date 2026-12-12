@@ -1,15 +1,16 @@
-// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인과 일정별 지출, 미배정 묶음, '지도에서 보기'와 '동선 열기'(구글 지도) (F-03·04·12·27)
+// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, '지도에서 보기'와 '동선 열기'(구글 지도) (F-03·04·12·27, D-55)
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
 import { listExpenses } from '../db/expenses.ts'
 import { openTripCountDB } from '../db/index.ts'
 import type { Category, CurrencyCode, Expense, ScheduleItem } from '../db/schema.ts'
-import { listScheduleItems } from '../db/trips.ts'
+import { listScheduleItems, moveScheduleItem } from '../db/trips.ts'
 import { sameCurrencyTotal, sumSpending } from '../expense/convert.ts'
 import { formatMoney } from '../money.ts'
 import { placeSearchUrl, routeStopCount, routeUrls } from '../maps.ts'
 import { dayTabs, initialTabKey, itemsForTab, type DayTab } from '../schedule/days.ts'
+import { outOfOrderTimes } from '../schedule/order.ts'
 import { daySpending } from '../schedule/spending.ts'
 import { dayOfTrip, formatMonthDay, todayIso, weekdayKo } from '../trip/dates.ts'
 import { Icon } from '../ui/icons.tsx'
@@ -57,6 +58,9 @@ function ItemRow({
   categories,
   homeCurrency,
   dropActive,
+  dropSide,
+  timeOff,
+  dragProps,
 }: {
   item: ScheduleItem
   showDate: boolean
@@ -65,12 +69,17 @@ function ItemRow({
   categories: ReadonlyMap<string, Category>
   homeCurrency: CurrencyCode
   dropActive: boolean
+  /** 끌고 있는 일정을 놓으면 이 일정의 앞·뒤 어디에 들어가는지 */
+  dropSide: 'before' | 'after' | undefined
+  /** 앞선 일정보다 이른 시간 — 순서는 끌기가 정하고 시간은 표시만 하므로 흐리게 보인다 */
+  timeOff: boolean
+  dragProps: React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const mapUrl = placeSearchUrl(item)
   return (
-    <li className="timeline-row" data-drop-id={item.id} data-drop-active={dropActive || undefined}>
-      <div className="timeline-time num">
+    <li className="timeline-row" data-drop-id={item.id} data-drop-active={dropActive || undefined} data-drop-side={dropSide} {...dragProps}>
+      <div className="timeline-time num" data-off={timeOff || undefined} title={timeOff ? '앞 일정보다 이른 시간이에요' : undefined}>
         {showDate && <div>{formatMonthDay(item.date)}</div>}
         <div>{item.startTime ?? ''}</div>
         <div>{item.endTime ?? ''}</div>
@@ -140,6 +149,23 @@ export default function ScheduleScreen(): React.JSX.Element {
       .then(reload)
       .catch((e: unknown) => setMoveError(e instanceof Error ? e.message : String(e)))
   })
+  // 일정을 길게 눌러 같은 날 다른 일정 위에 놓으면 그 자리로 옮긴다 (D-55)
+  const [orderError, setOrderError] = useState<string | null>(null)
+  const { drag: itemDrag, bind: bindItem } = useLongPressDrag<ScheduleItem>((item, targetId) => {
+    if (targetId === item.id) return
+    setOrderError(null)
+    openTripCountDB()
+      .then((db) => moveScheduleItem(db, trip.id, item.id, targetId))
+      .then(reload)
+      .catch((e: unknown) => setOrderError(e instanceof Error ? e.message : String(e)))
+  })
+  const timesOff = outOfOrderTimes(dayItems)
+  /** 끌고 있는 일정을 target 에 놓으면 앞·뒤 어디로 가는지. 다른 날짜이거나 자기 자신이면 놓을 수 없다 */
+  const dropSide = (target: ScheduleItem): 'before' | 'after' | undefined => {
+    if (itemDrag === null || itemDrag.over !== target.id || itemDrag.item.id === target.id || itemDrag.item.date !== target.date) return undefined
+    const from = dayItems.findIndex((i) => i.id === itemDrag.item.id)
+    return from < dayItems.indexOf(target) ? 'after' : 'before'
+  }
   // 준비·여행일 칩에서 새 일정의 기본 날짜. 기간 밖 칩에서는 첫 여행일
   const newDate = active !== null && active.dates.length > 0 ? (active.key === 'prep' ? active.dates.at(-1)! : active.dates[0]!) : trip.startDate
 
@@ -191,6 +217,7 @@ export default function ScheduleScreen(): React.JSX.Element {
               )}
             </div>
             <RouteLinks items={dayItems} />
+            {dayItems.length > 1 && <p className="timeline-hint">길게 눌러 끌면 순서를 바꿀 수 있어요</p>}
             {dayItems.length === 0 ? (
               <p className="empty-text">이날 일정이 없어요.</p>
             ) : (
@@ -205,6 +232,9 @@ export default function ScheduleScreen(): React.JSX.Element {
                     categories={categories}
                     homeCurrency={trip.homeCurrency}
                     dropActive={drag?.over === item.id}
+                    dropSide={dropSide(item)}
+                    timeOff={timesOff.has(item.id)}
+                    dragProps={bindItem(item)}
                   />
                 ))}
               </ul>
@@ -224,6 +254,11 @@ export default function ScheduleScreen(): React.JSX.Element {
                 </ul>
               </div>
             )}
+            {orderError !== null && (
+              <div className="notice" role="alert">
+                순서를 바꾸지 못했어요. {orderError}
+              </div>
+            )}
             {moveError !== null && (
               <div className="notice" role="alert">
                 일정에 붙이지 못했어요. {moveError}
@@ -237,6 +272,12 @@ export default function ScheduleScreen(): React.JSX.Element {
           </section>
         )}
       </main>
+      {itemDrag !== null && (
+        <div className="drag-ghost" style={{ left: itemDrag.x, top: itemDrag.y }} aria-hidden="true">
+          {itemDrag.item.startTime !== undefined && `${itemDrag.item.startTime} · `}
+          {itemDrag.item.title}
+        </div>
+      )}
       {drag !== null && (
         <div className="drag-ghost num" style={{ left: drag.x, top: drag.y }} aria-hidden="true">
           {expenseLabel(drag.item, categories)} · {formatMoney(drag.item.amount, drag.item.currency)}

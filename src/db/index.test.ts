@@ -12,7 +12,8 @@ import {
   tripRange,
   type Migration,
 } from './index.ts'
-import type { Expense, Trip } from './schema.ts'
+import type { Expense, ScheduleItem, Trip } from './schema.ts'
+import { entryKey, fingerprint } from '../share/merge.ts'
 
 /** 스토어마다 있어야 하는 인덱스. 여기를 고치면 upgrade 블록도 같이 고친다 */
 const EXPECTED: Record<string, string[]> = {
@@ -208,6 +209,69 @@ describe('v1 에서 v2 로', () => {
     const tx = db.transaction(['expenses', 'scheduleItems'])
     expect([...tx.objectStore('expenses').indexNames]).not.toContain('by-trip')
     expect([...tx.objectStore('scheduleItems').indexNames]).not.toContain('by-trip')
+  })
+})
+
+describe('v2 에서 v3 으로 (D-55)', () => {
+  const s = (id: string, startTime: string | undefined, order: number, date = '2026-12-18'): ScheduleItem => ({
+    id,
+    tripId: 't1',
+    date,
+    title: id,
+    order,
+    ...(startTime !== undefined && { startTime }),
+  })
+
+  it('날짜마다 보이던 순서(시간 → order)대로 order 를 다시 매겨 화면 순서가 그대로다', async () => {
+    const v2 = await openAt(2)
+    for (const item of [s('notime', undefined, 0), s('late', '15:00', 1), s('early', '09:00', 2), s('next', '08:00', 4, '2026-12-19')]) await v2.put('scheduleItems', item)
+    v2.close()
+
+    const db = await openTripCountDB()
+    const items = await db.getAllFromIndex('scheduleItems', 'by-trip-date', tripRange('t1'))
+    expect(Object.fromEntries(items.map((i) => [i.id, i.order]))).toEqual({ early: 0, late: 1, notime: 2, next: 0 })
+    expect(items.find((i) => i.id === 'late')?.startTime).toBe('15:00')
+  })
+
+  it('공유 여행은 안 고친 일정의 기준 지문만 새 값으로 바꾸고 꼬리표(t, d)는 그대로 둔다', async () => {
+    const early = s('early', '09:00', 1)
+    const late = s('late', '15:00', 0)
+    const edited = s('edited', '12:00', 5)
+    const v2 = await openAt(2)
+    for (const item of [early, late, edited]) await v2.put('scheduleItems', item)
+    const base = {
+      [entryKey('schedule', 'early')]: { t: 10, d: 'dev-a', h: fingerprint(early) },
+      [entryKey('schedule', 'late')]: { t: 11, d: 'dev-b', h: fingerprint(late) },
+      // 맞춘 뒤 이 기기에서 고친 일정 — 기준을 건드리면 그 변경이 안 올라간다
+      [entryKey('schedule', 'edited')]: { t: 12, d: 'dev-a', h: 'old' },
+    }
+    await v2.put('settings', { key: 'share.trip.t1', value: { tripId: 't1', fileId: 'f1', base } })
+    v2.close()
+
+    const db = await openTripCountDB()
+    const link = (await db.get('settings', 'share.trip.t1'))!.value as { base: typeof base; fileId: string }
+    const now = Object.fromEntries((await db.getAll('scheduleItems')).map((i) => [i.id, i]))
+    expect(now.early!.order).toBe(0)
+    expect(link.fileId).toBe('f1')
+    expect(link.base[entryKey('schedule', 'early')]).toEqual({ t: 10, d: 'dev-a', h: fingerprint(now.early) })
+    expect(link.base[entryKey('schedule', 'late')]).toEqual({ t: 11, d: 'dev-b', h: fingerprint(now.late) })
+    expect(link.base[entryKey('schedule', 'edited')]).toEqual({ t: 12, d: 'dev-a', h: 'old' })
+  })
+
+  it('마이그레이션이 실패하면 DB 는 옛 버전 그대로 남는다', async () => {
+    const v2 = await openAt(2)
+    await v2.put('trips', trip)
+    v2.close()
+    const failing: Migration = async (_db, tx) => {
+      await tx.objectStore('trips').delete('t1')
+      throw new Error('boom')
+    }
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await expect(openAt(3, [...migrations.slice(0, 2), failing])).rejects.toThrow()
+    const again = await openAt(2)
+    expect(again.version).toBe(2)
+    expect(await again.get('trips', 't1')).toEqual(trip)
+    again.close()
   })
 })
 

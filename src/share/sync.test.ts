@@ -2,10 +2,12 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, describe, expect, it } from 'vitest'
-import { closeTripCountDB, openTripCountDB, type TripCountDatabase } from '../db/index.ts'
+import { openDB } from 'idb'
+import { closeTripCountDB, DB_NAME, openTripCountDB, runMigrations, tripRange, type TripCountDatabase } from '../db/index.ts'
 import type { Category, Expense, ScheduleItem, Trip } from '../db/schema.ts'
 import { deleteExpense } from '../db/expenses.ts'
-import { deleteTripCascade } from '../db/trips.ts'
+import { deleteTripCascade, listScheduleItems, moveScheduleItem } from '../db/trips.ts'
+import { entryKey, fingerprint } from './merge.ts'
 import {
   getShareLink,
   joinSharedTrip,
@@ -252,6 +254,96 @@ describe('맞추기', () => {
     await syncSharedTrip(b, drive, 't1', opts('B'))
     expect(await b.get('trips', 't1')).toEqual(trip)
     expect(await b.get('expenses', 'e1')).toBeDefined()
+  })
+})
+
+describe('일정 순서 (D-55)', () => {
+  // 순서 끌기 전 앱이 보던 순서는 시간 → order: s1(09:00), s2(15:00), s3(시간 없음)
+  const legacy: ScheduleItem[] = [
+    { id: 's1', tripId: 't1', date: '2026-03-11', title: '아침', startTime: '09:00', order: 5 },
+    { id: 's2', tripId: 't1', date: '2026-03-11', title: '저녁', startTime: '15:00', order: 3 },
+    { id: 's3', tripId: 't1', date: '2026-03-11', title: '쇼핑', order: 4 },
+  ]
+
+  /** 순서 끌기 전 앱(DB v2)이 쓴 공유 파일 */
+  function legacyFile(): string {
+    const entries: Record<string, unknown> = { [entryKey('trip', 't1')]: { kind: 'trip', id: 't1', t: 100, d: 'dev-old', data: trip } }
+    for (const it of legacy) entries[entryKey('schedule', it.id)] = { kind: 'schedule', id: it.id, t: 100, d: 'dev-old', data: it }
+    return JSON.stringify({ app: 'tripcount', format: 'shared-trip', version: 1, dbVersion: 2, tripId: 't1', tripName: trip.name, updatedAt: '', entries })
+  }
+
+  /** 앱을 올리기 전 폰 — DB v2 에 옛 순서 그대로, 그 파일과 맞춘 기준까지 들고 있다 */
+  async function oldPhone(name: string, fileId: string): Promise<void> {
+    await closeTripCountDB()
+    const factory = new IDBFactory()
+    phones.set(name, factory)
+    globalThis.indexedDB = factory
+    const db = await openDB(DB_NAME, 2, { upgrade: (d, o, n, tx) => runMigrations(d, tx, o, n ?? 2) })
+    await db.put('trips', trip)
+    const base: Record<string, unknown> = { [entryKey('trip', 't1')]: { t: 100, d: 'dev-old', h: fingerprint(trip) } }
+    for (const it of legacy) {
+      await db.put('scheduleItems', it)
+      base[entryKey('schedule', it.id)] = { t: 100, d: 'dev-old', h: fingerprint(it) }
+    }
+    await db.put('settings', { key: 'share.trip.t1', value: { tripId: 't1', fileId, base } })
+    db.close()
+  }
+
+  const order = async (db: TripCountDatabase): Promise<string[]> => (await listScheduleItems(db, 't1')).map((i) => i.id)
+
+  it('끌어 바꾼 순서가 동행자 폰에도 맞춰진다', async () => {
+    const drive = new MemoryShareDrive()
+    const a = await phone('A')
+    await a.put('trips', trip)
+    for (const [i, it] of legacy.entries()) await a.put('scheduleItems', { ...it, order: i })
+    const { fileId } = await startSharing(a, drive, 't1', opts('A'))
+    const b = await phone('B')
+    await joinSharedTrip(b, drive, fileId, opts('B'))
+
+    const a2 = await phone('A')
+    await moveScheduleItem(a2, 't1', 's3', 's1')
+    expect(await order(a2)).toEqual(['s3', 's1', 's2'])
+    await syncSharedTrip(a2, drive, 't1', opts('A'))
+    const b2 = await phone('B')
+    await syncSharedTrip(b2, drive, 't1', opts('B'))
+    expect(await order(b2)).toEqual(['s3', 's1', 's2'])
+  })
+
+  it('옛 파일을 처음 받는 폰은 보던 순서 그대로 받는다', async () => {
+    const drive = new MemoryShareDrive()
+    const fileId = await drive.create('x', legacyFile())
+    const a = await phone('A')
+    await joinSharedTrip(a, drive, fileId, opts('A'))
+    expect(await order(a)).toEqual(['s1', 's2', 's3'])
+    expect((await a.getAllFromIndex('scheduleItems', 'by-trip-date', tripRange('t1'))).map((i) => i.order).sort()).toEqual([0, 1, 2])
+  })
+
+  it('앱을 올린 폰이 맞춰도 아무것도 고친 것으로 올라가지 않는다', async () => {
+    const drive = new MemoryShareDrive()
+    const fileId = await drive.create('x', legacyFile())
+    await oldPhone('B', fileId)
+    const b = await phone('B') // 여기서 v3 마이그레이션
+    expect(await order(b)).toEqual(['s1', 's2', 's3'])
+    const r = await syncSharedTrip(b, drive, 't1', opts('B'))
+    expect(r).toEqual({ applied: 0, wrote: false })
+  })
+
+  it('앱을 늦게 올린 폰이 동행자가 끌어 바꾼 순서를 되돌리지 않는다', async () => {
+    const drive = new MemoryShareDrive()
+    const fileId = await drive.create('x', legacyFile())
+    // A 는 새 앱으로 받고 순서를 바꿔 맞춘다
+    const a = await phone('A')
+    await joinSharedTrip(a, drive, fileId, opts('A'))
+    await moveScheduleItem(a, 't1', 's3', 's1')
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    // B 는 옛 앱으로 마지막에 맞춘 상태에서 앱을 올린다
+    await oldPhone('B', fileId)
+    const b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    expect(await order(b)).toEqual(['s3', 's1', 's2'])
+    const a2 = await phone('A')
+    await syncSharedTrip(a2, drive, 't1', opts('A'))
+    expect(await order(a2)).toEqual(['s3', 's1', 's2'])
   })
 })
 

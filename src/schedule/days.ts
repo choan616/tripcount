@@ -29,7 +29,7 @@ export function dayTabs(trip: Pick<Trip, 'prepStartDate' | 'startDate' | 'endDat
   return tabs
 }
 
-/** 칩 하나에 속한 일정. 시간순으로 정렬해 돌려준다 */
+/** 칩 하나에 속한 일정. 날짜 → 순서로 정렬해 돌려준다 */
 export function itemsForTab(tab: DayTab, tabs: readonly DayTab[], items: readonly ScheduleItem[]): ScheduleItem[] {
   let picked: ScheduleItem[]
   if (tab.key === 'outside') {
@@ -42,13 +42,17 @@ export function itemsForTab(tab: DayTab, tabs: readonly DayTab[], items: readonl
   return sortScheduleItems(picked)
 }
 
-/** 날짜 → 시작 시간 → 등록 순서. 시간이 없는 일정은 그날 끝에 등록 순서대로 */
+/**
+ * 날짜 → order. 순서는 S3 끌기로 정하고 시간은 표시만 한다(D-55).
+ * order 가 같으면(동행자 기기와 맞추다 겹친 경우) 시간 → id 로 늘 같은 답을 낸다
+ */
 export function sortScheduleItems(items: readonly ScheduleItem[]): ScheduleItem[] {
   return [...items].sort(
     (a, b) =>
       compareCodeUnits(a.date, b.date) ||
+      a.order - b.order ||
       compareCodeUnits(a.startTime ?? '~', b.startTime ?? '~') ||
-      a.order - b.order,
+      compareCodeUnits(a.id, b.id),
   )
 }
 
@@ -63,11 +67,4 @@ export function initialTabKey(tabs: readonly DayTab[], today: IsoDate): DayTabKe
   if (todayTab !== undefined) return todayTab.key
   const firstDay = tabs.find((t) => t.key !== 'prep' && t.key !== 'outside')
   return (firstDay ?? tabs[0])?.key ?? null
-}
-
-/** 같은 날 새 일정의 order. 그날 가장 큰 값 + 1 */
-export function nextOrder(items: readonly ScheduleItem[], date: IsoDate, exceptId?: string): number {
-  let max = -1
-  for (const item of items) if (item.date === date && item.id !== exceptId) max = Math.max(max, item.order)
-  return max + 1
 }

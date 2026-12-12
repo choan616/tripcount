@@ -3,9 +3,10 @@ import type { TripCountDatabase } from './index.ts'
 import { tripRange } from './index.ts'
 import type { ScheduleItem } from './schema.ts'
 import { sortScheduleItems } from '../schedule/days.ts'
+import { moveItem, placeItem } from '../schedule/order.ts'
 import { shareKey } from '../share/sync.ts'
 
-/** 여행 하나의 일정 전부, 시간순 */
+/** 여행 하나의 일정 전부, 날짜 → 순서 */
 export async function listScheduleItems(db: TripCountDatabase, tripId: string): Promise<ScheduleItem[]> {
   return sortScheduleItems(await db.getAllFromIndex('scheduleItems', 'by-trip-date', tripRange(tripId)))
 }
@@ -54,5 +55,43 @@ export async function deleteScheduleItem(db: TripCountDatabase, item: Pick<Sched
     await expenses.put(rest)
   }
   await tx.objectStore('scheduleItems').delete(item.id)
+  await tx.done
+}
+
+/** 하루 일정 중 order 가 바뀐 것만 쓴다. 공유 여행에서는 쓴 일정마다 고친 시각이 붙어 동행자 폰에 맞춰진다 (D-47) */
+async function putChanged(
+  store: { put(item: ScheduleItem): Promise<unknown> },
+  before: readonly ScheduleItem[],
+  after: readonly ScheduleItem[],
+  always?: string,
+): Promise<void> {
+  const prev = new Map(before.map((i) => [i.id, i.order] as const))
+  for (const item of after) if (item.id === always || prev.get(item.id) !== item.order) await store.put(item)
+}
+
+/**
+ * 일정을 저장한다(S4). 날짜·시작 시간이 그대로면 순서도 그대로 두고, 새 일정이거나 둘 중 하나가 바뀌면
+ * 그날 시간 순서에 맞는 자리(시간이 없으면 끝)에 넣고 그날 order 를 다시 매긴다. 한 트랜잭션이다 (D-55)
+ */
+export async function saveScheduleItem(db: TripCountDatabase, item: ScheduleItem, existing: ScheduleItem | null): Promise<void> {
+  const tx = db.transaction('scheduleItems', 'readwrite')
+  if (existing !== null && existing.date === item.date && existing.startTime === item.startTime) {
+    await tx.store.put({ ...item, order: existing.order })
+  } else {
+    const day = sortScheduleItems(await tx.store.index('by-trip-date').getAll([item.tripId, item.date])).filter((i) => i.id !== item.id)
+    await putChanged(tx.store, day, placeItem(day, item), item.id)
+  }
+  await tx.done
+}
+
+/** S3 끌어 놓기. 그날 일정을 다시 읽어 fromId 를 toId 자리로 옮기고 그날 order 를 한 트랜잭션에 쓴다. 날짜가 다르면 아무것도 하지 않는다 */
+export async function moveScheduleItem(db: TripCountDatabase, tripId: string, fromId: string, toId: string): Promise<void> {
+  const tx = db.transaction('scheduleItems', 'readwrite')
+  const [from, to] = await Promise.all([tx.store.get(fromId), tx.store.get(toId)])
+  if (from !== undefined && to !== undefined && from.tripId === tripId && to.tripId === tripId && from.date === to.date) {
+    const day = sortScheduleItems(await tx.store.index('by-trip-date').getAll([tripId, from.date]))
+    const moved = moveItem(day, fromId, toId)
+    if (moved !== null) await putChanged(tx.store, day, moved)
+  }
   await tx.done
 }

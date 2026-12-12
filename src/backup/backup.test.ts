@@ -255,6 +255,19 @@ describe('복원', () => {
     expect((await phone.getAll('trips')).map((t) => t.id)).toEqual(['mine'])
   })
 
+  it('순서 끌기 전(DB v2) 백업은 일정 순서를 보던 그대로 옮겨 넣는다 (D-55)', async () => {
+    const phone = await newPhone()
+    const scheduleItems = [
+      { id: 'late', tripId: 't1', date: '2026-03-11', title: '저녁', startTime: '18:00', order: 0 },
+      { id: 'early', tripId: 't1', date: '2026-03-11', title: '아침', startTime: '08:00', order: 1 },
+    ]
+    const backup = parseBackup(
+      JSON.stringify({ app: 'tripcount', format: 1, dbVersion: 2, createdAt: 'x', trips: [trip], scheduleItems, expenses: [], receipts: [], categories: [], merchantRules: [], exchangeRates: [], settings: [] }),
+    )
+    await restoreBackup(phone, new MemoryDrive(), { backup, files: [] })
+    expect(Object.fromEntries((await phone.getAll('scheduleItems')).map((i) => [i.id, i.order]))).toEqual({ early: 0, late: 1 })
+  })
+
   it('드라이브에 백업이 없으면 알려 준다', async () => {
     await expect(fetchBackup(new MemoryDrive())).rejects.toThrow(NoBackupError)
   })

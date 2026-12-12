@@ -1,0 +1,85 @@
+// 같은 날 일정의 순서 — 끌어 옮기기, 시간 있는 일정의 자리 찾기, 순서와 어긋난 시간 찾기, 옛 순서 옮기기 (D-55)
+import type { ClockTime, ScheduleItem } from '../db/schema.ts'
+
+/**
+ * 옛 정렬(시작 시간 → order, 시간 없는 일정은 끝)로 보이던 순서를 order 0, 1, 2 … 로 굳힌다.
+ * 여행·날짜마다 따로 매기고, order 가 바뀐 일정만 새 객체로 돌려준다.
+ * DB v3 마이그레이션과, v3 전에 만든 백업·공유 파일을 읽을 때 같은 답을 내야 하므로 **고치지 않는다**
+ */
+export function legacyRenumber(items: readonly ScheduleItem[]): ScheduleItem[] {
+  const groups = new Map<string, ScheduleItem[]>()
+  for (const item of items) {
+    const key = `${item.tripId}\u0000${item.date}`
+    const list = groups.get(key)
+    if (list === undefined) groups.set(key, [item])
+    else list.push(item)
+  }
+  const changed: ScheduleItem[] = []
+  for (const list of groups.values()) {
+    list.sort((a, b) => codeUnits(a.startTime ?? '~', b.startTime ?? '~') || a.order - b.order || codeUnits(a.id, b.id))
+    list.forEach((item, order) => {
+      if (item.order !== order) changed.push({ ...item, order })
+    })
+  }
+  return changed
+}
+
+function codeUnits(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+/** 순서대로 받은 하루 일정에 order 0, 1, 2 … 를 다시 매긴다 */
+function renumber(list: readonly ScheduleItem[]): ScheduleItem[] {
+  return list.map((item, order) => (item.order === order ? item : { ...item, order }))
+}
+
+/**
+ * 끌어 놓기. 하루 일정(지금 순서대로)에서 fromId 를 빼 toId 가 있던 자리에 넣는다 —
+ * 아래로 끌면 놓은 일정 뒤에, 위로 끌면 앞에 온다. 둘 중 하나가 없으면 null
+ */
+export function moveItem(day: readonly ScheduleItem[], fromId: string, toId: string): ScheduleItem[] | null {
+  const from = day.findIndex((i) => i.id === fromId)
+  const to = day.findIndex((i) => i.id === toId)
+  if (from < 0 || to < 0) return null
+  const list = [...day]
+  const [moved] = list.splice(from, 1)
+  list.splice(to, 0, moved!)
+  return renumber(list)
+}
+
+/**
+ * 새로 만들었거나 시간·날짜를 바꾼 일정을 하루 일정(지금 순서대로, 그 일정은 빼고)에 넣는다.
+ * 시간이 있으면 그보다 늦게 시작하는 첫 일정 앞에, 그런 일정이 없으면 마지막 시간 있는 일정 뒤에 둔다.
+ * 시간이 없으면 그날 끝에 둔다
+ */
+export function placeItem(day: readonly ScheduleItem[], item: ScheduleItem): ScheduleItem[] {
+  const list = day.filter((i) => i.id !== item.id)
+  let at = list.length
+  if (item.startTime !== undefined) {
+    const start = item.startTime
+    const later = list.findIndex((i) => i.startTime !== undefined && i.startTime > start)
+    if (later >= 0) at = later
+    else {
+      let lastTimed = -1
+      list.forEach((i, idx) => {
+        if (i.startTime !== undefined) lastTimed = idx
+      })
+      at = lastTimed + 1
+    }
+  }
+  list.splice(at, 0, item)
+  return renumber(list)
+}
+
+/** 앞선 일정보다 이른 시작 시간을 가진 일정 id. 화면이 그 시간 글자를 흐리게 보인다 */
+export function outOfOrderTimes(day: readonly ScheduleItem[]): Set<string> {
+  const out = new Set<string>()
+  const latest = new Map<string, ClockTime>()
+  for (const item of day) {
+    if (item.startTime === undefined) continue
+    const seen = latest.get(item.date)
+    if (seen !== undefined && item.startTime < seen) out.add(item.id)
+    else latest.set(item.date, item.startTime)
+  }
+  return out
+}

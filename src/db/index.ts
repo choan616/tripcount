@@ -1,6 +1,8 @@
 // IndexedDB 열기와 마이그레이션 — 스키마를 바꿀 때 migrations 끝에 항목을 덧붙인다
 import { openDB, type IDBPDatabase, type IDBPTransaction } from 'idb'
-import type { TripCountDB } from './schema.ts'
+import type { ScheduleItem, Setting, TripCountDB } from './schema.ts'
+import { legacyRenumber } from '../schedule/order.ts'
+import { entryKey, fingerprint, type BaseEntries } from '../share/merge.ts'
 
 export const DB_NAME = 'tripcount'
 
@@ -12,7 +14,7 @@ export const DB_NAME = 'tripcount'
  * 타입 없는 IDBPDatabase 를 받는다. 옛 항목은 옛 스키마를 그리므로
  * 현재 TripCountDB 타입에 묶으면 인덱스를 뺄 때 옛 항목이 컴파일되지 않는다
  */
-export type Migration = (db: IDBPDatabase, tx: IDBPTransaction<unknown, string[], 'versionchange'>) => void
+export type Migration = (db: IDBPDatabase, tx: IDBPTransaction<unknown, string[], 'versionchange'>) => void | Promise<void>
 
 export const migrations: readonly Migration[] = [
   // v1 — 첫 스키마
@@ -47,12 +49,54 @@ export const migrations: readonly Migration[] = [
     tx.objectStore('expenses').deleteIndex('by-trip')
     tx.objectStore('scheduleItems').deleteIndex('by-trip')
   },
+  // v3 — 일정 순서를 시작 시간이 아니라 order 로 정한다(D-55). 지금 보이는 순서(시간 → order)대로 날짜마다 order 를 다시 매긴다
+  async (_db, tx) => {
+    const schedule = tx.objectStore('scheduleItems')
+    const settings = tx.objectStore('settings')
+    const changed = upgradeScheduleOrder((await schedule.getAll()) as ScheduleItem[], (await settings.getAll()) as Setting[])
+    for (const item of changed.items) await schedule.put(item)
+    for (const setting of changed.settings) await settings.put(setting)
+  },
 ]
+
+/** 이 버전 전에 만든 백업·공유 파일의 일정 order 는 옛 정렬(시간 → order) 기준이라 읽을 때 legacyRenumber 로 옮긴다 */
+export const ORDER_BY_DRAG_VERSION = 3
+
+/**
+ * v3 의 순서 옮기기. order 가 바뀐 일정과, 기준 지문을 고친 공유 연결 설정을 돌려준다. 마이그레이션과 v3 전 백업 복원이 같이 쓴다.
+ * 공유 여행은 마지막으로 맞춘 뒤 이 기기에서 안 고친 일정의 기준 지문을 새 값으로 바꾼다 — 옮긴 순서가 '이 기기에서 고친 것'으로
+ * 올라가 동행자가 그사이 끌어 바꾼 순서를 덮지 않게 한다. 마이그레이션이 쓰므로 **고치지 않는다**
+ */
+export function upgradeScheduleOrder(items: readonly ScheduleItem[], settings: readonly Setting[]): { items: ScheduleItem[]; settings: Setting[] } {
+  const before = new Map(items.map((i) => [i.id, i] as const))
+  const changed = legacyRenumber(items)
+  const links: Setting[] = []
+  // 공유 연결 키. share/sync.ts 의 SHARE_KEY_PREFIX 와 같은 값을 그대로 적는다
+  for (const setting of settings) {
+    const value = setting.value as { base?: BaseEntries } | null
+    if (!setting.key.startsWith('share.trip.') || typeof value?.base !== 'object' || value.base === null) continue
+    const base: BaseEntries = { ...value.base }
+    let touched = false
+    for (const item of changed) {
+      const key = entryKey('schedule', item.id)
+      const prev = base[key]
+      if (prev === undefined || prev.deleted === true || prev.h !== fingerprint(before.get(item.id))) continue
+      base[key] = { ...prev, h: fingerprint(item) }
+      touched = true
+    }
+    if (touched) links.push({ ...setting, value: { ...value, base } })
+  }
+  return { items: changed, settings: links }
+}
 
 /** 스키마 버전. 마이그레이션 개수와 같아 한쪽만 올리는 실수가 없다 */
 export const DB_VERSION = migrations.length
 
-/** oldVersion 에서 newVersion 까지 차례로 올린다. 테스트가 마이그레이션을 덧붙여 부를 수 있게 뺐다 */
+/**
+ * oldVersion 에서 newVersion 까지 차례로 올린다. 테스트가 마이그레이션을 덧붙여 부를 수 있게 뺐다.
+ * 동기 항목은 바로 돌린다(스토어 만들기는 업그레이드 이벤트 안에서만 된다). 비동기 항목을 만나면 끝난 뒤 나머지를 잇고,
+ * 실패하면 트랜잭션을 되돌려 반쯤 올라간 DB 가 남지 않게 한다 — 여는 쪽은 AbortError 를 받는다
+ */
 export function runMigrations(
   db: IDBPDatabase,
   tx: IDBPTransaction<unknown, string[], 'versionchange'>,
@@ -60,7 +104,24 @@ export function runMigrations(
   newVersion: number,
   list: readonly Migration[] = migrations,
 ): void {
-  for (let v = oldVersion; v < newVersion; v++) list[v]!(db, tx)
+  for (let v = oldVersion; v < newVersion; v++) {
+    const pending = list[v]!(db, tx)
+    if (pending instanceof Promise) {
+      pending
+        .then(() => runMigrations(db, tx, v + 1, newVersion, list))
+        .catch((error: unknown) => {
+          console.error('[db] 마이그레이션 실패', error)
+          // 되돌리면 tx.done 도 거부된다. 실패는 여는 쪽이 받으므로 여기서는 삼킨다
+          tx.done.catch(() => {})
+          try {
+            tx.abort()
+          } catch {
+            // 이미 끝난 트랜잭션
+          }
+        })
+      return
+    }
+  }
 }
 
 /**
