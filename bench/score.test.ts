@@ -1,6 +1,15 @@
 // 측정 채점 고정 — 합계·날짜 적중 판정과 truth.csv 읽기
 import { describe, expect, it } from 'vitest'
-import { dateCandidates, dateTokens, numberTokens, parseCsv, readTruth, score, type Truth } from './score.ts'
+import {
+  dateCandidates,
+  dateTokens,
+  numberTokens,
+  parseCsv,
+  readTruth,
+  score,
+  totalCandidates,
+  type Truth,
+} from './score.ts'
 
 const truth: Truth = {
   id: 'jp-lawson-02',
@@ -28,8 +37,8 @@ describe('numberTokens', () => {
 })
 
 describe('dateCandidates', () => {
-  it('YYYYMMDD 와 YYMMDD 를 준다', () => {
-    expect(dateCandidates('2026-12-18')).toEqual(['20261218', '261218'])
+  it('YYYYMMDD·YYMMDD 와 일·월이 먼저 오는 8자리를 준다', () => {
+    expect(dateCandidates('2026-12-18')).toEqual(['20261218', '261218', '18122026', '12182026'])
   })
 
   it('MMDD 는 주지 않는다 — 네 자리는 우연히 맞는 일이 잦다', () => {
@@ -49,6 +58,23 @@ describe('dateTokens', () => {
 
   it('年月日 표기를 하나로 본다', () => {
     expect(dateTokens('2026年12月18日(金)')).toEqual(['20261218'])
+  })
+
+  it('0 을 생략한 월·일은 채운 값도 낸다', () => {
+    expect(dateTokens('2023年 8月 6日(日) 19:33')).toContain('20230806')
+    expect(dateTokens('2026/1/14 下午 06:04')).toContain('20260114')
+  })
+})
+
+describe('totalCandidates', () => {
+  it('소수 자릿수가 없는 통화는 그대로다', () => {
+    expect(totalCandidates(1529, 'JPY')).toEqual(['1529'])
+    expect(totalCandidates(14900, 'KRW')).toEqual(['14900'])
+  })
+
+  it('끝의 0 을 덜 찍은 표기도 맞게 본다', () => {
+    expect(totalCandidates(32500, 'TWD')).toEqual(['32500', '3250', '325'])
+    expect(totalCandidates(1275, 'USD')).toEqual(['1275'])
   })
 })
 
@@ -90,6 +116,17 @@ describe('score', () => {
     expect(score(truth, 'No. 0012612189').dateHit).toBe(false)
   })
 
+  it('일이 먼저 오는 날짜를 찾는다', () => {
+    expect(score(truth, '18/12/2026').dateHit).toBe(true)
+  })
+
+  it('소수 통화 합계를 정수·한 자리 소수 표기로도 찾는다', () => {
+    const twd: Truth = { ...truth, total: 32500, currency: 'TWD' }
+    expect(score(twd, '合 計: 325 元').totalHit).toBe(true)
+    expect(score({ ...truth, total: 15700, currency: 'MOP' }, 'Total Amount MOP$157.0').totalHit).toBe(true)
+    expect(score({ ...truth, total: 1275, currency: 'USD' }, 'TOTAL 12.7').totalHit).toBe(false)
+  })
+
   it('다른 날짜는 못 찾는다', () => {
     expect(score(truth, '2026-12-19').dateHit).toBe(false)
   })
@@ -97,6 +134,10 @@ describe('score', () => {
   it('가게명은 공백을 무시하고 본다', () => {
     expect(score(truth, 'ローソン難波店').merchantHit).toBe(true)
     expect(score(truth, 'セブン-イレブン').merchantHit).toBe(false)
+  })
+
+  it('가게명의 전각·반각 차이는 무시한다', () => {
+    expect(score({ ...truth, merchant: '松山大街道2丁目店' }, '松山大街道２丁目店').merchantHit).toBe(true)
   })
 
   it('정답이 없으면 모두 ×다', () => {
