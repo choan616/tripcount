@@ -23,6 +23,8 @@
   --attention: #fff4d6; /* 확인 필요·알림 배경 */
   --on-accent: #ffffff;
 
+  --chart-soft: #bfd8f3; /* 일자별 막대 중 가장 큰 날이 아닌 막대 (시안 S9) */
+
   /* 분류 색 */
   --cat-flight: #2d7dd2;
   --cat-lodging: #7b61d9;
@@ -42,6 +44,7 @@
   --theme-receipt: #ddf4ea;
   --theme-summary: #1e2e4a;
   --theme-summary-ink: #ffffff;
+  --theme-summary-sub: #b9c6da; /* 밤 배경 위 보조 글자 (7.87:1) */
 
   /* 타이포 */
   --font-sans: Pretendard, 'Noto Sans KR', system-ui, -apple-system, sans-serif;

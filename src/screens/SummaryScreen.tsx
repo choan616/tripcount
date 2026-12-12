@@ -1,0 +1,231 @@
+// S9 결산·정산 탭 — [결산] 분류별 비율 막대·여행 중 일자별 막대·단계별 합계, [정산] 사람별 낸 돈·부담·차액과 송금 목록 (F-14·23)
+import { Link, useSearchParams } from 'react-router-dom'
+import { listCategories } from '../db/categories.ts'
+import { listExpenses } from '../db/expenses.ts'
+import type { Category, CurrencyCode, Expense, Trip } from '../db/schema.ts'
+import { sumSpending, type SpendingTotal } from '../expense/convert.ts'
+import { PHASE_LABEL } from '../expense/phase.ts'
+import { formatMoney } from '../money.ts'
+import { settle } from '../settle/settle.ts'
+import { categoryShares, compactAmount, dailyTotals, METHOD_LABEL, percentText, totalsByMethod, totalsByPhase } from '../summary/summary.ts'
+import { formatMonthDay } from '../trip/dates.ts'
+import { LoadError, Loading } from '../ui/Status.tsx'
+import { useLoad } from '../ui/useLoad.ts'
+import { totalText } from './expenseParts.tsx'
+import { TripHeader, useTrip } from './TripShell.tsx'
+
+type View = 'summary' | 'settle'
+
+export default function SummaryScreen(): React.JSX.Element {
+  const { trip } = useTrip()
+  const [params, setParams] = useSearchParams()
+  // 동행자가 없으면 정산을 숨긴다(S9 규칙 1)
+  const canSettle = trip.travelers.length > 1
+  const view: View = canSettle && params.get('view') === 'settle' ? 'settle' : 'summary'
+  const [state] = useLoad(async (db) => ({ expenses: await listExpenses(db, trip.id), categories: await listCategories(db) }), [trip.id])
+  const data = state.status === 'ready' ? state.data : null
+  const total = data === null ? null : sumSpending(data.expenses)
+
+  return (
+    <>
+      <div className="hero hero-summary">
+        <TripHeader trip={trip} />
+        {total !== null && total.count > 0 && <SummaryHead trip={trip} expenses={data!.expenses} total={total} />}
+        {canSettle && (
+          <div className="summary-tabs" role="tablist" aria-label="결산 보기">
+            {(['summary', 'settle'] as const).map((v) => (
+              <button key={v} type="button" role="tab" aria-selected={v === view} onClick={() => setParams(v === 'settle' ? { view: v } : {}, { replace: true })}>
+                {v === 'summary' ? '결산' : '정산'}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <main className="screen-body">
+        {state.status === 'loading' && <Loading />}
+        {state.status === 'error' && <LoadError error={state.error} />}
+        {data !== null && data.expenses.length === 0 && (
+          <div className="empty-block">
+            <p className="empty-text">아직 지출이 없어요. 지출이 생기면 분류별·날짜별로 정리해 보여 드려요.</p>
+          </div>
+        )}
+        {data !== null && data.expenses.length > 0 && total !== null && (
+          <>
+            <UnconfirmedNotice trip={trip} expenses={data.expenses} total={total} view={view} />
+            {view === 'summary' ? <SummaryView trip={trip} expenses={data.expenses} categories={data.categories} /> : <SettleView trip={trip} expenses={data.expenses} />}
+          </>
+        )}
+      </main>
+    </>
+  )
+}
+
+/** 시안의 위쪽 큰 숫자 — 확정 합계, 미확정 통화별, 현금·카드 확정분 */
+function SummaryHead({ trip, expenses, total }: { trip: Trip; expenses: Expense[]; total: SpendingTotal }): React.JSX.Element {
+  const byMethod = totalsByMethod(expenses)
+  const unconfirmed = [...total.unconfirmed].map(([c, a]) => formatMoney(a, c)).join(' · ')
+  return (
+    <div className="summary-head num">
+      <div className="summary-head-label">총 지출{total.unconfirmedCount > 0 && ' · 확정분'}</div>
+      <div className="summary-head-total">{formatMoney(total.home, trip.homeCurrency)}</div>
+      <div className="summary-head-sub">
+        {unconfirmed !== '' && (
+          <>
+            미확정 {unconfirmed}
+            <br />
+          </>
+        )}
+        {(['cash', 'card'] as const).map((m) => `${METHOD_LABEL[m]} ${formatMoney(byMethod[m].home, trip.homeCurrency)}`).join(' · ')}
+      </div>
+    </div>
+  )
+}
+
+function UnconfirmedNotice({ trip, expenses, total, view }: { trip: Trip; expenses: Expense[]; total: SpendingTotal; view: View }): React.JSX.Element | null {
+  if (total.unconfirmedCount === 0) return null
+  const allCard = expenses.every((e) => e.amountHome !== undefined || e.paymentMethod === 'card')
+  const what = `${allCard ? '카드 ' : ''}지출 ${total.unconfirmedCount}건의 원화가 비어 있어요`
+  return (
+    <div className="notice" role="status">
+      <span className="notice-text">{view === 'settle' ? `${what}. 정산에는 넣지 않았어요` : what}</span>
+      <Link to={`/trips/${trip.id}/expenses?by=date`} className="notice-link">
+        입력하기
+      </Link>
+    </div>
+  )
+}
+
+export function SummaryView({ trip, expenses, categories }: { trip: Trip; expenses: Expense[]; categories: Category[] }): React.JSX.Element {
+  const shares = categoryShares(expenses, categories)
+  const days = dailyTotals(trip, expenses)
+  const max = Math.max(0, ...days.map((d) => d.amount))
+  const byPhase = totalsByPhase(expenses)
+  const home = trip.homeCurrency
+
+  return (
+    <>
+      <section className="summary-section" aria-labelledby="summary-category">
+        <h2 id="summary-category" className="summary-heading">
+          분류별
+        </h2>
+        {shares.length === 0 ? (
+          <p className="empty-text">원화가 정해진 지출이 아직 없어요.</p>
+        ) : (
+          <>
+            <div className="share-bar" aria-hidden="true">
+              {shares.map((s) => (
+                <span key={s.key} style={{ width: `${s.percent}%`, background: s.color }} />
+              ))}
+            </div>
+            <ul className="share-list num">
+              {shares.map((s) => (
+                <li key={s.key}>
+                  <span className="chip-dot" style={{ background: s.color }} aria-hidden="true" />
+                  <span className="share-name">{s.name}</span>
+                  <span className="share-percent">{percentText(s.percent)}</span>
+                  <span className="share-amount">{formatMoney(s.amount, home)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      {days.length > 0 && (
+        <section className="summary-section" aria-labelledby="summary-days">
+          <h2 id="summary-days" className="summary-heading">
+            여행 중 일자별 <span className="summary-heading-sub">· 준비 기간 제외</span>
+          </h2>
+          <ol className="day-bars num" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(40px, 1fr))` }}>
+            {days.map((d) => {
+              const top = max > 0 && d.amount === max
+              const height = max > 0 ? Math.max(d.amount > 0 ? 3 : 0, Math.round((d.amount / max) * 56)) : 0
+              return (
+                <li key={d.date} aria-label={`${formatMonthDay(d.date)} ${formatMoney(d.amount, home)}${d.unconfirmedCount > 0 ? `, 미확정 ${d.unconfirmedCount}건 빠짐` : ''}`}>
+                  <span className={top ? 'day-bar-value is-top' : 'day-bar-value'} aria-hidden="true">
+                    {d.amount > 0 ? compactAmount(d.amount, home) : '–'}
+                  </span>
+                  <span className={top ? 'day-bar is-top' : 'day-bar'} style={{ height }} aria-hidden="true" />
+                  <span className="day-bar-date" aria-hidden="true">
+                    {formatMonthDay(d.date)}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      )}
+
+      <section className="summary-section" aria-labelledby="summary-phase">
+        <h2 id="summary-phase" className="summary-heading">
+          단계별
+        </h2>
+        <ul className="share-list num">
+          {(['prep', 'trip', 'after'] as const).map((p) => (
+            <li key={p}>
+              <span className="share-name">{PHASE_LABEL[p]}</span>
+              <span className="share-percent">{byPhase[p].count}건</span>
+              <span className="share-amount">{byPhase[p].count > 0 ? totalText(byPhase[p], home) : formatMoney(0, home)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  )
+}
+
+export function SettleView({ trip, expenses }: { trip: Trip; expenses: Expense[] }): React.JSX.Element {
+  const result = settle(trip.travelers, expenses)
+  const names = new Map(result.people.map((p) => [p.id, p.name] as const))
+  const home: CurrencyCode = trip.homeCurrency
+  const counted = expenses.length - result.excludedCount
+
+  return (
+    <>
+      <section className="summary-section" aria-labelledby="settle-transfers">
+        <h2 id="settle-transfers" className="summary-heading">
+          누가 누구에게
+        </h2>
+        {counted === 0 ? (
+          <p className="empty-text">원화가 정해진 지출이 생기면 정산해 드려요.</p>
+        ) : result.transfers.length === 0 ? (
+          <p className="empty-text">주고받을 돈이 없어요. 모두 자기 몫만큼 냈어요.</p>
+        ) : (
+          <ul className="transfer-list num">
+            {result.transfers.map((t) => (
+              <li key={`${t.from}-${t.to}`}>
+                <span className="transfer-who">
+                  <span className="visually-hidden">보내는 사람</span> {names.get(t.from)} <span aria-hidden="true">→</span>
+                  <span className="visually-hidden">, 받는 사람</span> {names.get(t.to)}
+                </span>
+                <span className="transfer-amount">{formatMoney(t.amount, home)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="summary-section" aria-labelledby="settle-people">
+        <h2 id="settle-people" className="summary-heading">
+          사람별 <span className="summary-heading-sub">· 지출 {counted}건 기준</span>
+        </h2>
+        <ul className="person-list num">
+          {result.people.map((p) => (
+            <li key={p.id}>
+              <div className="person-row">
+                <span className="person-name">{p.name}</span>
+                <span className={p.net > 0 ? 'person-net is-plus' : 'person-net'}>
+                  {p.net === 0 ? '주고받을 돈 없음' : p.net > 0 ? `${formatMoney(p.net, home)} 받을 돈` : `${formatMoney(-p.net, home)} 보낼 돈`}
+                </span>
+              </div>
+              <div className="person-sub">
+                낸 돈 {formatMoney(p.paid, home)} · 부담할 돈 {formatMoney(p.owed, home)}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  )
+}

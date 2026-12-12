@@ -1130,3 +1130,207 @@ button.fab {
 .region-value strong {
   font-size: 18px;
 }
+
+/* 화면에는 안 보이고 읽기 프로그램만 읽는 글자 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* S9 결산·정산 — 위쪽은 밤 테마(시안 S9) */
+.hero-summary {
+  background: var(--theme-summary);
+  color: var(--theme-summary-ink);
+}
+.hero-summary .icon-button {
+  color: var(--theme-summary-ink);
+}
+.hero-summary .screen-sub {
+  color: var(--theme-summary-sub);
+}
+.summary-head {
+  padding: 8px 12px 0;
+}
+.summary-head-label,
+.summary-head-sub {
+  font-size: var(--size-sub);
+  color: var(--theme-summary-sub);
+}
+.summary-head-total {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.summary-head-sub {
+  margin-top: 2px;
+  line-height: 1.45;
+}
+.summary-tabs {
+  display: flex;
+  gap: 24px;
+  padding: 12px 12px 0;
+}
+.summary-tabs button {
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--theme-summary-sub);
+  font-size: var(--size-body);
+}
+.summary-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--theme-summary-ink);
+  font-weight: 700;
+}
+.hero-summary:not(:has(.summary-tabs)) {
+  padding-bottom: 18px;
+}
+.notice-text {
+  flex: 1;
+}
+.notice-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.summary-section {
+  padding-top: 20px;
+}
+.summary-heading {
+  margin: 0 0 10px;
+  font-size: var(--size-sub);
+  font-weight: 500;
+  color: var(--ink-sub);
+}
+.summary-heading-sub {
+  font-weight: 400;
+}
+.share-bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.share-bar span {
+  min-width: 2px;
+}
+.share-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--size-sub);
+}
+.share-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.share-name {
+  flex: 1;
+  min-width: 0;
+}
+.share-percent {
+  width: 60px;
+  color: var(--ink-sub);
+  text-align: right;
+}
+.share-amount {
+  min-width: 84px;
+  text-align: right;
+}
+.day-bars {
+  display: grid;
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+.day-bars li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.day-bar-value {
+  font-size: 11.5px;
+  color: var(--ink-sub);
+}
+.day-bar-value.is-top {
+  color: var(--ink);
+  font-weight: 700;
+}
+.day-bar {
+  width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: var(--chart-soft);
+}
+.day-bar.is-top {
+  background: var(--cat-flight);
+}
+.day-bar-date {
+  align-self: stretch;
+  padding-top: 6px;
+  border-top: 1px solid var(--rule-strong);
+  font-size: 12px;
+  color: var(--ink-sub);
+  text-align: center;
+}
+.transfer-list,
+.person-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.transfer-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.transfer-who {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--size-body);
+}
+.transfer-amount {
+  font-size: 17px;
+  font-weight: var(--weight-amount);
+}
+.person-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.person-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.person-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--size-body);
+  font-weight: 600;
+}
+.person-net {
+  font-size: var(--size-body);
+}
+.person-net.is-plus {
+  color: var(--info);
+  font-weight: 600;
+}
+.person-sub {
+  margin-top: 2px;
+  font-size: var(--size-sub);
+  color: var(--ink-sub);
+}
