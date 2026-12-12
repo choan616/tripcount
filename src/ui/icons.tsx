@@ -1,5 +1,5 @@
 // 화면에서 쓰는 선 아이콘 몇 개. 장식이라 aria-hidden 이고 이름은 버튼의 aria-label 이 맡는다
-type IconName = 'back' | 'settings' | 'edit' | 'plus' | 'map' | 'route' | 'calendar' | 'list' | 'chart' | 'up' | 'down' | 'trash' | 'close' | 'camera' | 'image' | 'pen'
+type IconName = 'back' | 'settings' | 'edit' | 'plus' | 'map' | 'route' | 'calendar' | 'list' | 'chart' | 'up' | 'down' | 'trash' | 'close' | 'camera' | 'image' | 'pen' | 'sync'
 
 const PATHS: Record<IconName, React.JSX.Element> = {
   back: <path d="M15 5l-7 7 7 7" />,
@@ -24,6 +24,7 @@ const PATHS: Record<IconName, React.JSX.Element> = {
   camera: <path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" />,
   image: <path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9.5h.01" />,
   pen: <path d="M5 19l1-4 10-10 3 3-10 10-4 1zM14 7l3 3" />,
+  sync: <path d="M19.5 10A8 8 0 0 0 5.6 7.2L4 9M4 4.5V9h4.5M4.5 14a8 8 0 0 0 13.9 2.8L20 15M20 19.5V15h-4.5" />,
 }
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }): React.JSX.Element {

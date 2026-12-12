@@ -1240,6 +1240,18 @@ button.fab {
   font-weight: 600;
   text-underline-offset: 3px;
 }
+/* 공유받기 안내는 버튼 둘과 오류 줄이 들어가 줄을 넘긴다 */
+.join-notice {
+  flex-wrap: wrap;
+}
+button.notice-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .summary-section {
   padding-top: 20px;
 }

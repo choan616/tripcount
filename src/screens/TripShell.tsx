@@ -1,45 +1,78 @@
 // 여행 안 화면의 틀 — 여행을 읽어 하위 탭(일정·지출·결산)에 넘기고, 아래 탭 막대와 지출 추가 메뉴(영수증 찍기·앨범·직접 입력)를 그린다
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useMatch, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { isConnected } from '../backup/drive.ts'
 import type { Trip } from '../db/schema.ts'
 import { addReceipts } from '../receipt/batch.ts'
+import { syncTrip } from '../share/google.ts'
+import { getShareLink } from '../share/sync.ts'
 import { formatTripRange } from '../trip/dates.ts'
 import { Icon } from '../ui/icons.tsx'
-import { LoadError, Loading } from '../ui/Status.tsx'
+import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
+
+/** 동행자와 공유 중인 여행의 맞추기 상태. 공유하지 않는 여행은 null */
+export interface ShareState {
+  syncing: boolean
+  error: string | null
+  /** 버튼으로 맞춘다. 구글 연결이 끊겼으면 연결 창부터 띄운다 */
+  sync: () => void
+}
 
 export interface TripContext {
   trip: Trip
+  share: ShareState | null
 }
 
 export function useTrip(): TripContext {
   return useOutletContext<TripContext>()
 }
 
-/** 여행 안 화면 위쪽 막대 — 뒤로(여행 목록), 여행 이름·기간, 편집 */
+/** 여행 안 화면 위쪽 막대 — 뒤로(여행 목록), 여행 이름·기간, (공유 중이면) 맞추기, 편집 */
 export function TripHeader({ trip }: { trip: Trip }): React.JSX.Element {
+  const { share } = useTrip()
   return (
-    <header className="hero-bar">
-      <Link to="/" className="icon-button" aria-label="여행 목록으로">
-        <Icon name="back" />
-      </Link>
-      <div className="hero-bar-text">
-        <h1 className="screen-title">{trip.name}</h1>
-        <div className="screen-sub num">
-          {formatTripRange(trip)}
-          {trip.travelers.length > 1 && ` · 동행 ${trip.travelers.length}명`}
+    <>
+      <header className="hero-bar">
+        <Link to="/" className="icon-button" aria-label="여행 목록으로">
+          <Icon name="back" />
+        </Link>
+        <div className="hero-bar-text">
+          <h1 className="screen-title">{trip.name}</h1>
+          <div className="screen-sub num">
+            {formatTripRange(trip)}
+            {trip.travelers.length > 1 && ` · 동행 ${trip.travelers.length}명`}
+            {share !== null && (share.syncing ? ' · 맞추는 중…' : ' · 공유 중')}
+          </div>
         </div>
-      </div>
-      <Link to={`/trips/${trip.id}/edit`} className="icon-button" aria-label="여행 편집">
-        <Icon name="edit" />
-      </Link>
-    </header>
+        {share !== null && (
+          <button type="button" className="icon-button" aria-label="동행자와 맞추기" disabled={share.syncing} onClick={share.sync}>
+            <Icon name="sync" />
+          </button>
+        )}
+        <Link to={`/trips/${trip.id}/edit`} className="icon-button" aria-label="여행 편집">
+          <Icon name="edit" />
+        </Link>
+      </header>
+      {share !== null && share.error !== null && (
+        <div className="notice" role="alert">
+          맞추지 못했어요. {share.error}
+        </div>
+      )}
+    </>
   )
 }
 
 export default function TripShell(): React.JSX.Element {
   const { tripId = '' } = useParams()
-  const [state] = useLoad((db) => db.get('trips', tripId), [tripId])
+  // 맞추기로 이 기기 기록이 바뀌면 올려 여행과 하위 화면을 다시 읽게 한다
+  const [dataTick, setDataTick] = useState(0)
+  const [state] = useLoad((db) => db.get('trips', tripId), [tripId, dataTick])
+  const [shareLink, reloadShare] = useLoad((db) => getShareLink(db, tripId), [tripId])
+  const shared = shareLink.status === 'ready' && shareLink.data !== undefined
+  const [syncing, setSyncing] = useState(false)
+  const [syncError, setSyncError] = useState<string | null>(null)
+  const syncingRef = useRef(false)
   const [params] = useSearchParams()
   // 일정 편집(S4)·지출 입력(S6)은 저장 버튼이 아래에 있어 탭 막대와 추가 버튼을 숨긴다
   const editingSchedule = useMatch('/trips/:tripId/schedule/:itemId') !== null
@@ -47,6 +80,46 @@ export default function TripShell(): React.JSX.Element {
   // S7 영수증 확인도 아래에 저장 버튼이 있다
   const reviewing = useMatch('/trips/:tripId/receipts') !== null
   const editing = editingSchedule || editingExpense || reviewing
+  const editingRef = useRef(editing)
+  editingRef.current = editing
+
+  const runSync = useCallback(
+    (interactive: boolean) => {
+      if (syncingRef.current) return
+      syncingRef.current = true
+      setSyncing(true)
+      setSyncError(null)
+      syncTrip(tripId, interactive)
+        .then((r) => {
+          if (r === null) {
+            if (interactive) setSyncError('구글 연결을 마치지 못했어요. 다시 눌러 주세요.')
+            return
+          }
+          // 받은 기록이 있으면 다시 읽는다. 입력 화면이 열려 있으면 폼이 날아가니 자동 맞추기는 입력 화면에서 돌지 않는다
+          if (r.applied > 0) setDataTick((n) => n + 1)
+          reloadShare()
+        })
+        .catch((e: unknown) => setSyncError(errorMessage(e)))
+        .finally(() => {
+          syncingRef.current = false
+          setSyncing(false)
+        })
+    },
+    [tripId, reloadShare],
+  )
+
+  // 자동 맞추기 — 여행을 열 때, 입력 화면에서 돌아올 때, 앱이 앞으로 올 때. 구글 토큰이 살아 있을 때만(구글 화면을 불쑥 띄우지 않는다, D-50)
+  useEffect(() => {
+    if (shared && !editing && isConnected()) runSync(false)
+  }, [shared, editing, runSync])
+  useEffect(() => {
+    if (!shared) return
+    const onVisible = (): void => {
+      if (document.visibilityState === 'visible' && !editingRef.current && isConnected()) runSync(false)
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [shared, runSync])
   const [menuOpen, setMenuOpen] = useState(false)
   const navigate = useNavigate()
   // S3 에서 보던 날짜 칩이 날짜면 새 지출의 기본 날짜로 넘긴다. 준비·기간 밖 칩이나 다른 탭은 오늘
@@ -65,7 +138,7 @@ export default function TripShell(): React.JSX.Element {
   }
 
   const trip = state.data
-  const context: TripContext = { trip }
+  const context: TripContext = { trip, share: shared ? { syncing, error: syncError, sync: () => runSync(true) } : null }
   const pickFiles = (e: React.ChangeEvent<HTMLInputElement>): void => {
     const files = [...(e.target.files ?? [])]
     e.target.value = ''

@@ -18,6 +18,7 @@ import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
+import ShareSection from './ShareSection.tsx'
 
 const newId = (): string => crypto.randomUUID()
 const OTHER = '__other'
@@ -95,7 +96,7 @@ function Editor({ existing }: { existing: Trip | null }): React.JSX.Element {
 
   async function remove(): Promise<void> {
     if (existing === null) return
-    if (!window.confirm(`'${existing.name}' 여행을 지울까요? 일정과 지출, 영수증이 모두 지워지고 되돌릴 수 없어요.`)) return
+    if (!window.confirm(`'${existing.name}' 여행을 지울까요? 일정과 지출, 영수증이 모두 지워지고 되돌릴 수 없어요. 동행자와 공유 중이면 이 기기에서만 지워지고 동행자 기록은 남아요.`)) return
     setBusy(true)
     try {
       await deleteTripCascade(await openTripCountDB(), existing.id)
@@ -271,6 +272,8 @@ function Editor({ existing }: { existing: Trip | null }): React.JSX.Element {
             저장하지 못했어요. {saveError}
           </div>
         )}
+
+        {existing !== null && <ShareSection tripId={existing.id} />}
 
         {existing !== null && (
           <button type="button" className="danger-button" onClick={() => void remove()} disabled={busy}>
