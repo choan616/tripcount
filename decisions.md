@@ -19,3 +19,8 @@
 | D-13 | 다른 탭이 DB 를 올리면 `reloadRequired` 를 켜고 이후 열기를 `ReloadRequiredError` 로 거부한다. 새로고침으로만 푼다 | [valid] | 조용히 닫고 다시 열기(VersionError), 이벤트 구독 API |
 | D-14 | DB v2 에서 `expenses.by-trip`·`scheduleItems.by-trip` 을 지운다. 여행 하나 전부는 복합 인덱스 + `tripRange()` | [valid] | v1 블록 수정, 단일 인덱스 유지 |
 | D-15 | `--info` 는 `#2B78CA`(흰 바탕 4.52:1) 하나로 둔다 | [valid] | D-03 처럼 장식용·글자용 두 토큰 |
+| D-16 | 통화 소수 자릿수는 `src/money.ts` 의 통화 코드 표(ISO 4217 에서 2 가 아닌 것만)로 정한다. 로캘 팩 자릿수는 금액 표시에 쓰지 않는다 | [valid] | 로캘 팩 `number.decimalDigits`, `Intl.NumberFormat` 의 CLDR 자릿수 |
+| D-17 | 기본 분류는 `src/data/categories.json` 에 두고 분류를 읽을 때마다 빠진 것만 채운다. 마이그레이션에 넣지 않는다 | [valid] | DB v3 마이그레이션으로 넣기 |
+| D-18 | 기본 분류는 지우거나 이름을 바꿀 수 없고 순서만 바꾼다. 사용자 분류는 쓰는 지출이 있으면 지울 수 없다 | [valid] | 기본 분류 숨기기, 지울 때 '기타'로 옮기기 |
+| D-19 | 구글 지도 경로 링크는 5곳(경유지 3)씩 끊고 앞 링크의 도착지를 다음 출발지로 쓴다. 이동 수단은 지정하지 않는다 | [valid] | 데스크톱 기준 11곳, travelmode=transit 고정 |
+| D-20 | 여행 날짜를 줄여 기간 밖으로 밀린 일정은 지우지 않고 S3 '기간 밖' 칩에 모은다 | [valid] | 날짜를 바꿀 때 같이 지우기, 날짜 변경 막기 |
