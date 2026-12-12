@@ -1,0 +1,44 @@
+// S4 폼 검사·조립 고정 — 시간 짝, 빈 칸 빼기, 장소가 바뀌면 좌표 버리기
+import { describe, expect, it } from 'vitest'
+import type { ScheduleItem } from '../db/schema.ts'
+import { formToItem, itemToForm, validateScheduleForm, type ScheduleForm } from './form.ts'
+
+const form = (patch: Partial<ScheduleForm> = {}): ScheduleForm => ({
+  date: '2026-12-18',
+  startTime: '',
+  endTime: '',
+  title: '오사카성',
+  place: '',
+  memo: '',
+  ...patch,
+})
+
+describe('validateScheduleForm', () => {
+  it('이름과 날짜만 있으면 통과', () => {
+    expect(validateScheduleForm(form())).toEqual({})
+  })
+  it('이름·날짜가 없으면 막는다', () => {
+    expect(validateScheduleForm(form({ title: ' ', date: '' }))).toMatchObject({ title: expect.any(String), date: expect.any(String) })
+  })
+  it('종료만 있거나 종료가 앞서면 막는다', () => {
+    expect(validateScheduleForm(form({ endTime: '12:00' })).startTime).toBeDefined()
+    expect(validateScheduleForm(form({ startTime: '15:00', endTime: '12:00' })).endTime).toBeDefined()
+    expect(validateScheduleForm(form({ startTime: '15:00', endTime: '15:00' }))).toEqual({})
+    expect(validateScheduleForm(form({ startTime: '25:00' })).startTime).toBeDefined()
+  })
+})
+
+describe('formToItem', () => {
+  const base = { id: 's1', tripId: 't1', order: 2 }
+  it('빈 칸은 키째 빼고 앞뒤 공백을 자른다', () => {
+    const item = formToItem(form({ title: ' 점심 ', place: ' 도톤보리 ', startTime: '12:30' }), base)
+    expect(item).toEqual({ id: 's1', tripId: 't1', order: 2, date: '2026-12-18', title: '점심', place: '도톤보리', startTime: '12:30' })
+  })
+  it('장소 이름이 같으면 좌표를 두고, 바뀌면 버린다', () => {
+    const existing: ScheduleItem = { ...base, date: '2026-12-18', title: '성', place: '오사카성', placeId: 'p', lat: 1, lng: 2 }
+    expect(formToItem(itemToForm(existing), base, existing)).toEqual(existing)
+    const moved = formToItem({ ...itemToForm(existing), place: '난바' }, base, existing)
+    expect(moved.placeId).toBeUndefined()
+    expect(moved.lat).toBeUndefined()
+  })
+})

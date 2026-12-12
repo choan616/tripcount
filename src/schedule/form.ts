@@ -1,0 +1,61 @@
+// S4 일정 편집 폼의 값 검사와 ScheduleItem 조립 — 화면과 떼어 테스트로 고정한다 (F-03)
+import type { ScheduleItem } from '../db/schema.ts'
+import { isIsoDate } from '../trip/dates.ts'
+
+export interface ScheduleForm {
+  date: string
+  startTime: string
+  endTime: string
+  title: string
+  place: string
+  memo: string
+}
+
+export type ScheduleFormErrors = Partial<Record<keyof ScheduleForm, string>>
+
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
+
+export function itemToForm(item: ScheduleItem): ScheduleForm {
+  return {
+    date: item.date,
+    startTime: item.startTime ?? '',
+    endTime: item.endTime ?? '',
+    title: item.title,
+    place: item.place ?? '',
+    memo: item.memo ?? '',
+  }
+}
+
+/**
+ * 종료 시간만 있는 일정은 받지 않는다 — 영수증 시각을 일정에 붙일 때(F-04) 시작이 기준이다.
+ * 자정을 넘기는 일정(23:00–01:00)은 지금은 받지 않고 그날 23:59 까지로 적게 한다
+ */
+export function validateScheduleForm(form: ScheduleForm): ScheduleFormErrors {
+  const errors: ScheduleFormErrors = {}
+  if (form.title.trim() === '') errors.title = '일정 이름을 적어 주세요'
+  if (!isIsoDate(form.date)) errors.date = '날짜를 골라 주세요'
+  if (form.startTime !== '' && !CLOCK.test(form.startTime)) errors.startTime = '시간 형식이 맞지 않아요'
+  if (form.endTime !== '' && !CLOCK.test(form.endTime)) errors.endTime = '시간 형식이 맞지 않아요'
+  if (errors.startTime === undefined && errors.endTime === undefined) {
+    if (form.endTime !== '' && form.startTime === '') errors.startTime = '시작 시간을 먼저 정해 주세요'
+    else if (form.endTime !== '' && form.endTime < form.startTime) errors.endTime = '끝나는 시간이 시작보다 앞이에요'
+  }
+  return errors
+}
+
+/** 비운 칸은 키째 뺀다. 장소 ID·좌표(v1)는 편집 전 값을 두되, 장소 이름이 바뀌면 함께 버린다 — 다른 곳을 가리키게 된다 */
+export function formToItem(form: ScheduleForm, base: Pick<ScheduleItem, 'id' | 'tripId' | 'order'>, existing?: ScheduleItem): ScheduleItem {
+  const item: ScheduleItem = { ...base, date: form.date, title: form.title.trim() }
+  if (form.startTime !== '') item.startTime = form.startTime
+  if (form.endTime !== '') item.endTime = form.endTime
+  const place = form.place.trim()
+  if (place !== '') item.place = place
+  const memo = form.memo.trim()
+  if (memo !== '') item.memo = memo
+  if (existing !== undefined && existing.place === item.place) {
+    if (existing.placeId !== undefined) item.placeId = existing.placeId
+    if (existing.lat !== undefined) item.lat = existing.lat
+    if (existing.lng !== undefined) item.lng = existing.lng
+  }
+  return item
+}
