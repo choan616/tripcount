@@ -1,7 +1,7 @@
 // 같은 날 일정 순서 고정 — 끌어 옮기기, 시간 있는 일정의 자리, 어긋난 시간, 옛 순서 옮기기 (D-55)
 import { describe, expect, it } from 'vitest'
 import type { ScheduleItem } from '../db/schema.ts'
-import { legacyRenumber, moveItem, outOfOrderTimes, placeItem } from './order.ts'
+import { legacyRenumber, moveItem, outOfOrderTimes, placeItem, slotAt } from './order.ts'
 
 function item(id: string, startTime?: string, order = 0, date = '2026-12-18', tripId = 't1'): ScheduleItem {
   return { id, tripId, date, title: id, order, ...(startTime !== undefined && { startTime }) }
@@ -12,19 +12,35 @@ const orders = (list: readonly ScheduleItem[]): number[] => list.map((i) => i.or
 
 describe('moveItem', () => {
   const day = [item('a', '09:00', 0), item('b', '11:00', 1), item('c', undefined, 2), item('d', undefined, 3)]
-  it('아래로 끌면 놓은 일정 뒤로 가고 order 를 0부터 다시 매긴다', () => {
-    const moved = moveItem(day, 'a', 'c')!
+  it('남은 일정 사이 slot 자리에 넣고 order 를 0부터 다시 매긴다', () => {
+    const moved = moveItem(day, 'a', 2)!
     expect(ids(moved)).toEqual(['b', 'c', 'a', 'd'])
     expect(orders(moved)).toEqual([0, 1, 2, 3])
   })
-  it('위로 끌면 놓은 일정 앞으로 간다', () => {
-    expect(ids(moveItem(day, 'd', 'b')!)).toEqual(['a', 'd', 'b', 'c'])
+  it('맨 앞(0)과 맨 끝(남은 개수), 범위를 넘으면 끝', () => {
+    expect(ids(moveItem(day, 'd', 0)!)).toEqual(['d', 'a', 'b', 'c'])
+    expect(ids(moveItem(day, 'a', 3)!)).toEqual(['b', 'c', 'd', 'a'])
+    expect(ids(moveItem(day, 'a', 99)!)).toEqual(['b', 'c', 'd', 'a'])
   })
   it('시간은 건드리지 않는다', () => {
-    expect(moveItem(day, 'a', 'b')!.find((i) => i.id === 'a')?.startTime).toBe('09:00')
+    expect(moveItem(day, 'a', 1)!.find((i) => i.id === 'a')?.startTime).toBe('09:00')
   })
   it('없는 일정이면 null', () => {
-    expect(moveItem(day, 'a', 'zz')).toBeNull()
+    expect(moveItem(day, 'zz', 0)).toBeNull()
+  })
+})
+
+describe('slotAt', () => {
+  // 남은 일정 셋의 세로 가운데가 100, 200, 300
+  const mids = [100, 200, 300]
+  it('일정 위쪽 반이면 그 앞, 아래쪽 반이면 그 뒤', () => {
+    expect(slotAt(mids, 190)).toBe(1)
+    expect(slotAt(mids, 210)).toBe(2)
+  })
+  it('목록 위나 아래, 일정 사이 틈에서 떼도 자리가 나온다', () => {
+    expect(slotAt(mids, -50)).toBe(0)
+    expect(slotAt(mids, 999)).toBe(3)
+    expect(slotAt(mids, 150)).toBe(1)
   })
 })
 

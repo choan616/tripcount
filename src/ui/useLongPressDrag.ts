@@ -13,10 +13,10 @@ export interface DragState<T> {
 }
 
 /**
- * 놓을 자리는 `data-drop-id` 속성으로 표시한다. 끌기가 시작되면 문서의 touchmove 를 막아 화면이 따라 스크롤되지 않게 하고,
+ * 놓을 자리는 `data-drop-id` 속성으로 표시한다. 놓을 자리 밖에서 떼도 onDrop 을 부른다(targetId null) — 손가락 높이로 자리를 정하는 쪽이 쓴다. 끌기가 시작되면 문서의 touchmove 를 막아 화면이 따라 스크롤되지 않게 하고,
  * 끌고 난 직후의 click(링크 이동)은 한 번 삼킨다
  */
-export function useLongPressDrag<T>(onDrop: (item: T, targetId: string) => void): {
+export function useLongPressDrag<T>(onDrop: (item: T, targetId: string | null, point: { x: number; y: number }) => void): {
   drag: DragState<T> | null
   bind: (item: T) => React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
 } {
@@ -82,8 +82,7 @@ export function useLongPressDrag<T>(onDrop: (item: T, targetId: string) => void)
         if (d === null) return
         swallowClick.current = true
         set(null)
-        const target = targetAt(e.clientX, e.clientY)
-        if (target !== null) dropRef.current(d.item, target)
+        dropRef.current(d.item, targetAt(e.clientX, e.clientY), { x: e.clientX, y: e.clientY })
       },
       onPointerCancel: () => {
         cancelPress()

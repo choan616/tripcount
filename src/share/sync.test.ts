@@ -301,7 +301,7 @@ describe('일정 순서 (D-55)', () => {
     await joinSharedTrip(b, drive, fileId, opts('B'))
 
     const a2 = await phone('A')
-    await moveScheduleItem(a2, 't1', 's3', 's1')
+    await moveScheduleItem(a2, 't1', 's3', 0)
     expect(await order(a2)).toEqual(['s3', 's1', 's2'])
     await syncSharedTrip(a2, drive, 't1', opts('A'))
     const b2 = await phone('B')
@@ -334,7 +334,7 @@ describe('일정 순서 (D-55)', () => {
     // A 는 새 앱으로 받고 순서를 바꿔 맞춘다
     const a = await phone('A')
     await joinSharedTrip(a, drive, fileId, opts('A'))
-    await moveScheduleItem(a, 't1', 's3', 's1')
+    await moveScheduleItem(a, 't1', 's3', 0)
     await syncSharedTrip(a, drive, 't1', opts('A'))
     // B 는 옛 앱으로 마지막에 맞춘 상태에서 앱을 올린다
     await oldPhone('B', fileId)

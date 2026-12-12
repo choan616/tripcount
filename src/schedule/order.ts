@@ -34,17 +34,26 @@ function renumber(list: readonly ScheduleItem[]): ScheduleItem[] {
 }
 
 /**
- * 끌어 놓기. 하루 일정(지금 순서대로)에서 fromId 를 빼 toId 가 있던 자리에 넣는다 —
- * 아래로 끌면 놓은 일정 뒤에, 위로 끌면 앞에 온다. 둘 중 하나가 없으면 null
+ * 끌어 놓기. 하루 일정(지금 순서대로)에서 fromId 를 빼고, 남은 일정 사이 slot 번째 자리(0 이면 맨 앞, 남은 개수면 맨 끝)에 넣는다.
+ * fromId 가 없으면 null
  */
-export function moveItem(day: readonly ScheduleItem[], fromId: string, toId: string): ScheduleItem[] | null {
+export function moveItem(day: readonly ScheduleItem[], fromId: string, slot: number): ScheduleItem[] | null {
   const from = day.findIndex((i) => i.id === fromId)
-  const to = day.findIndex((i) => i.id === toId)
-  if (from < 0 || to < 0) return null
+  if (from < 0) return null
   const list = [...day]
   const [moved] = list.splice(from, 1)
-  list.splice(to, 0, moved!)
+  list.splice(Math.max(0, Math.min(slot, list.length)), 0, moved!)
   return renumber(list)
+}
+
+/**
+ * 손가락 높이 y 로 놓을 자리를 고른다. mids 는 끄는 일정을 뺀 같은 날 일정들의 화면 세로 가운데(위에서부터 순서대로).
+ * 가운데보다 아래로 내려간 일정 수가 자리 번호다 — 일정 위쪽 반이면 그 앞, 아래쪽 반이면 그 뒤
+ */
+export function slotAt(mids: readonly number[], y: number): number {
+  let slot = 0
+  for (const mid of mids) if (y > mid) slot++
+  return slot
 }
 
 /**

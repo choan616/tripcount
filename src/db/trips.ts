@@ -84,13 +84,16 @@ export async function saveScheduleItem(db: TripCountDatabase, item: ScheduleItem
   await tx.done
 }
 
-/** S3 끌어 놓기. 그날 일정을 다시 읽어 fromId 를 toId 자리로 옮기고 그날 order 를 한 트랜잭션에 쓴다. 날짜가 다르면 아무것도 하지 않는다 */
-export async function moveScheduleItem(db: TripCountDatabase, tripId: string, fromId: string, toId: string): Promise<void> {
+/**
+ * S3 끌어 놓기. 그날 일정을 다시 읽어 fromId 를 빼고 남은 일정 사이 slot 번째 자리에 넣은 뒤 그날 order 를 한 트랜잭션에 쓴다.
+ * 날짜는 바꾸지 않는다(다른 날로 옮기기는 S4 에서)
+ */
+export async function moveScheduleItem(db: TripCountDatabase, tripId: string, fromId: string, slot: number): Promise<void> {
   const tx = db.transaction('scheduleItems', 'readwrite')
-  const [from, to] = await Promise.all([tx.store.get(fromId), tx.store.get(toId)])
-  if (from !== undefined && to !== undefined && from.tripId === tripId && to.tripId === tripId && from.date === to.date) {
+  const from = await tx.store.get(fromId)
+  if (from !== undefined && from.tripId === tripId) {
     const day = sortScheduleItems(await tx.store.index('by-trip-date').getAll([tripId, from.date]))
-    const moved = moveItem(day, fromId, toId)
+    const moved = moveItem(day, fromId, slot)
     if (moved !== null) await putChanged(tx.store, day, moved)
   }
   await tx.done

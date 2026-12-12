@@ -926,6 +926,7 @@ button.fab {
 
 /* S3 미배정 지출 끌어 넣기 — 길게 누르는 동안 iOS 확대경·메뉴가 뜨지 않게 한다 */
 .unassigned .expense-row {
+  -webkit-user-drag: none;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
@@ -933,11 +934,14 @@ button.fab {
 .expense-row[data-dragging] {
   opacity: 0.4;
 }
-/* S3 일정 끌어 옮기기 (D-55) — 놓을 자리는 대상 일정의 위·아래 선으로 보인다 */
-.timeline-row {
+/* S3 일정 끌어 옮기기 (D-55) — 놓을 자리는 대상 일정의 위·아래 선으로 보인다.
+   길게 누른 링크를 iOS 가 시스템 끌어 놓기로 가져가면 pointercancel 로 끌기가 끊긴다. 그래서 링크 끌기를 막는다 */
+.timeline-row,
+.timeline-row a {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
+  -webkit-user-drag: none;
 }
 .timeline-row[data-dragging] {
   opacity: 0.4;
