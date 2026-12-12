@@ -1,7 +1,16 @@
 // IndexedDB 스키마 고정 — 스토어·인덱스 구성과 재접속 후 데이터 유지를 확인한다
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { closeTripCountDB, DB_NAME, DB_VERSION, openTripCountDB } from './index.ts'
+import { openDB, type IDBPDatabase } from 'idb'
+import {
+  closeTripCountDB,
+  DB_NAME,
+  DB_VERSION,
+  migrations,
+  openTripCountDB,
+  runMigrations,
+  type Migration,
+} from './index.ts'
 import type { Expense, Trip } from './schema.ts'
 
 /** 스토어마다 있어야 하는 인덱스. 여기를 고치면 upgrade 블록도 같이 고친다 */
@@ -135,6 +144,37 @@ describe('openTripCountDB', () => {
 
     expect(await db.count('exchangeRates')).toBe(1)
     expect(await db.get('exchangeRates', ['2026-12-18', 'JPY', 'KRW'])).toMatchObject({ rate: 9.42 })
+  })
+})
+
+/** 마이그레이션 목록의 앞 version 개만 돌려 그 버전으로 연다. 구버전 기기를 흉내 낸다 */
+function openAt(version: number, list: readonly Migration[] = migrations): Promise<IDBPDatabase> {
+  return openDB(DB_NAME, version, {
+    upgrade(db, oldVersion, newVersion, tx) {
+      runMigrations(db, tx, oldVersion, newVersion ?? version, list)
+    },
+  })
+}
+
+describe('마이그레이션', () => {
+  it('구버전 DB 에 블록을 덧붙여 올리면 데이터가 남고 새 인덱스가 생긴다', async () => {
+    const old = await openAt(DB_VERSION)
+    await old.put('trips', trip)
+    await old.put('expenses', { ...expense('e1', '2026-12-18T09:10', 480), merchant: '로손' })
+    old.close()
+
+    // 다음 버전에서 덧붙일 블록 하나를 흉내 낸다
+    const addMerchantIndex: Migration = (_db, tx) => {
+      tx.objectStore('expenses').createIndex('by-merchant', 'merchant')
+    }
+    const next = await openAt(DB_VERSION + 1, [...migrations, addMerchantIndex])
+
+    expect(next.version).toBe(DB_VERSION + 1)
+    expect(await next.get('trips', 't1')).toEqual(trip)
+    expect([...next.transaction('expenses').store.indexNames]).toContain('by-merchant')
+    const hits = await next.getAllFromIndex('expenses', 'by-merchant', '로손')
+    expect(hits.map((e: Expense) => e.id)).toEqual(['e1'])
+    next.close()
   })
 })
 

@@ -1,14 +1,61 @@
-// IndexedDB 열기와 마이그레이션 — 버전을 올릴 때 DB_VERSION 과 upgrade 블록을 같이 고친다
-import { openDB, type IDBPDatabase } from 'idb'
+// IndexedDB 열기와 마이그레이션 — 스키마를 바꿀 때 migrations 끝에 항목을 덧붙인다
+import { openDB, type IDBPDatabase, type IDBPTransaction } from 'idb'
 import type { TripCountDB } from './schema.ts'
 
 export const DB_NAME = 'tripcount'
 
 /**
- * 스키마 버전. 올릴 때는 아래 `upgrade` 에 `if (oldVersion < N)` 블록을 **덧붙인다**.
- * 기존 블록은 고치지 않는다 — 구버전 기기가 올라올 때 그 블록을 차례로 지나기 때문이다.
+ * 버전별 마이그레이션. `migrations[i]` 가 버전 i 에서 i+1 로 올린다.
+ * 스키마를 바꿀 때는 끝에 **덧붙인다**. 기존 항목은 고치지 않는다 —
+ * 구버전 기기가 올라올 때 그 항목들을 차례로 지나기 때문이다.
+ *
+ * 타입 없는 IDBPDatabase 를 받는다. 옛 항목은 옛 스키마를 그리므로
+ * 현재 TripCountDB 타입에 묶으면 인덱스를 뺄 때 옛 항목이 컴파일되지 않는다
  */
-export const DB_VERSION = 1
+export type Migration = (db: IDBPDatabase, tx: IDBPTransaction<unknown, string[], 'versionchange'>) => void
+
+export const migrations: readonly Migration[] = [
+  // v1 — 첫 스키마
+  (db) => {
+    const trips = db.createObjectStore('trips', { keyPath: 'id' })
+    trips.createIndex('by-startDate', 'startDate')
+
+    const schedule = db.createObjectStore('scheduleItems', { keyPath: 'id' })
+    schedule.createIndex('by-trip', 'tripId')
+    schedule.createIndex('by-trip-date', ['tripId', 'date'])
+
+    const expenses = db.createObjectStore('expenses', { keyPath: 'id' })
+    expenses.createIndex('by-trip', 'tripId')
+    // 날짜 구간으로 훑는다 — S3 날짜별 합계, S9 일자별 막대
+    expenses.createIndex('by-trip-spentAt', ['tripId', 'spentAt'])
+    expenses.createIndex('by-trip-category', ['tripId', 'categoryId'])
+    expenses.createIndex('by-schedule', 'scheduleItemId')
+
+    const receipts = db.createObjectStore('receipts', { keyPath: 'id' })
+    receipts.createIndex('by-expense', 'expenseId')
+
+    const categories = db.createObjectStore('categories', { keyPath: 'id' })
+    categories.createIndex('by-order', 'order')
+
+    db.createObjectStore('merchantRules', { keyPath: 'pattern' })
+    db.createObjectStore('exchangeRates', { keyPath: ['date', 'base', 'quote'] })
+    db.createObjectStore('settings', { keyPath: 'key' })
+  },
+]
+
+/** 스키마 버전. 마이그레이션 개수와 같아 한쪽만 올리는 실수가 없다 */
+export const DB_VERSION = migrations.length
+
+/** oldVersion 에서 newVersion 까지 차례로 올린다. 테스트가 마이그레이션을 덧붙여 부를 수 있게 뺐다 */
+export function runMigrations(
+  db: IDBPDatabase,
+  tx: IDBPTransaction<unknown, string[], 'versionchange'>,
+  oldVersion: number,
+  newVersion: number,
+  list: readonly Migration[] = migrations,
+): void {
+  for (let v = oldVersion; v < newVersion; v++) list[v]!(db, tx)
+}
 
 export type TripCountDatabase = IDBPDatabase<TripCountDB>
 
@@ -36,32 +83,14 @@ export function isReloadRequired(): boolean {
 export function openTripCountDB(): Promise<TripCountDatabase> {
   if (reloadRequired) return Promise.reject(new ReloadRequiredError())
   connection ??= openDB<TripCountDB>(DB_NAME, DB_VERSION, {
-    upgrade(db, oldVersion) {
-      if (oldVersion < 1) {
-        const trips = db.createObjectStore('trips', { keyPath: 'id' })
-        trips.createIndex('by-startDate', 'startDate')
-
-        const schedule = db.createObjectStore('scheduleItems', { keyPath: 'id' })
-        schedule.createIndex('by-trip', 'tripId')
-        schedule.createIndex('by-trip-date', ['tripId', 'date'])
-
-        const expenses = db.createObjectStore('expenses', { keyPath: 'id' })
-        expenses.createIndex('by-trip', 'tripId')
-        // 날짜 구간으로 훑는다 — S3 날짜별 합계, S9 일자별 막대
-        expenses.createIndex('by-trip-spentAt', ['tripId', 'spentAt'])
-        expenses.createIndex('by-trip-category', ['tripId', 'categoryId'])
-        expenses.createIndex('by-schedule', 'scheduleItemId')
-
-        const receipts = db.createObjectStore('receipts', { keyPath: 'id' })
-        receipts.createIndex('by-expense', 'expenseId')
-
-        const categories = db.createObjectStore('categories', { keyPath: 'id' })
-        categories.createIndex('by-order', 'order')
-
-        db.createObjectStore('merchantRules', { keyPath: 'pattern' })
-        db.createObjectStore('exchangeRates', { keyPath: ['date', 'base', 'quote'] })
-        db.createObjectStore('settings', { keyPath: 'key' })
-      }
+    upgrade(db, oldVersion, newVersion, tx) {
+      // idb 의 스키마 타입끼리는 변환이 안 돼 타입 없는 쪽으로 넘긴다 (Migration 주석 참고)
+      runMigrations(
+        db as unknown as IDBPDatabase,
+        tx as unknown as IDBPTransaction<unknown, string[], 'versionchange'>,
+        oldVersion,
+        newVersion ?? DB_VERSION,
+      )
     },
     blocked() {
       // 다른 탭이 옛 버전을 쥐고 있어 올라가지 못한다. 그 탭이 닫히면 저절로 이어진다
