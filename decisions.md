@@ -13,7 +13,7 @@
 | D-07 | 전처리 코드는 `src/ocr/preprocess.ts` 한 곳에 두고 bench와 앱이 같이 쓴다 | [valid] | bench 전용 구현 |
 | D-08 | 로캘 팩은 `src/ocr/locale/schema.json`(JSON Schema draft-07)으로 검증한다. 검증은 ajv | [valid] | 손으로 쓴 검증 함수 |
 | D-09 | 금액은 통화 최소 단위 정수. 지수는 `src/money.ts`의 표에서 읽고 모르는 통화는 2로 본다 | [valid] | 소수점 실수 저장 |
-| D-10 | Tesseract 자산은 `public/ocr/`에 두고 SW 런타임 캐시(CacheFirst)로 받는다. 프리캐시에 넣지 않는다 | [valid] | 프리캐시 포함, IndexedDB 캐시(`cacheMethod` 기본값) |
+| D-10 | Tesseract 자산은 `public/ocr/`에 두고 SW 런타임 캐시(CacheFirst)로 받는다. 프리캐시에 넣지 않는다 | [superseded by D-30] | 프리캐시 포함, IndexedDB 캐시(`cacheMethod` 기본값) |
 | D-11 | 홈 화면 아이콘은 SVG 둘(any·maskable) + iOS용 PNG 하나. 생성 스크립트를 저장소에 두지 않는다 | [valid] | 크기별 PNG 세트, 빌드 시 생성, any 하나를 maskable 로 겸용 |
 | D-12 | 원격·실기기 테스트는 GitHub Pages 배포로 한다. 터널이나 로컬 인증서를 쓰지 않는다 | [valid] | ngrok 터널, LAN + 자체 서명 인증서 |
 | D-13 | 다른 탭이 DB 를 올리면 `reloadRequired` 를 켜고 이후 열기를 `ReloadRequiredError` 로 거부한다. 새로고침으로만 푼다 | [valid] | 조용히 닫고 다시 열기(VersionError), 이벤트 구독 API |
@@ -33,3 +33,6 @@
 | D-27 | 영역 지정 재인식(F-24)의 금액 필드는 PSM 7 + `tessedit_char_whitelist` + eng 모델만 쓴다. 문자 제한은 LSTM 에서 듣는다 | [valid] | 로캘 모델 + 제한(jpn 이 숫자를 가나로 읽어 제한이 지운다), 제한 없이 읽고 후처리 |
 | D-28 | 로캘 팩에서 `number.decimalDigits` 를 뺀다. 파서도 소수 자릿수를 통화 코드 표(`src/money.ts`)에서 읽는다. 팩에 `tenderKeywords`(받은 돈)·`changeKeywords`(거스름돈)를 더해 계산 검증에 쓴다. 팩이 없는 나라는 팩 전부의 키워드를 합친 공통 팩 | [valid] | 팩 자릿수를 파싱 힌트로 남기기, 받은 돈·거스름돈을 `excludeKeywords` 에 섞기 |
 | D-29 | 실제 영수증에서 나온 자료(사진·OCR 텍스트·정답표·그것으로 만든 픽스처)는 커밋하지 않고 `/mnt/project-files` 와 로컬에만 둔다. 저장소에는 맞힌 건수·비율 같은 요약 수치와 이어서 작업할 코드만 올린다. 파서 단위 테스트는 지어낸 영수증 텍스트로 쓴다(choan 2026-12-12) | [valid] | 가린(redacted) 픽스처 커밋, 원본 OCR 텍스트 픽스처 커밋 |
+| D-30 | Tesseract 워커·코어(lstm wasm 3종)는 `public/` 에 복사하지 않고 vite 플러그인이 `node_modules` 에서 `/ocr/` 로 내보낸다(dev 는 미들웨어). 언어 데이터는 jsdelivr 의 `@tesseract.js-data/*/4.0.0_best_int` 를 받는다. 둘 다 SW 런타임 캐시(CacheFirst, 프리캐시 제외)라 처음 한 번 온라인에서 읽으면 다음부터 오프라인으로 읽는다. 언어 데이터를 저장소에 둘지는 choan 이 정한다 | [valid] | 자산을 `public/ocr/` 에 커밋(버전 올릴 때 손으로 다시 복사), 언어 데이터 자체 호스팅(수 MB 바이너리 커밋 또는 새 패키지) |
+| D-31 | S7 일괄 대기열은 메모리에만 둔다. 새로고침하면 아직 저장 안 한 카드는 사라진다. '모두 저장'은 금액이 있는 카드만 저장하고 수기 입력 카드(금액 없음)는 화면에 남긴다. 확인 안 한 카드는 `needsReview` 로 저장하고 S6 에서 저장하면 풀린다 | [valid] | IndexedDB 에 임시 대기열 저장, 금액 없는 카드도 0원으로 저장 |
+| D-32 | S7 의 영역 지정(F-24)은 카드의 '영역 지정' 버튼과 사진 누르기로 연다(길게 누르기 아님). S8 은 모서리 끌기 대신 다시 긋기로 고친다 | [valid] | 필드 길게 누르기, 모서리 손잡이 |
