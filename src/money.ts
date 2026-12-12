@@ -61,3 +61,8 @@ export function parseMoneyInput(text: string, currency: CurrencyCode): MinorAmou
 export function minorToInput(minor: MinorAmount, currency: CurrencyCode): string {
   return formatMinorNumber(minor, currency).replace(/,/g, '')
 }
+
+/** S6 통화 고르기 목록. 여행의 통화를 앞에 두고 기호 표에 있는 통화를 잇는다. 같은 통화는 한 번만 */
+export function supportedCurrencies(first: readonly CurrencyCode[]): CurrencyCode[] {
+  return [...new Set([...first.map((c) => c.toUpperCase()), ...Object.keys(SYMBOL)])]
+}
