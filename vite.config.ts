@@ -24,6 +24,8 @@ export default defineConfig(({ command, isPreview }) => {
       react(),
       VitePWA({
         registerType: 'autoUpdate',
+        // 등록은 src/pwa/updates.ts 가 virtual:pwa-register 로 한다(열린 앱의 새 버전 확인)
+        injectRegister: false,
         includeAssets: ['icons/apple-touch-icon.png'],
         manifest: {
           name: 'TripCount — 여행 가계부',
