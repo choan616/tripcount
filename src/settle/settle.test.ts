@@ -1,7 +1,7 @@
 // 동행자 정산 테스트 — 손으로 계산한 사람별 차액·송금 목록과 맞는지, 나머지 처리와 최소 송금 횟수
 import { describe, expect, it } from 'vitest'
 import type { Expense, Traveler } from '../db/schema.ts'
-import { minimalTransfers, settle, splitShares } from './settle.ts'
+import { minimalTransfers, settle, settlementOn, splitShares } from './settle.ts'
 
 const travelers: Traveler[] = [
   { id: 'a', name: '초안' },
@@ -127,5 +127,31 @@ describe('minimalTransfers', () => {
     const total = transfers.reduce((s, t) => s + t.amount, 0)
     expect(total).toBe(2_800)
     expect(transfers.length).toBeLessThanOrEqual(13)
+  })
+})
+
+describe('정산에서 빼기·정산 끄기', () => {
+  it('빼기로 고른 지출은 차액과 송금에 넣지 않고 따로 센다', () => {
+    const flight = e(600_000, 'a', ['a', 'b', 'c'])
+    flight.excludeFromSettlement = true
+    const result = settle(travelers, [flight, e(90_000, 'b', ['a', 'b', 'c'])])
+    expect(result.skippedCount).toBe(1)
+    expect(result.excludedCount).toBe(0)
+    expect(result.people.map((p) => p.net)).toEqual([-30_000, 60_000, -30_000])
+    expect(result.transfers.reduce((s, t) => s + t.amount, 0)).toBe(60_000)
+  })
+
+  it('미확정이면서 빼기로 고른 지출은 빼기로만 센다', () => {
+    const x = e(undefined, 'a', ['a', 'b'])
+    x.excludeFromSettlement = true
+    const result = settle(travelers, [x])
+    expect(result.skippedCount).toBe(1)
+    expect(result.excludedCount).toBe(0)
+  })
+
+  it('동행자가 둘 이상이고 끄지 않았을 때만 정산한다', () => {
+    expect(settlementOn({ travelers })).toBe(true)
+    expect(settlementOn({ travelers, settlementOff: true })).toBe(false)
+    expect(settlementOn({ travelers: [travelers[0]!] })).toBe(false)
   })
 })

@@ -6,7 +6,7 @@ import type { Category, CurrencyCode, Expense, Trip } from '../db/schema.ts'
 import { sumSpending, type SpendingTotal } from '../expense/convert.ts'
 import { PHASE_LABEL } from '../expense/phase.ts'
 import { formatMoney } from '../money.ts'
-import { settle } from '../settle/settle.ts'
+import { settle, settlementOn } from '../settle/settle.ts'
 import { categoryShares, compactAmount, dailyTotals, METHOD_LABEL, percentText, totalsByMethod, totalsByPhase } from '../summary/summary.ts'
 import { formatMonthDay } from '../trip/dates.ts'
 import { LoadError, Loading } from '../ui/Status.tsx'
@@ -19,8 +19,8 @@ type View = 'summary' | 'settle'
 export default function SummaryScreen(): React.JSX.Element {
   const { trip } = useTrip()
   const [params, setParams] = useSearchParams()
-  // 동행자가 없으면 정산을 숨긴다(S9 규칙 1)
-  const canSettle = trip.travelers.length > 1
+  // 동행자가 없거나 여행에서 정산을 껐으면 정산을 숨긴다(S9 규칙 1)
+  const canSettle = settlementOn(trip)
   const view: View = canSettle && params.get('view') === 'settle' ? 'settle' : 'summary'
   const [state] = useLoad(async (db) => ({ expenses: await listExpenses(db, trip.id), categories: await listCategories(db) }), [trip.id])
   const data = state.status === 'ready' ? state.data : null
@@ -179,7 +179,7 @@ export function SettleView({ trip, expenses }: { trip: Trip; expenses: Expense[]
   const result = settle(trip.travelers, expenses)
   const names = new Map(result.people.map((p) => [p.id, p.name] as const))
   const home: CurrencyCode = trip.homeCurrency
-  const counted = expenses.length - result.excludedCount
+  const counted = expenses.length - result.excludedCount - result.skippedCount
 
   return (
     <>
@@ -210,6 +210,7 @@ export function SettleView({ trip, expenses }: { trip: Trip; expenses: Expense[]
         <h2 id="settle-people" className="summary-heading">
           사람별 <span className="summary-heading-sub">· 지출 {counted}건 기준</span>
         </h2>
+        {result.skippedCount > 0 && <p className="empty-text">정산에서 빼기로 고른 지출 {result.skippedCount}건은 넣지 않았어요.</p>}
         <ul className="person-list num">
           {result.people.map((p) => (
             <li key={p.id}>

@@ -30,6 +30,7 @@ import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { useTrip } from './TripShell.tsx'
+import { settlementOn } from '../settle/settle.ts'
 
 type RateState = { status: 'idle' } | { status: 'loading' } | { status: 'found'; found: FoundRate } | { status: 'missing' }
 
@@ -59,6 +60,7 @@ function newForm(trip: Trip, items: readonly ScheduleItem[], date: string): Expe
     phaseAuto: true,
     paidBy: trip.travelers[0]?.id ?? '',
     splitAmong: trip.travelers.map((t) => t.id),
+    excludeFromSettlement: false,
     merchant: '',
     memo: '',
     rate: '',
@@ -381,7 +383,7 @@ function Editor({
           </select>
         </label>
 
-        {trip.travelers.length > 1 && (
+        {settlementOn(trip) && (
           <>
             <label className="entry-row">
               <span className="entry-label">낸 사람</span>
@@ -393,6 +395,13 @@ function Editor({
                 ))}
               </select>
             </label>
+            <label className="check-row">
+              <input type="checkbox" checked={form.excludeFromSettlement} onChange={(e) => update({ excludeFromSettlement: e.target.checked })} />
+              <span>
+                정산에서 빼기 <span className="sub">결산에는 남아요</span>
+              </span>
+            </label>
+            {!form.excludeFromSettlement && (
             <div role="group" aria-labelledby="split-label" className="entry-section">
               <div id="split-label" className="field-label">
                 나눌 사람{' '}
@@ -411,6 +420,7 @@ function Editor({
               </div>
               <FieldError id="err-splitAmong" text={errors.splitAmong} />
             </div>
+            )}
           </>
         )}
 

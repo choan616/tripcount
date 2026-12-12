@@ -256,6 +256,14 @@ function Editor({ existing }: { existing: Trip | null }): React.JSX.Element {
             <Icon name="plus" size={18} /> 사람 추가
           </button>
           <FieldError id="err-travelers" text={errors.travelers} />
+          {form.travelers.length > 1 && (
+            <label className="check-row">
+              <input type="checkbox" checked={form.settlement} onChange={(e) => set('settlement', e.target.checked)} />
+              <span>
+                동행자끼리 정산하기 <span className="sub">끄면 정산 탭과 낸 사람·나눌 사람 입력이 숨어요</span>
+              </span>
+            </label>
+          )}
         </fieldset>
 
         {saveError !== null && (

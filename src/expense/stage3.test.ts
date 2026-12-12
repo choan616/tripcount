@@ -44,6 +44,7 @@ function form(extra: Partial<ExpenseForm> = {}): ExpenseForm {
     phaseAuto: true,
     paidBy: 'p1',
     splitAmong: ['p1', 'p2'],
+    excludeFromSettlement: false,
     merchant: '',
     memo: '',
     rate: '9.38',
@@ -156,6 +157,14 @@ describe('지출 폼', () => {
     const saved = formToExpense(form({ scheduleItemId: 's1', memo: '점심' }), base)
     const again = formToExpense(expenseToForm(saved, 'KRW'), base, saved)
     expect(again).toEqual(saved)
+  })
+
+  it('정산에서 빼기는 켰을 때만 남고, 폼으로 되돌려도 유지된다', () => {
+    expect(formToExpense(form(), base).excludeFromSettlement).toBeUndefined()
+    const saved = formToExpense(form({ excludeFromSettlement: true }), base)
+    expect(saved.excludeFromSettlement).toBe(true)
+    expect(expenseToForm(saved, 'KRW').excludeFromSettlement).toBe(true)
+    expect(formToExpense(expenseToForm(saved, 'KRW'), base, saved)).toEqual(saved)
   })
 
   it('지출 시각이 시작·끝 사이에 드는 그날 일정을 고른다', () => {

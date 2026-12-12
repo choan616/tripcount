@@ -15,6 +15,8 @@ export interface TripForm {
   /** homeCurrency 금액 입력 그대로 */
   budget: string
   travelers: Traveler[]
+  /** 동행자끼리 정산하기. 동행자가 한 명이면 화면에 안 보인다 */
+  settlement: boolean
 }
 
 export type TripFormErrors = Partial<Record<keyof TripForm, string>>
@@ -31,6 +33,7 @@ export function emptyTripForm(newId: () => string): TripForm {
     baseCurrency: countryByCode('JP')!.currency,
     budget: '',
     travelers: [{ id: newId(), name: '나' }],
+    settlement: true,
   }
 }
 
@@ -44,6 +47,7 @@ export function tripToForm(trip: Trip): TripForm {
     baseCurrency: trip.baseCurrency,
     budget: trip.budget === undefined ? '' : minorToInput(trip.budget, trip.homeCurrency),
     travelers: trip.travelers.map((t) => ({ ...t })),
+    settlement: trip.settlementOff !== true,
   }
 }
 
@@ -98,6 +102,7 @@ export function formToTrip(form: TripForm, base: { id: string; createdAt: string
   }
   const budget = form.budget.trim() === '' ? null : parseMoneyInput(form.budget, homeCurrency)
   if (budget !== null) trip.budget = budget
+  if (!form.settlement) trip.settlementOff = true
   if (existing?.themeSlug !== undefined) trip.themeSlug = existing.themeSlug
   return trip
 }

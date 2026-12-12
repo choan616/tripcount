@@ -18,6 +18,8 @@ export interface ExpenseForm {
   phaseAuto: boolean
   paidBy: string
   splitAmong: string[]
+  /** 체크하면 정산에서 뺀다 */
+  excludeFromSettlement: boolean
   merchant: string
   memo: string
   /** 현금·외화일 때 1 현지 통화 = ? 홈 통화. 비우면 원화 미확정 */
@@ -91,6 +93,7 @@ export function formToExpense(form: ExpenseForm, base: ExpenseBase, existing?: E
     source: existing?.source ?? 'manual',
     createdAt: existing?.createdAt ?? base.now,
   }
+  if (form.excludeFromSettlement) expense.excludeFromSettlement = true
   if (form.scheduleItemId !== '') expense.scheduleItemId = form.scheduleItemId
   const merchant = form.merchant.trim()
   if (merchant !== '') expense.merchant = merchant
@@ -128,6 +131,7 @@ export function expenseToForm(expense: Expense, homeCurrency: CurrencyCode): Exp
     phaseAuto: false,
     paidBy: expense.paidBy,
     splitAmong: [...expense.splitAmong],
+    excludeFromSettlement: expense.excludeFromSettlement === true,
     merchant: expense.merchant ?? '',
     memo: expense.memo ?? '',
     rate: foreign && expense.paymentMethod === 'cash' && expense.rateToHome !== undefined ? String(expense.rateToHome) : '',

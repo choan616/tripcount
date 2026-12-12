@@ -1,5 +1,10 @@
 // 동행자 정산 — 지출마다 낸 사람·나눌 사람으로 사람별 낸 돈·부담할 돈·차액을 내고, 차액을 송금 목록으로 정리한다 (F-23)
-import type { Expense, MinorAmount, Traveler } from '../db/schema.ts'
+import type { Expense, MinorAmount, Traveler, Trip } from '../db/schema.ts'
+
+/** 정산 탭을 보일지 — 동행자가 둘 이상이고 여행에서 정산을 끄지 않았을 때 */
+export function settlementOn(trip: Pick<Trip, 'travelers' | 'settlementOff'>): boolean {
+  return trip.travelers.length > 1 && trip.settlementOff !== true
+}
 
 export interface PersonBalance {
   id: string
@@ -23,6 +28,8 @@ export interface Settlement {
   transfers: Transfer[]
   /** 원화가 비어 있어 정산에 넣지 않은 지출 수 */
   excludedCount: number
+  /** 사용자가 '정산에서 빼기'로 고른 지출 수 */
+  skippedCount: number
 }
 
 /**
@@ -42,7 +49,7 @@ export function splitShares(amount: MinorAmount, splitAmong: readonly string[], 
   return new Map(members.map((id, i) => [id, base + (i < rest ? 1 : 0)] as const))
 }
 
-/** 원화가 정해진 지출만 셈한다. 동행자 목록에 없는 id(지워진 사람)도 '알 수 없는 사람'으로 남겨 합이 맞게 한다 */
+/** 원화가 정해진 지출만 셈하고, 정산에서 빼기로 고른 지출은 건너뛴다. 동행자 목록에 없는 id(지워진 사람)도 '알 수 없는 사람'으로 남겨 합이 맞게 한다 */
 export function settle(travelers: readonly Traveler[], expenses: readonly Expense[]): Settlement {
   const order = travelers.map((t) => t.id)
   const people = new Map<string, PersonBalance>(travelers.map((t) => [t.id, { id: t.id, name: t.name, paid: 0, owed: 0, net: 0 }] as const))
@@ -56,7 +63,12 @@ export function settle(travelers: readonly Traveler[], expenses: readonly Expens
   }
 
   let excludedCount = 0
+  let skippedCount = 0
   for (const e of expenses) {
+    if (e.excludeFromSettlement === true) {
+      skippedCount++
+      continue
+    }
     if (e.amountHome === undefined) {
       excludedCount++
       continue
@@ -66,7 +78,7 @@ export function settle(travelers: readonly Traveler[], expenses: readonly Expens
   }
 
   const list = [...people.values()].map((p) => ({ ...p, net: p.paid - p.owed }))
-  return { people: list, transfers: minimalTransfers(list.map((p) => ({ id: p.id, net: p.net }))), excludedCount }
+  return { people: list, transfers: minimalTransfers(list.map((p) => ({ id: p.id, net: p.net }))), excludedCount, skippedCount }
 }
 
 /** 정확히 최소 횟수를 찾는 사람 수 한도. 2^n 표를 만든다 */

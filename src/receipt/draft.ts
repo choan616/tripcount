@@ -58,6 +58,7 @@ export function draftFromParsed(
       phaseAuto: true,
       paidBy: trip.travelers[0]?.id ?? '',
       splitAmong: trip.travelers.map((t) => t.id),
+      excludeFromSettlement: false,
       merchant,
       memo: '',
       rate: '',

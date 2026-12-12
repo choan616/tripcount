@@ -38,6 +38,8 @@ export interface Trip {
   /** homeCurrency 기준 (F-13) */
   budget?: MinorAmount
   travelers: Traveler[]
+  /** true 면 이 여행은 동행자 정산을 하지 않는다 — 정산 탭과 S6 의 낸 사람·나눌 사람을 숨긴다. 없으면 정산한다 (F-23) */
+  settlementOff?: boolean
   /** 여행지 테마 (F-26, v1). 없으면 기본 테마 */
   themeSlug?: string
   createdAt: IsoDateTime
@@ -84,6 +86,8 @@ export interface Expense {
   paidBy: string
   /** Traveler.id 목록. 기본은 전원 균등 분할 (F-23) */
   splitAmong: string[]
+  /** true 면 결산에는 넣고 동행자 정산에서는 뺀다(가족 여행의 항공권처럼 나누지 않는 지출) */
+  excludeFromSettlement?: boolean
   categoryId: string
   paymentMethod: PaymentMethod
   /** 날짜로 자동 지정하고 수동 변경할 수 있다 (F-06) */

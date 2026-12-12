@@ -1334,3 +1334,22 @@ button.fab {
   font-size: var(--size-sub);
   color: var(--ink-sub);
 }
+
+/* 체크 하나로 켜고 끄는 줄 — S2 '동행자끼리 정산하기', S6 '정산에서 빼기' */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  font-size: var(--size-body);
+}
+.check-row input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--info);
+}
+.check-row .sub {
+  font-size: var(--size-sub);
+}

@@ -80,6 +80,18 @@ describe('formToTrip', () => {
   })
 })
 
+describe('정산 켜고 끄기', () => {
+  it('새 여행은 정산이 켜져 있고, 끄면 settlementOff만 남는다', () => {
+    expect(emptyTripForm(newId).settlement).toBe(true)
+    const base = { id: 't1', createdAt: '2026-12-12T09:00' }
+    expect(formToTrip(form(), base).settlementOff).toBeUndefined()
+    const off = formToTrip(form({ settlement: false }), base)
+    expect(off.settlementOff).toBe(true)
+    expect(tripToForm(off).settlement).toBe(false)
+    expect(formToTrip(tripToForm(off), base, off)).toEqual(off)
+  })
+})
+
 describe('removedTravelerIds', () => {
   it('빠진 사람만', () => {
     expect(removedTravelerIds([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], [{ id: 'b', name: 'B2' }])).toEqual(['a'])
