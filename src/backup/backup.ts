@@ -2,6 +2,7 @@
 import { DB_VERSION, type TripCountDatabase } from '../db/index.ts'
 import type { Category, ExchangeRate, Expense, MerchantRule, Receipt, ScheduleItem, Setting, Trip } from '../db/schema.ts'
 import type { BackupDrive, DriveFile } from './drive.ts'
+import { DEVICE_ID_KEY } from '../share/sync.ts'
 
 export const BACKUP_FILE = 'tripcount-backup.json'
 const IMAGE_PREFIX = 'receipt-'
@@ -9,7 +10,8 @@ const IMAGE_PREFIX = 'receipt-'
 /** 이 기기에만 해당하는 설정. 백업에 넣지 않고, 복원해도 이 기기 값을 지킨다 */
 export const LAST_BACKUP_KEY = 'backup.lastAt'
 export const DRIVE_LINKED_KEY = 'backup.driveLinked'
-const LOCAL_KEYS = new Set([LAST_BACKUP_KEY, DRIVE_LINKED_KEY])
+/** 공유 맞추기의 기기 id(DEVICE_ID_KEY)도 기기마다 달라야 해서 여기 든다 */
+const LOCAL_KEYS = new Set([LAST_BACKUP_KEY, DRIVE_LINKED_KEY, DEVICE_ID_KEY])
 
 /** 영수증 레코드에서 사진(Blob)을 떼고 사진 파일 이름을 단 것 */
 export type ReceiptEntry = Omit<Receipt, 'image'> & { imageFile: string; imageType: string }

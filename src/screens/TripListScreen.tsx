@@ -7,6 +7,7 @@ import { featuredTrip, groupTrips } from '../trip/order.ts'
 import { formatMoney } from '../money.ts'
 import { backupOverdue, lastBackupAt } from '../backup/backup.ts'
 import { hasGoogleClientId } from '../backup/drive.ts'
+import { JoinShareNotice } from './JoinShare.tsx'
 import { Icon } from '../ui/icons.tsx'
 import { LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
@@ -111,6 +112,7 @@ export default function TripListScreen(): React.JSX.Element {
       <main className="screen-body">
         {state.status === 'loading' && <Loading />}
         {state.status === 'error' && <LoadError error={state.error} />}
+        <JoinShareNotice />
         {state.status === 'ready' && <BackupReminder hasData={state.data.length > 0} />}
         {groups !== null && (
           <>

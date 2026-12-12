@@ -3,6 +3,7 @@ import type { TripCountDatabase } from './index.ts'
 import { tripRange } from './index.ts'
 import type { ScheduleItem } from './schema.ts'
 import { sortScheduleItems } from '../schedule/days.ts'
+import { shareKey } from '../share/sync.ts'
 
 /** 여행 하나의 일정 전부, 시간순 */
 export async function listScheduleItems(db: TripCountDatabase, tripId: string): Promise<ScheduleItem[]> {
@@ -11,10 +12,11 @@ export async function listScheduleItems(db: TripCountDatabase, tripId: string): 
 
 /**
  * 여행과 거기 딸린 일정·지출·영수증을 한 트랜잭션으로 지운다.
- * 중간에 실패하면 전부 되돌아간다 — 주인 없는 지출이 남으면 결산이 틀어진다
+ * 중간에 실패하면 전부 되돌아간다 — 주인 없는 지출이 남으면 결산이 틀어진다.
+ * 공유 중인 여행이면 이 기기의 공유 연결만 끊는다. 드라이브 파일과 동행자 기기의 기록은 남는다 (D-49)
  */
 export async function deleteTripCascade(db: TripCountDatabase, tripId: string): Promise<void> {
-  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'receipts'], 'readwrite')
+  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'receipts', 'settings'], 'readwrite')
   const range = tripRange(tripId)
   const expenseKeys = await tx.objectStore('expenses').index('by-trip-spentAt').getAllKeys(range)
   const receipts = tx.objectStore('receipts')
@@ -25,6 +27,7 @@ export async function deleteTripCascade(db: TripCountDatabase, tripId: string): 
   const schedule = tx.objectStore('scheduleItems')
   for (const id of await schedule.index('by-trip-date').getAllKeys(range)) await schedule.delete(id)
   await tx.objectStore('trips').delete(tripId)
+  await tx.objectStore('settings').delete(shareKey(tripId))
   await tx.done
 }
 

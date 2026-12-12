@@ -19,6 +19,7 @@ import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { CURRENT, shortBuild } from '../pwa/version.ts'
 import BackupSection from './BackupSection.tsx'
+import { JoinShareSection } from './JoinShare.tsx'
 
 function ColorPicker({ value, onChange, label }: { value: string; onChange: (c: string) => void; label: string }): React.JSX.Element {
   return (
@@ -208,6 +209,7 @@ export default function SettingsScreen(): React.JSX.Element {
 
       <main className="screen-body">
         <BackupSection />
+        <JoinShareSection />
         <RateSection />
         <section className="list-section">
           <h2 className="section-title">분류</h2>
