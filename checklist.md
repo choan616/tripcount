@@ -10,7 +10,7 @@
 - [ ] 여행지 일러스트(오사카·리스본·타이베이)를 만들어 `public/themes/<slug>/`에 넣는다. 자리와 크기는 `docs/design/*.dc.html` 참고
 - [ ] 홈 화면 아이콘을 직접 만들 거라면 `public/icons/icon.svg`를 교체한다(현재는 자리 표시용)
 - [ ] 동행자가 로그인할 수 있게 OAuth 게시 상태를 프로덕션으로 바꾸거나 동행자 구글 계정을 테스트 사용자로 넣는다. 테스트 상태면 동의가 7일 뒤 풀린다
-- [ ] 결정 필요. ExchangeRate-API 키를 배포 사이트에 쓸지 정한다. 키 없이도 Frankfurter 로 환율이 들어온다(D-22). 키를 `.env.local`의 `VITE_EXCHANGERATE_API_KEY=`에 적고 빌드하면 오늘 환율만 그 키로 받는데, 정적 사이트라 키가 배포된 JS 에 그대로 보인다(D-23). GitHub Pages 배포(Actions)에는 넣지 않았다
+- [ ] ExchangeRate-API 키는 배포에 넣지 않는다(choan 2026-12-12). 쓰려면 로컬 `.env.local`의 `VITE_EXCHANGERATE_API_KEY=`에만 적는다. Vite 는 이 값을 빌드 JS 에 그대로 넣으므로, 키가 든 로컬 빌드(dist)는 배포하지 않는다. Actions 배포에는 이 변수를 넘기지 않는다
 
 ## 단계 0 — OCR 검증
 
