@@ -1,4 +1,4 @@
-// 구글 로그인(GIS 토큰)과 드라이브 REST 호출 — 백업 폴더와 공유 여행 파일을 읽고 쓰고, 공유받은 파일은 Picker 로 고른다 (yomenai googleDrive.ts 이식)
+// 구글 로그인(GIS 토큰)과 드라이브 REST 호출 — 백업 폴더와 공유 여행 파일을 읽고 쓰고, 공유받은 파일은 Picker 로 고르고, 결산 CSV 를 구글 시트로 만든다 (yomenai googleDrive.ts 이식)
 //
 // gapi 클라이언트는 안 쓴다. GIS 로 얻은 토큰으로 Drive REST 를 fetch 로 부른다.
 // 범위는 drive.file — 이 앱(같은 OAuth 클라이언트)이 만든 파일만 보이고 건드린다 (D-42).
@@ -16,6 +16,8 @@ const SCOPE = 'https://www.googleapis.com/auth/drive.file'
 const FOLDER_NAME = 'TripCount 백업'
 /** 공유 여행 파일은 백업 폴더와 따로 둔다 — 백업의 정리 단계가 손대지 않게 (D-48) */
 const SHARE_FOLDER_NAME = 'TripCount 공유'
+/** 결산 CSV 로 만든 구글 시트를 모으는 폴더 (D-60) */
+const EXPORT_FOLDER_NAME = 'TripCount 내보내기'
 const GIS_SRC = 'https://accounts.google.com/gsi/client'
 /** Picker 를 불러오는 구글 API 로더. 구글이 이 주소에서만 내준다 (D-50) */
 const GAPI_SRC = 'https://apis.google.com/js/api.js'
@@ -264,6 +266,20 @@ export const googleShareDrive: ShareDrive = {
     )
   },
   create: createInShareFolder,
+}
+
+/**
+ * CSV 를 드라이브 'TripCount 내보내기' 폴더에 구글 시트로 만들고 시트 주소를 돌려준다. 누를 때마다 새 시트다.
+ * 드라이브가 올린 CSV 를 시트로 바꾼다(가져오기). BOM 은 넣지 않는다 — 시트는 UTF-8 로 읽는다 (D-60)
+ */
+export async function createSheetFromCsv(name: string, csv: string): Promise<string> {
+  const form = new FormData()
+  const metadata = { name, mimeType: 'application/vnd.google-apps.spreadsheet', parents: [await findOrCreateFolder(EXPORT_FOLDER_NAME)] }
+  form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }))
+  form.append('file', new Blob([csv], { type: 'text/csv' }))
+  const res = await check(await fetch(`${DRIVE_UPLOAD}/files?uploadType=multipart&fields=id,webViewLink`, { method: 'POST', headers: auth(), body: form }), '시트 만들기')
+  const body = (await res.json()) as { id: string; webViewLink?: string }
+  return body.webViewLink ?? `https://docs.google.com/spreadsheets/d/${body.id}/edit`
 }
 
 /**

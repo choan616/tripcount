@@ -1,7 +1,7 @@
 // CSV 내보내기 단위 테스트 — 열 순서, 이스케이프, 원화 미확정 빈칸, 소수 통화 표시 단위, 파일 이름
 import { describe, expect, it } from 'vitest'
 import type { Category, Expense, ScheduleItem, Trip } from '../db/schema.ts'
-import { buildExpenseCsv, CSV_BOM, csvField, csvFileName } from './csv.ts'
+import { buildExpenseCsv, CSV_BOM, csvField, csvFileName, sheetName } from './csv.ts'
 
 const trip: Trip = {
   id: 't', name: '고베', startDate: '2027-01-20', endDate: '2027-01-24', countries: ['JP'], baseCurrency: 'JPY', homeCurrency: 'KRW',
@@ -82,5 +82,9 @@ describe('csvFileName', () => {
     expect(csvFileName('고베', '2026-12-12')).toBe('tripcount-고베-2026-12-12.csv')
     expect(csvFileName(' 오사카/교토  2박 ', '2026-12-12')).toBe('tripcount-오사카_교토 2박-2026-12-12.csv')
     expect(csvFileName('  ', '2026-12-12')).toBe('tripcount-여행-2026-12-12.csv')
+  })
+
+  it('시트 이름은 .csv 를 뺀 같은 이름이다', () => {
+    expect(sheetName('고베', '2026-12-12')).toBe('tripcount-고베-2026-12-12')
   })
 })

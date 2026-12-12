@@ -1,19 +1,22 @@
 // S9 결산·정산 탭 — [결산] 분류별 비율 막대·여행 중 일자별 막대·평균·단계별 합계·CSV 내보내기, [정산] 사람별 낸 돈·부담·차액과 송금 목록 (F-14·15·16·23)
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { connect, createSheetFromCsv, hasGoogleClientId, isConnected, preloadGoogle } from '../backup/drive.ts'
+import { setDriveLinked } from '../backup/backup.ts'
 import { listCategories } from '../db/categories.ts'
 import { listExpenses } from '../db/expenses.ts'
 import type { Category, CurrencyCode, Expense, ScheduleItem, Trip } from '../db/schema.ts'
 import { listScheduleItems } from '../db/trips.ts'
 import { sumSpending, type SpendingTotal } from '../expense/convert.ts'
-import { buildExpenseCsv, csvFileName } from '../export/csv.ts'
+import { openTripCountDB } from '../db/index.ts'
+import { buildExpenseCsv, csvFileName, sheetName } from '../export/csv.ts'
 import { deliverCsv } from '../export/deliver.ts'
 import { PHASE_LABEL } from '../expense/phase.ts'
 import { formatMoney } from '../money.ts'
 import { settle, settlementOn } from '../settle/settle.ts'
 import { averages, categoryShares, compactAmount, dailyTotals, METHOD_LABEL, percentText, totalsByMethod, totalsByPhase } from '../summary/summary.ts'
 import { formatMonthDay, todayIso } from '../trip/dates.ts'
-import { LoadError, Loading } from '../ui/Status.tsx'
+import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
 import { totalText } from './expenseParts.tsx'
 import { TripHeader, useTrip } from './TripShell.tsx'
@@ -97,17 +100,51 @@ function SummaryHead({ trip, expenses, total }: { trip: Trip; expenses: Expense[
   )
 }
 
-/** 여행 하나의 지출을 CSV 파일로 보낸다. 엑셀·넘버스·구글 시트에서 연다 (F-16) */
+/** 여행 하나의 지출을 CSV 파일로 보내거나 구글 시트로 만든다. 엑셀·넘버스·구글 시트에서 연다 (F-16, D-59·60) */
 function CsvExport({ trip, expenses, categories, scheduleItems }: { trip: Trip; expenses: Expense[]; categories: Category[]; scheduleItems: ScheduleItem[] }): React.JSX.Element {
   const [message, setMessage] = useState<string | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [sheetUrl, setSheetUrl] = useState<string | null>(null)
+  const google = hasGoogleClientId()
+
+  useEffect(() => {
+    // 누른 뒤에 스크립트를 받으면 구글 로그인 팝업 허용이 풀릴 수 있어 미리 받는다. 구글 화면은 띄우지 않는다
+    if (google) preloadGoogle().catch(() => {})
+  }, [google])
+
+  function csv(): string {
+    return buildExpenseCsv({ trip, expenses, categories, scheduleItems })
+  }
 
   function onExport(): void {
     setMessage(null)
-    const csv = buildExpenseCsv({ trip, expenses, categories, scheduleItems })
-    deliverCsv(csvFileName(trip.name, todayIso()), csv).then(
+    deliverCsv(csvFileName(trip.name, todayIso()), csv()).then(
       (r) => setMessage(r === 'downloaded' ? '파일을 내려받았어요.' : null),
-      (e: unknown) => setMessage(`파일을 만들지 못했어요. ${e instanceof Error ? e.message : ''}`.trim()),
+      (e: unknown) => setMessage(`파일을 만들지 못했어요. ${errorMessage(e)}`),
     )
+  }
+
+  async function onSheet(): Promise<void> {
+    setMessage(null)
+    setSheetUrl(null)
+    setBusy(isConnected() ? '시트 만드는 중…' : '구글에 연결하는 중…')
+    try {
+      // 토큰이 없으면 먼저 연결. 버튼 누르기 안에서 불러야 팝업이 뜬다
+      if (!isConnected()) {
+        if (!(await connect())) {
+          setMessage('구글 연결을 마치지 못했어요. 다시 눌러 주세요.')
+          return
+        }
+        await setDriveLinked(await openTripCountDB(), true)
+        setBusy('시트 만드는 중…')
+      }
+      // 시트를 만드는 사이 누르기 허용이 풀려 바로 새 창을 열 수 없다. 열기 링크를 보여 다시 누르게 한다
+      setSheetUrl(await createSheetFromCsv(sheetName(trip.name, todayIso()), csv()))
+    } catch (e) {
+      setMessage(`시트를 만들지 못했어요. ${errorMessage(e)}`)
+    } finally {
+      setBusy(null)
+    }
   }
 
   return (
@@ -115,10 +152,32 @@ function CsvExport({ trip, expenses, categories, scheduleItems }: { trip: Trip; 
       <h2 id="summary-csv" className="summary-heading">
         내보내기
       </h2>
-      <button type="button" className="secondary-button" onClick={onExport}>
-        CSV 내보내기
-      </button>
-      <p className="field-hint">지출 {expenses.length}건을 엑셀·넘버스·구글 시트에서 열 수 있는 파일로 보내요.</p>
+      <div className="button-row">
+        <button type="button" className="secondary-button" disabled={busy !== null} onClick={onExport}>
+          CSV 내보내기
+        </button>
+        {google && (
+          <button type="button" className="secondary-button" disabled={busy !== null} onClick={() => void onSheet()}>
+            구글 시트로 열기
+          </button>
+        )}
+      </div>
+      <p className="field-hint">
+        지출 {expenses.length}건을 엑셀·넘버스에서 열 수 있는 파일로 보내요.{google && ' 구글 시트는 내 드라이브 \'TripCount 내보내기\' 폴더에 새로 만들어요.'}
+      </p>
+      {busy !== null && (
+        <p className="status-line" role="status">
+          {busy}
+        </p>
+      )}
+      {sheetUrl !== null && (
+        <p className="status-line" role="status">
+          시트를 만들었어요.{' '}
+          <a href={sheetUrl} target="_blank" rel="noreferrer" className="notice-link">
+            시트 열기
+          </a>
+        </p>
+      )}
       {message !== null && (
         <p className="status-line" role="status">
           {message}

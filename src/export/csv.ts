@@ -60,3 +60,8 @@ export function csvFileName(tripName: string, date: string): string {
   const safe = tripName.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 60)
   return `tripcount-${safe === '' ? '여행' : safe}-${date}.csv`
 }
+
+/** 구글 시트 이름 — CSV 파일 이름에서 .csv 만 뺀다 */
+export function sheetName(tripName: string, date: string): string {
+  return csvFileName(tripName, date).replace(/\.csv$/, '')
+}
