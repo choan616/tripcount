@@ -1,5 +1,5 @@
-// 여행 안 화면의 틀 — 여행을 읽어 하위 탭(일정·지출·결산)에 넘기고, 아래 탭 막대를 그린다
-import { Link, NavLink, Outlet, useMatch, useOutletContext, useParams } from 'react-router-dom'
+// 여행 안 화면의 틀 — 여행을 읽어 하위 탭(일정·지출·결산)에 넘기고, 아래 탭 막대와 지출 추가 버튼을 그린다
+import { Link, NavLink, Outlet, useMatch, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import type { Trip } from '../db/schema.ts'
 import { formatTripRange } from '../trip/dates.ts'
 import { Icon } from '../ui/icons.tsx'
@@ -38,8 +38,14 @@ export function TripHeader({ trip }: { trip: Trip }): React.JSX.Element {
 export default function TripShell(): React.JSX.Element {
   const { tripId = '' } = useParams()
   const [state] = useLoad((db) => db.get('trips', tripId), [tripId])
-  // 일정 편집(S4)은 저장 버튼이 아래에 있어 탭 막대를 숨긴다
-  const editing = useMatch('/trips/:tripId/schedule/:itemId') !== null
+  const [params] = useSearchParams()
+  // 일정 편집(S4)·지출 입력(S6)은 저장 버튼이 아래에 있어 탭 막대와 추가 버튼을 숨긴다
+  const editingSchedule = useMatch('/trips/:tripId/schedule/:itemId') !== null
+  const editingExpense = useMatch('/trips/:tripId/expenses/:expenseId') !== null
+  const editing = editingSchedule || editingExpense
+  // S3 에서 보던 날짜 칩이 날짜면 새 지출의 기본 날짜로 넘긴다. 준비·기간 밖 칩이나 다른 탭은 오늘
+  const day = params.get('day')
+  const addHref = day !== null && /^\d{4}-\d{2}-\d{2}$/.test(day) ? `expenses/new?date=${day}` : 'expenses/new'
 
   if (state.status === 'loading') return <Loading />
   if (state.status === 'error') return <LoadError error={state.error} />
@@ -56,6 +62,12 @@ export default function TripShell(): React.JSX.Element {
   return (
     <div className="screen">
       <Outlet context={context} />
+      {!editing && (
+        // 영수증 촬영·앨범(단계 4)이 붙기 전까지는 바로 직접 입력(S6)으로 간다
+        <Link to={addHref} className="fab" aria-label="지출 추가">
+          <Icon name="plus" size={24} />
+        </Link>
+      )}
       {!editing && (
       <nav className="tab-bar" aria-label="여행 탭">
         <NavLink to="schedule" className="tab">

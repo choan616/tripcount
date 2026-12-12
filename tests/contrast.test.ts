@@ -61,4 +61,11 @@ describe('tokens.css 대비', () => {
     expect(contrast(token('ink'), token('surface'))).toBeGreaterThanOrEqual(AA_TEXT)
     expect(contrast(token('ink-sub'), token('surface'))).toBeGreaterThanOrEqual(AA_TEXT)
   })
+
+  it('S3·S6 보조 글자는 펼친 목록·나눔 버튼·미확정 표시 바탕에서 AA 를 넘는다', () => {
+    expect(contrast(token('ink-sub'), token('surface-sunk'))).toBeGreaterThanOrEqual(AA_TEXT)
+    expect(contrast(token('ink-sub'), token('surface-muted'))).toBeGreaterThanOrEqual(AA_TEXT)
+    expect(contrast(token('ink-sub'), token('attention'))).toBeGreaterThanOrEqual(AA_TEXT)
+    expect(contrast(token('ink'), token('theme-entry'))).toBeGreaterThanOrEqual(AA_TEXT)
+  })
 })

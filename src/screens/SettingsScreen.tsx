@@ -1,4 +1,4 @@
-// S10 설정 — 지금은 분류 관리(F-17)만 있다. 기본 분류는 순서만, 사용자 분류는 이름·색·순서·삭제까지 바꾼다
+// S10 설정 — 환율 공급원(F-12)과 분류 관리(F-17). 기본 분류는 순서만, 사용자 분류는 이름·색·순서·삭제까지 바꾼다
 import { useState } from 'react'
 import type { Category } from '../db/schema.ts'
 import { openTripCountDB } from '../db/index.ts'
@@ -11,6 +11,8 @@ import {
   moveCategory,
   updateCategory,
 } from '../db/categories.ts'
+import { buildTimeApiKey, type RateProvider } from '../rates/providers.ts'
+import { loadRateProvider, saveRateProvider } from '../rates/rates.ts'
 import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useBack } from '../ui/useBack.ts'
@@ -133,6 +135,44 @@ function CategoryRow({
   )
 }
 
+const PROVIDER_LABEL: Readonly<Record<RateProvider, { name: string; hint: string }>> = {
+  frankfurter: { name: 'Frankfurter', hint: '키 없이 지출한 날의 환율을 받아요' },
+  'exchangerate-api': { name: 'ExchangeRate-API', hint: '빌드에 넣은 키로 오늘 환율을 받아요. 지난 날짜는 Frankfurter 로 받아요' },
+  manual: { name: '직접 입력만', hint: '환율을 받지 않고 친 값만 써요' },
+}
+
+/** 환율 공급원 고르기. 키 경로는 빌드에 키가 들어 있을 때만 보인다 — 키 값은 화면에 보이지 않는다 */
+function RateSection(): React.JSX.Element {
+  const [state, reload] = useLoad(loadRateProvider, [])
+  const choices: RateProvider[] = buildTimeApiKey() === null ? ['frankfurter', 'manual'] : ['frankfurter', 'exchangerate-api', 'manual']
+  return (
+    <section className="list-section">
+      <h2 className="section-title" id="rate-title">
+        환율
+      </h2>
+      {state.status === 'error' && <LoadError error={state.error} />}
+      {state.status === 'ready' && (
+        <div role="radiogroup" aria-labelledby="rate-title" className="choice-chips">
+          {choices.map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="radio"
+              aria-checked={state.data === p}
+              className="choice-chip"
+              onClick={() => void openTripCountDB().then((db) => saveRateProvider(db, p)).then(reload)}
+            >
+              {PROVIDER_LABEL[p].name}
+            </button>
+          ))}
+        </div>
+      )}
+      {state.status === 'ready' && <p className="field-hint rate-hint">{PROVIDER_LABEL[state.data].hint}. 카드 지출은 환율을 쓰지 않고 명세서의 원화를 따로 적어요.</p>}
+      <p className="field-hint rate-hint">환율: Frankfurter (frankfurter.dev)</p>
+    </section>
+  )
+}
+
 export default function SettingsScreen(): React.JSX.Element {
   const back = useBack('/')
   const [state, reload] = useLoad(listCategories, [])
@@ -165,6 +205,7 @@ export default function SettingsScreen(): React.JSX.Element {
       </div>
 
       <main className="screen-body">
+        <RateSection />
         <section className="list-section">
           <h2 className="section-title">분류</h2>
           <p className="field-hint">기본 분류는 순서만 바꿀 수 있어요. 지출 입력에서 이 순서대로 보여요.</p>

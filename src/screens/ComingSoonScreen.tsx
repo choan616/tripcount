@@ -1,4 +1,4 @@
-// 지출(S5)·결산(S9) 탭 자리 — 단계 3·5 에서 채운다. 탭 막대가 먼저 자리 잡게 둔다
+// 지출 목록(S5)·결산(S9) 탭 자리 — 단계 4·5 에서 채운다. 탭 막대가 먼저 자리 잡게 둔다
 import { TripHeader, useTrip } from './TripShell.tsx'
 
 export default function ComingSoonScreen({ title, stage }: { title: string; stage: string }): React.JSX.Element {

@@ -526,3 +526,279 @@
   font-size: var(--size-body);
   font-weight: 600;
 }
+
+/* 지출 추가 버튼 — 어느 탭에서나 탭 막대 위에 뜬다. 흰 아이콘이 얹히므로 진한 코럴 (D-03) */
+.fab {
+  position: fixed;
+  right: 20px;
+  bottom: calc(84px + var(--safe-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background: var(--accent-strong);
+  color: var(--on-accent);
+  box-shadow: 0 4px 12px rgba(19, 34, 56, 0.18);
+}
+
+/* S6 지출 입력 */
+.hero-trip-name {
+  padding-right: 12px;
+  white-space: nowrap;
+}
+.amount-block {
+  padding: 16px 12px 0;
+}
+.amount-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.currency-select {
+  flex: none;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+.amount-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: right;
+}
+.amount-input:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+}
+.amount-approx {
+  min-height: 18px;
+  margin-top: 4px;
+  font-size: var(--size-sub);
+  color: var(--ink-sub);
+  text-align: right;
+}
+.entry-body {
+  padding-top: 0;
+}
+.entry-section {
+  padding: 16px 0 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.entry-section .field-label {
+  display: block;
+  margin-bottom: 10px;
+}
+.entry-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--tap);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.entry-label {
+  flex: none;
+  font-size: 14px;
+  color: var(--ink-sub);
+}
+.entry-input {
+  min-width: 0;
+  max-width: 62%;
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px; /* iOS 가 16px 미만 입력란을 확대한다 */
+  font-weight: 500;
+  text-align: right;
+  text-align-last: right;
+}
+.entry-pair {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.entry-pair .entry-input {
+  max-width: none;
+}
+.entry-input[aria-invalid='true'] {
+  color: var(--danger);
+}
+.entry-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--ink-sub);
+}
+.entry-body .field-error {
+  margin-top: 6px;
+}
+.auto-tag {
+  margin-left: 4px;
+  font-size: 12px;
+  color: var(--info);
+}
+.choice-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.choice-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-sub);
+}
+.choice-chip[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+}
+.chip-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 4px;
+}
+.segmented {
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+.segmented button {
+  min-height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-sub);
+  font-size: var(--size-sub);
+}
+.segmented button[aria-checked='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* S3 지출 */
+.day-total {
+  font-size: 16px;
+  font-weight: 700;
+  text-align: right;
+}
+.timeline-body {
+  flex: 1;
+  min-width: 0;
+}
+.timeline-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.spend-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-sub);
+  font-size: 12px;
+  text-align: left;
+}
+.spend-total {
+  margin-left: auto;
+  color: var(--ink);
+  font-size: var(--size-body);
+  font-weight: 600;
+}
+.expense-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.expense-list.nested {
+  margin: 4px 0 6px;
+  padding: 2px 12px;
+  border-radius: 8px;
+  background: var(--surface-sunk);
+}
+.expense-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+  color: inherit;
+  font-size: var(--size-sub);
+  text-decoration: none;
+}
+.expense-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.expense-time {
+  font-size: 12px;
+  color: var(--ink-sub);
+}
+.expense-amount {
+  flex: none;
+}
+.unconfirmed-tag {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--attention);
+  color: var(--ink-sub);
+  font-size: 11px;
+}
+.unassigned {
+  padding-top: 16px;
+}
+.unassigned-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--size-sub);
+  font-weight: 600;
+}
+.unassigned-head .sub {
+  font-weight: 400;
+}
+.choice-chip[aria-checked='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+}
+.field-hint.rate-hint {
+  margin: 8px 0 0;
+}
