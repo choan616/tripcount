@@ -69,6 +69,16 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* 아이폰 홈 화면 앱은 상태 표시줄 아래로 약 30px 더 반투명 흐림 띠를 씌운다(WebKit 버그 301994).
+   그 안에 걸린 여행 이름이 흐려 보여서, 아이폰 홈 화면 앱에서만 위 여백을 20px 늘린다 (D-51) */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root {
+      --safe-top: calc(env(safe-area-inset-top, 0px) + 20px);
+    }
+  }
+}
+
 .theme-osaka {
   --theme-list: #ffe4d6;
   --theme-schedule: #d9eaff;
