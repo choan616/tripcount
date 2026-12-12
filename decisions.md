@@ -16,3 +16,6 @@
 | D-10 | Tesseract 자산은 `public/ocr/`에 두고 SW 런타임 캐시(CacheFirst)로 받는다. 프리캐시에 넣지 않는다 | [valid] | 프리캐시 포함, IndexedDB 캐시(`cacheMethod` 기본값) |
 | D-11 | 홈 화면 아이콘은 SVG 둘(any·maskable) + iOS용 PNG 하나. 생성 스크립트를 저장소에 두지 않는다 | [valid] | 크기별 PNG 세트, 빌드 시 생성, any 하나를 maskable 로 겸용 |
 | D-12 | 원격·실기기 테스트는 GitHub Pages 배포로 한다. 터널이나 로컬 인증서를 쓰지 않는다 | [valid] | ngrok 터널, LAN + 자체 서명 인증서 |
+| D-13 | 다른 탭이 DB 를 올리면 `reloadRequired` 를 켜고 이후 열기를 `ReloadRequiredError` 로 거부한다. 새로고침으로만 푼다 | [valid] | 조용히 닫고 다시 열기(VersionError), 이벤트 구독 API |
+| D-14 | DB v2 에서 `expenses.by-trip`·`scheduleItems.by-trip` 을 지운다. 여행 하나 전부는 복합 인덱스 + `tripRange()` | [valid] | v1 블록 수정, 단일 인덱스 유지 |
+| D-15 | `--info` 는 `#2B78CA`(흰 바탕 4.52:1) 하나로 둔다 | [valid] | D-03 처럼 장식용·글자용 두 토큰 |

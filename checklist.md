@@ -29,14 +29,10 @@
 
 ## 단계 2 들어가기 전에 고칠 것
 
-stage-reviewer 가 올린 것 중 화면이 붙기 전에 처리하는 편이 싼 것들이다. 앞의 셋은 코드 두세 줄이고, 뒤의 셋은 테스트·스키마 정리다.
+stage-reviewer 지적 여섯 중 다섯은 브랜치 `claude/tripcount-step2-prep` 에서 끝냈다(DB 열기 실패 재시도, 새로고침 필요 상태, `--info` 대비, 마이그레이션 테스트, DB v2 인덱스 정리). 남은 것 하나다.
 
-- [ ] `src/db/index.ts` 열기 실패가 영구 캐시된다. `connection ??= openDB(...)` 는 거부된 Promise 도 들고 있어, 한 번 실패하면 새로고침 전까지 계속 같은 거부를 돌려준다. `.catch` 로 `connection = null` 후 rethrow
-- [ ] `src/db/index.ts` `blocking()` 이 연결을 닫은 뒤 돌아올 길이 없다. 다시 열면 코드에 박힌 `DB_VERSION` 으로 열려 해서 VersionError 다. 조용히 닫지 말고 '새로고침 필요' 상태를 남긴다. v2 를 올리는 날 터진다
-- [ ] `src/styles/tokens.css` `--info: #2D7DD2` 가 흰 바탕에서 4.22:1 이다. `global.css` 에서 링크 색으로 쓰므로 AA 미달이다
-- [ ] `src/db/index.test.ts` 에 v1→v2 올리기 테스트가 없다. `index.ts` 주석이 "구버전 기기가 블록을 차례로 지난다"고 약속하는데 고정하는 게 없다. fake-indexeddb 로 v1 에 쓴 뒤 블록을 하나 더 붙인 v2 로 다시 열어 데이터가 남고 새 인덱스가 생기는지 본다
-- [ ] 쓰기 비용만 더하는 인덱스를 뺀다. `expenses.by-trip` 은 `by-trip-spentAt` 의 bound 범위(`[tripId,'']`~`[tripId,'\uffff']`)가 전부 덮는다. `scheduleItems` 의 `by-trip`/`by-trip-date` 도 같다. 스키마를 바꾸는 일이라 DB 버전을 올리게 되니 아직 쓰는 데이터가 없는 지금이 싸다
-- [ ] CLAUDE.md §7 크기 가드 테스트를 `tests/` 에 만든다(체크리스트에 끝난 항목이 남거나 시작 파일이 한도를 넘으면 실패). `vite.config.ts` test include 에 `tests/**/*.test.ts` 가 이미 있는데 디렉터리가 없다. 같은 자리에 `tokens.css` 를 읽어 D-03 대비 수치를 계산하는 테스트도 둔다
+- [ ] 시작 파일 크기 가드를 `tests/` 에 더한다. 체크리스트 `[x]` 가드와 `tokens.css` 대비 테스트는 이미 있다(`tests/checklist.test.ts`, `tests/contrast.test.ts`). CLAUDE.md §7 의 대상 파일과 한도가 저장소에 없어 클라우드 세션이 수치를 몰랐다. 로컬 CLAUDE.md 에서 수치를 옮겨 `tests/checklist.test.ts` 옆에 둔다
+- [ ] 브랜치 `claude/tripcount-step2-prep` 를 검토하고 main 에 합친다. main 에 올리면 Pages 에 배포되고, 이미 설치된 기기의 DB 가 v1 에서 v2 로 올라간다
 
 ## 단계 2 이후
 
@@ -50,7 +46,7 @@ stage-reviewer 가 올린 것 중 화면이 붙기 전에 처리하는 편이 �
 ## 급하지 않은 것
 
 - [ ] `--accent: #FF7A59` 는 흰 바탕 2.57:1 이다. 글자가 없는 장식은 괜찮지만 진행 바·탭 표시처럼 상태를 전하는 요소로 쓰면 WCAG 1.4.11 의 3:1 에 걸린다. 쓰는 자리가 생길 때 `--accent-strong` 으로 바꿀지 본다
-- [ ] 영수증 파서가 일정별·미배정 묶음(S5·S3)을 인덱스로 풀 수 있다고 기대하지 않는다. `by-schedule` 에 tripId 가 없고 스파스 인덱스라 `scheduleItemId` 없는 지출은 안 들어온다. 여행당 `by-trip` 전량을 받아 JS 로 묶는다. 건수가 수백이라 괜찮다는 게 근거다
+- [ ] 영수증 파서가 일정별·미배정 묶음(S5·S3)을 인덱스로 풀 수 있다고 기대하지 않는다. `by-schedule` 에 tripId 가 없고 스파스 인덱스라 `scheduleItemId` 없는 지출은 안 들어온다. 여행당 전량을 `by-trip-spentAt` + `tripRange(tripId)` 로 받아 JS 로 묶는다. 건수가 수백이라 괜찮다는 게 근거다
 - [ ] `vite.config.ts` 의 `navigateFallback` 은 플러그인 기본값과 같고, `prefers-reduced-motion` 블록이 `tokens.css` 와 `global.css` 에 둘 있다. `KICKOFF.md` 와 `docs/KICKOFF.md` 는 바이트까지 같아 하나는 곧 어긋난다
 - [ ] `bench/bench.ts` 가 파일명을 escape 없이 `innerHTML` 에 넣고, `revokeObjectURL` 이 `a.click()` 직후 동기로 돌아 브라우저에 따라 내려받기가 끊긴다. 로컬 전용이라 낮게 둔다
 - [ ] `rotate` 와 `preprocess` 는 테스트가 없다(test environment 가 node 라 canvas 가 없다). 기울기 부호는 손으로 맞다고 확인했지만 `rotate` 방향이 뒤집히는 회귀는 `preprocess.test.ts` 가 못 잡는다
