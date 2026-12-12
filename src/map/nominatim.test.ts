@@ -72,4 +72,26 @@ describe('createPlaceSearch', () => {
     expect(called).toBe(false)
     await expect(search('x', [])).rejects.toThrow('429')
   })
+
+  it('연결이 끊겨 던지면 한 번 더 해 보고, 또 실패하면 알아볼 말로 던진다', async () => {
+    let calls = 0
+    const flaky = createPlaceSearch({
+      fetch: async () => {
+        calls += 1
+        if (calls === 1) throw new TypeError('Load failed')
+        return Response.json([{ lat: '34.68', lon: '135.18', name: '고베 포트 타워', display_name: '고베 포트 타워, 고베' }])
+      },
+      sleep: async () => {},
+    })
+    expect((await flaky('포트 타워', ['JP']))[0]?.name).toBe('고베 포트 타워')
+    expect(calls).toBe(2)
+
+    const down = createPlaceSearch({
+      fetch: async () => {
+        throw new TypeError('Load failed')
+      },
+      sleep: async () => {},
+    })
+    await expect(down('x', [])).rejects.toThrow('검색 서버에 닿지 못했어요')
+  })
 })

@@ -7,6 +7,8 @@
  */
 export const NOMINATIM_SEARCH = 'https://nominatim.openstreetmap.org/search'
 export const MAX_RESULTS = 5
+/** 연결이 끊겨 실패하면 이만큼 기다렸다 한 번 더 한다 */
+const RETRY_MS = 1500
 
 export interface LatLng {
   lat: number
@@ -72,7 +74,19 @@ export function createPlaceSearch(deps: { fetch?: Fetch; now?: () => number; sle
     const wait = last + 1000 - now()
     if (wait > 0) await sleep(wait)
     last = now()
-    const res = await doFetch(url, { headers: { Accept: 'application/json' } })
+    let res: Response
+    try {
+      res = await doFetch(url, { headers: { Accept: 'application/json' } })
+    } catch {
+      // 휴대폰 망이 잠깐 끊기면 fetch 가 던진다(사파리 'Load failed'). 한 번만 더 해 본다
+      await sleep(RETRY_MS)
+      last = now()
+      try {
+        res = await doFetch(url, { headers: { Accept: 'application/json' } })
+      } catch (e) {
+        throw new Error(`검색 서버에 닿지 못했어요. 잠시 뒤 다시 눌러 주세요 (${e instanceof Error ? e.message : String(e)})`)
+      }
+    }
     if (!res.ok) throw new Error(`위치 검색이 응답하지 않았어요 (${res.status})`)
     const results = parseResults(await res.json())
     cache.set(url, results)
