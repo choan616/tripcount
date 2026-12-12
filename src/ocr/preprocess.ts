@@ -184,12 +184,24 @@ export function estimateDeskewDeg(image: GrayImage, threshold: number): number {
   const stride = Math.max(1, Math.round(Math.max(width, height) / SKEW_SAMPLE_SIDE))
   const sw = Math.ceil(width / stride)
   const sh = Math.ceil(height / stride)
-  const ink = new Uint8Array(sw * sh)
+  // 칸마다 한 점만 찍으면 획이 칸보다 가는 1600px 영수증에서 글줄이 띄엄띄엄 잡혀
+  // 0.5° 이상 덜 돈다. 칸 안 잉크 비율(0~1)을 무게로 쓴다 — 박스 평균
+  const ink = new Float32Array(sw * sh)
+  for (let y = 0; y < height; y++) {
+    const row = Math.floor(y / stride) * sw
+    for (let x = 0; x < width; x++) {
+      if ((data[(y * width + x) * 4] ?? 0) <= threshold) {
+        const i = row + Math.floor(x / stride)
+        ink[i] = (ink[i] ?? 0) + 1
+      }
+    }
+  }
   for (let sy = 0; sy < sh; sy++) {
-    const y = sy * stride
+    const cellH = Math.min(stride, height - sy * stride)
     for (let sx = 0; sx < sw; sx++) {
-      const x = sx * stride
-      ink[sy * sw + sx] = (data[(y * width + x) * 4] ?? 0) <= threshold ? 1 : 0
+      const cellW = Math.min(stride, width - sx * stride)
+      const i = sy * sw + sx
+      ink[i] = (ink[i] ?? 0) / (cellW * cellH)
     }
   }
 
@@ -204,10 +216,11 @@ export function estimateDeskewDeg(image: GrayImage, threshold: number): number {
     let inkCount = 0
     for (let sy = 0; sy < sh; sy++) {
       for (let sx = 0; sx < sw; sx++) {
-        if (ink[sy * sw + sx] === 0) continue
-        inkCount++
+        const weight = ink[sy * sw + sx] ?? 0
+        if (weight === 0) continue
+        inkCount += weight
         const yy = Math.round(sy + (sx - sw / 2) * slope)
-        if (yy >= 0 && yy < sh) rows[yy] = (rows[yy] ?? 0) + 1
+        if (yy >= 0 && yy < sh) rows[yy] = (rows[yy] ?? 0) + weight
       }
     }
     if (inkCount === 0) return 0
