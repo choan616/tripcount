@@ -1,10 +1,10 @@
-// S6 지출 입력·편집 — 금액·통화, 분류 칩, 결제수단, 날짜·시간, 일정, 단계, 낸 사람·나눌 사람, 환율 또는 명세서 원화 (F-05·06·12·23)
-import { useEffect, useState } from 'react'
+// S6 지출 입력·편집 — 금액·통화, 분류 칩, 결제수단, 날짜·시간, 일정, 단계, 낸 사람·나눌 사람, 환율 또는 명세서 원화, 영수증 사진 (F-05·06·09·12·23)
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
 import { deleteExpense } from '../db/expenses.ts'
 import { openTripCountDB } from '../db/index.ts'
-import type { Category, Expense, ExpensePhase, ScheduleItem, Trip } from '../db/schema.ts'
+import type { Category, Expense, ExpensePhase, Receipt, ScheduleItem, Trip } from '../db/schema.ts'
 import { listScheduleItems } from '../db/trips.ts'
 import { convertMinor } from '../expense/convert.ts'
 import {
@@ -18,9 +18,11 @@ import {
   type ExpenseFormErrors,
 } from '../expense/form.ts'
 import { PHASE_LABEL, phaseFor } from '../expense/phase.ts'
+import { compressForStorage } from '../ocr/engine.ts'
 import { currencySymbol, formatMoney, parseMoneyInput, supportedCurrencies } from '../money.ts'
 import type { RateProvider } from '../rates/providers.ts'
 import { getRate, loadRateProvider, saveManualRate, type FoundRate } from '../rates/rates.ts'
+import { saveExpenseWithPhoto, type PhotoChange } from '../receipt/attach.ts'
 import { dayTabs } from '../schedule/days.ts'
 import { formatMonthDay, todayIso } from '../trip/dates.ts'
 import { Icon } from '../ui/icons.tsx'
@@ -74,12 +76,14 @@ function Editor({
   items,
   categories,
   existing,
+  receipt,
   defaultDate,
   provider,
 }: {
   items: ScheduleItem[]
   categories: Category[]
   existing: Expense | null
+  receipt: Receipt | null
   defaultDate: string
   provider: RateProvider
 }): React.JSX.Element {
@@ -94,6 +98,13 @@ function Editor({
   const [errors, setErrors] = useState<ExpenseFormErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // 영수증 사진: 붙어 있던 것을 그대로 두거나, 새 파일로 바꾸거나, 뗀다
+  const [photo, setPhoto] = useState<{ kind: 'keep' } | { kind: 'replace'; file: File } | { kind: 'remove' }>({ kind: 'keep' })
+  const photoBlob = photo.kind === 'replace' ? photo.file : photo.kind === 'keep' ? (receipt?.image ?? null) : null
+  const photoUrl = useMemo(() => (photoBlob === null ? null : URL.createObjectURL(photoBlob)), [photoBlob])
+  useEffect(() => () => {
+    if (photoUrl !== null) URL.revokeObjectURL(photoUrl)
+  }, [photoUrl])
   const back = useBack(`/trips/${trip.id}/schedule`)
 
   const foreign = form.currency !== home
@@ -147,7 +158,8 @@ function Editor({
       // 사용자가 친 현금 환율은 그날 값으로 남겨 같은 날 다음 지출이 다시 쓰게 한다
       const typed = parseRateInput(form.rate)
       if (foreign && form.paymentMethod === 'cash' && rateTyped && typed !== null) await saveManualRate(db, form.date, form.currency, home, typed)
-      await db.put('expenses', expense)
+      const change: PhotoChange = photo.kind === 'replace' ? { kind: 'replace', image: await compressForStorage(photo.file, 2000) } : photo
+      await saveExpenseWithPhoto(db, expense, change, { now: `${todayIso()}T${nowClock()}` })
       void navigate(`/trips/${trip.id}/schedule?day=${dayKeyFor(trip, items, expense)}`, { replace: true })
     } catch (e) {
       setSaveError(errorMessage(e))
@@ -411,6 +423,37 @@ function Editor({
           <input className="entry-input" value={form.memo} onChange={(e) => update({ memo: e.target.value })} placeholder="예: 난카이 라피트" maxLength={200} />
         </label>
 
+        <div className="entry-row photo-row">
+          <span className="entry-label">영수증</span>
+          {photoUrl !== null ? (
+            <a href={photoUrl} target="_blank" rel="noreferrer" className="photo-thumb">
+              <img src={photoUrl} alt="붙인 영수증 사진" />
+            </a>
+          ) : (
+            <span className="entry-hint">사진 없음</span>
+          )}
+          <label className="text-button">
+            {photoUrl === null ? '사진 붙이기' : '바꾸기'}
+            <input
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                if (file !== undefined) setPhoto({ kind: 'replace', file })
+              }}
+            />
+          </label>
+          {photoUrl !== null && (
+            <button type="button" className="text-button" onClick={() => setPhoto(receipt === null ? { kind: 'keep' } : { kind: 'remove' })}>
+              떼기
+            </button>
+          )}
+        </div>
+
+        {existing?.needsReview === true && <div className="notice">영수증에서 읽은 값이에요. 금액과 날짜를 확인하고 저장하면 확인 필요 표시가 사라져요.</div>}
+
         {saveError !== null && (
           <div className="notice" role="alert">
             저장하지 못했어요. {saveError}
@@ -442,6 +485,7 @@ export default function ExpenseFormScreen(): React.JSX.Element {
       items: await listScheduleItems(db, trip.id),
       categories: await listCategories(db),
       existing: expenseId === undefined ? undefined : await db.get('expenses', expenseId),
+      receipt: expenseId === undefined ? undefined : (await db.getAllFromIndex('receipts', 'by-expense', expenseId))[0],
       provider: await loadRateProvider(db),
     }),
     [trip.id, expenseId],
@@ -466,6 +510,7 @@ export default function ExpenseFormScreen(): React.JSX.Element {
       items={state.data.items}
       categories={state.data.categories}
       existing={existing}
+      receipt={state.data.receipt ?? null}
       defaultDate={defaultDate}
       provider={state.data.provider}
     />

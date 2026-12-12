@@ -802,3 +802,331 @@
 .field-hint.rate-hint {
   margin: 8px 0 0;
 }
+
+/* 지출 추가 메뉴 — 추가 버튼 위로 펼친다. 바깥(scrim)을 누르면 닫힌다 */
+.fab-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: rgba(19, 34, 56, 0.25);
+}
+.fab-menu {
+  position: fixed;
+  right: 20px;
+  bottom: calc(152px + var(--safe-bottom));
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(19, 34, 56, 0.18);
+}
+.fab-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: var(--size-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+.fab-menu-item:active {
+  background: var(--surface-muted);
+}
+button.fab {
+  border: 0;
+}
+
+/* S5 지출 목록 */
+.list-summary {
+  padding: 4px 12px 18px;
+}
+.list-summary-total {
+  font-size: var(--size-amount);
+  font-weight: var(--weight-amount);
+  color: var(--ink);
+}
+.list-summary-sub {
+  margin-top: 2px;
+  font-size: var(--size-sub);
+  color: var(--ink-sub);
+}
+.screen-body > .segmented {
+  margin-top: 16px;
+}
+.screen-body > .segmented button {
+  flex: 1;
+}
+.expense-group {
+  padding-top: 8px;
+}
+.expense-group .day-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.review-tag {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--attention);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* S3 미배정 지출 끌어 넣기 — 길게 누르는 동안 iOS 확대경·메뉴가 뜨지 않게 한다 */
+.unassigned .expense-row {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.expense-row[data-dragging] {
+  opacity: 0.4;
+}
+.timeline-row[data-drop-active] {
+  border-radius: 8px;
+  background: var(--info-soft);
+  outline: 2px solid var(--info);
+}
+.drag-ghost {
+  position: fixed;
+  z-index: 10;
+  max-width: 70vw;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--size-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transform: translate(-50%, -130%);
+  box-shadow: 0 6px 16px rgba(19, 34, 56, 0.25);
+}
+
+/* S6 영수증 사진 */
+.photo-row {
+  gap: 10px;
+}
+.photo-thumb img {
+  display: block;
+  width: 44px;
+  height: 56px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+/* S7 영수증 확인 */
+.hero-receipt {
+  background: var(--theme-receipt);
+  padding-bottom: 12px;
+}
+.receipt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.receipt-card {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.receipt-card[data-status='review'] {
+  border-color: var(--accent);
+}
+.receipt-card[data-status='manual'] {
+  border-style: dashed;
+}
+.receipt-thumb-button {
+  flex: none;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.receipt-thumb {
+  display: block;
+  flex: none;
+  width: 64px;
+  height: 88px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--surface-sunk);
+}
+.receipt-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-right: 28px;
+}
+.receipt-reading {
+  margin: 8px 0 0;
+  color: var(--ink-sub);
+  font-size: var(--size-sub);
+}
+.receipt-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+.receipt-status {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.receipt-status-review {
+  background: var(--attention);
+  color: var(--accent-ink);
+}
+.receipt-status-ok {
+  background: var(--info-soft);
+  color: var(--info-ink);
+}
+.receipt-status-manual {
+  background: var(--surface-muted);
+  color: var(--ink-sub);
+}
+.receipt-note,
+.receipt-hint {
+  margin: 0;
+  color: var(--ink-sub);
+  font-size: 12px;
+}
+.receipt-amount-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.receipt-currency {
+  min-height: 36px;
+  background: var(--surface-muted);
+  font-size: 14px;
+}
+.receipt-amount {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 6px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  text-align: right;
+}
+.receipt-region {
+  flex: none;
+  font-size: 12px;
+}
+.receipt-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.receipt-row > .entry-input,
+.receipt-row > select {
+  flex: 1;
+  min-width: 0;
+}
+.receipt-merchant {
+  flex: 1;
+}
+/* 파서가 자신 없어 하는 값 — 노랑 바탕으로 눈이 먼저 가게 한다 (F-10) */
+.is-low {
+  background: var(--attention);
+  border-color: var(--accent);
+}
+.footer-note {
+  margin: 0 0 8px;
+  color: var(--ink-sub);
+  font-size: var(--size-sub);
+  text-align: center;
+}
+
+/* S8 영역 지정 — 사진을 화면 가득 띄우고, 한 손가락으로 사각형을 긋고 두 손가락으로 키운다 */
+.region-picker {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+  color: #fff;
+}
+.region-bar {
+  display: flex;
+  align-items: center;
+  padding: calc(var(--safe-top) + 8px) 8px 8px;
+}
+.region-bar .icon-button {
+  color: #fff;
+}
+.region-title {
+  flex: 1;
+  text-align: center;
+  font-size: var(--size-body);
+}
+.region-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  touch-action: none;
+}
+.region-canvas {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: 0 0;
+}
+.region-image {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  line-height: 0;
+}
+.region-canvas img {
+  max-width: 100%;
+  max-height: calc(100dvh - 200px);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.region-rect {
+  position: absolute;
+  border: 2px solid var(--accent);
+  background: rgba(255, 122, 89, 0.15);
+  pointer-events: none;
+}
+.region-footer {
+  padding: 12px 16px calc(var(--safe-bottom) + 12px);
+  background: var(--surface);
+  color: var(--ink);
+}
+.region-hint,
+.region-value {
+  margin: 0 0 10px;
+  font-size: var(--size-sub);
+}
+.region-value strong {
+  font-size: 18px;
+}

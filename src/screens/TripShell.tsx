@@ -1,6 +1,8 @@
-// 여행 안 화면의 틀 — 여행을 읽어 하위 탭(일정·지출·결산)에 넘기고, 아래 탭 막대와 지출 추가 버튼을 그린다
-import { Link, NavLink, Outlet, useMatch, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+// 여행 안 화면의 틀 — 여행을 읽어 하위 탭(일정·지출·결산)에 넘기고, 아래 탭 막대와 지출 추가 메뉴(영수증 찍기·앨범·직접 입력)를 그린다
+import { useState } from 'react'
+import { Link, NavLink, Outlet, useMatch, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import type { Trip } from '../db/schema.ts'
+import { addReceipts } from '../receipt/batch.ts'
 import { formatTripRange } from '../trip/dates.ts'
 import { Icon } from '../ui/icons.tsx'
 import { LoadError, Loading } from '../ui/Status.tsx'
@@ -42,7 +44,11 @@ export default function TripShell(): React.JSX.Element {
   // 일정 편집(S4)·지출 입력(S6)은 저장 버튼이 아래에 있어 탭 막대와 추가 버튼을 숨긴다
   const editingSchedule = useMatch('/trips/:tripId/schedule/:itemId') !== null
   const editingExpense = useMatch('/trips/:tripId/expenses/:expenseId') !== null
-  const editing = editingSchedule || editingExpense
+  // S7 영수증 확인도 아래에 저장 버튼이 있다
+  const reviewing = useMatch('/trips/:tripId/receipts') !== null
+  const editing = editingSchedule || editingExpense || reviewing
+  const [menuOpen, setMenuOpen] = useState(false)
+  const navigate = useNavigate()
   // S3 에서 보던 날짜 칩이 날짜면 새 지출의 기본 날짜로 넘긴다. 준비·기간 밖 칩이나 다른 탭은 오늘
   const day = params.get('day')
   const addHref = day !== null && /^\d{4}-\d{2}-\d{2}$/.test(day) ? `expenses/new?date=${day}` : 'expenses/new'
@@ -58,15 +64,39 @@ export default function TripShell(): React.JSX.Element {
     )
   }
 
-  const context: TripContext = { trip: state.data }
+  const trip = state.data
+  const context: TripContext = { trip }
+  const pickFiles = (e: React.ChangeEvent<HTMLInputElement>): void => {
+    const files = [...(e.target.files ?? [])]
+    e.target.value = ''
+    setMenuOpen(false)
+    if (files.length === 0) return
+    addReceipts(trip, files)
+    void navigate(`/trips/${trip.id}/receipts`)
+  }
   return (
     <div className="screen">
       <Outlet context={context} />
+      {!editing && menuOpen && <div className="fab-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
+      {!editing && menuOpen && (
+        <div className="fab-menu" role="menu" aria-label="지출 추가">
+          <label className="fab-menu-item" role="menuitem">
+            <Icon name="camera" /> 영수증 찍기
+            <input type="file" accept="image/*" capture="environment" hidden onChange={pickFiles} />
+          </label>
+          <label className="fab-menu-item" role="menuitem">
+            <Icon name="image" /> 앨범에서 여러 장
+            <input type="file" accept="image/*" multiple hidden onChange={pickFiles} />
+          </label>
+          <Link to={addHref} className="fab-menu-item" role="menuitem" onClick={() => setMenuOpen(false)}>
+            <Icon name="pen" /> 직접 입력
+          </Link>
+        </div>
+      )}
       {!editing && (
-        // 영수증 촬영·앨범(단계 4)이 붙기 전까지는 바로 직접 입력(S6)으로 간다
-        <Link to={addHref} className="fab" aria-label="지출 추가">
-          <Icon name="plus" size={24} />
-        </Link>
+        <button type="button" className="fab" aria-label={menuOpen ? '메뉴 닫기' : '지출 추가'} aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
+          <Icon name={menuOpen ? 'close' : 'plus'} size={24} />
+        </button>
       )}
       {!editing && (
       <nav className="tab-bar" aria-label="여행 탭">
