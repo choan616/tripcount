@@ -1,6 +1,6 @@
 // 측정 채점 고정 — 합계·날짜 적중 판정과 truth.csv 읽기
 import { describe, expect, it } from 'vitest'
-import { dateCandidates, numberTokens, parseCsv, readTruth, score, type Truth } from './score.ts'
+import { dateCandidates, dateTokens, numberTokens, parseCsv, readTruth, score, type Truth } from './score.ts'
 
 const truth: Truth = {
   id: 'jp-lawson-02',
@@ -42,6 +42,16 @@ describe('dateCandidates', () => {
   })
 })
 
+describe('dateTokens', () => {
+  it('날짜 구분 기호로만 잇고 줄·공백에서 끊는다', () => {
+    expect(dateTokens('2026-12-18 14:32\nTEL 03-1234')).toEqual(['20261218', '14', '32', '031234'])
+  })
+
+  it('年月日 표기를 하나로 본다', () => {
+    expect(dateTokens('2026年12月18日(金)')).toEqual(['20261218'])
+  })
+})
+
 describe('score', () => {
   it('합계가 쉼표 표기로 있어도 찾는다', () => {
     expect(score(truth, '合計 ¥842\n現金 1,000').totalHit).toBe(true)
@@ -57,6 +67,27 @@ describe('score', () => {
     expect(score(truth, '2026/12/18').dateHit).toBe(true)
     expect(score(truth, '2026年12月18日').dateHit).toBe(true)
     expect(score(truth, '26.12.18').dateHit).toBe(true)
+  })
+
+  it('기호 앞뒤에 OCR 이 끼운 공백은 봐준다', () => {
+    expect(score(truth, '2026 - 12 - 18').dateHit).toBe(true)
+    expect(score(truth, '2026 年 12 月 18 日').dateHit).toBe(true)
+  })
+
+  it('줄이 다른 숫자 둘을 이어 날짜로 보지 않는다', () => {
+    // 전체 숫자를 한 줄로 이으면 `12261218` 안에 `261218` 이 걸린다
+    expect(score(truth, '合計 1,226\n12 18').dateHit).toBe(false)
+    expect(score(truth, '2026\n1218').dateHit).toBe(false)
+  })
+
+  it('공백으로만 떨어진 숫자 둘을 이어 날짜로 보지 않는다', () => {
+    expect(score(truth, 'No.1226 1218').dateHit).toBe(false)
+    expect(score(truth, '20 261218').dateHit).toBe(true) // 토큰 하나가 그대로 YYMMDD 면 맞다
+  })
+
+  it('긴 숫자 토큰 속에 날짜가 묻혀 있어도 적중으로 치지 않는다', () => {
+    expect(score(truth, 'TEL 03-2612-1890').dateHit).toBe(false)
+    expect(score(truth, 'No. 0012612189').dateHit).toBe(false)
   })
 
   it('다른 날짜는 못 찾는다', () => {

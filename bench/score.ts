@@ -96,16 +96,31 @@ export function dateCandidates(date: string): string[] {
 }
 
 const squash = (s: string): string => s.replace(/\s+/g, '').toLowerCase()
-/** 날짜 비교용. 구분 기호를 모두 떼고 숫자만 남긴다 — `2026-10-02` 는 숫자 토큰으로 쪼개져 안 맞는다 */
-const digitsOnly = (s: string): string => s.replace(/\D/g, '')
+
+/**
+ * 날짜처럼 생긴 토큰마다 숫자만 모은다. 숫자 묶음은 날짜 구분 기호(`- . / 年 月 日`)로만
+ * 이어 붙이고, 기호 앞뒤 공백은 OCR 이 끼워 넣는 일이 잦아 봐준다. 줄바꿈이나 공백만으로는
+ * 잇지 않는다 — 무관한 두 숫자 사이에 6자리 `YYMMDD` 가 우연히 걸치지 않게 한다.
+ * `2026-12-18` → `20261218`, `2026 年 12 月 18 日` → `20261218`, `2026-12-18 14:32` → `20261218`·`14`·`32`
+ */
+export function dateTokens(text: string): string[] {
+  const out: string[] = []
+  for (const line of text.split(/\r?\n/)) {
+    for (const match of line.matchAll(/\d+(?:[ \t]*[-./年月日][ \t]*\d+)*/g)) {
+      out.push(match[0].replace(/\D/g, ''))
+    }
+  }
+  return out
+}
 
 export function score(truth: Truth | undefined, text: string): Hits {
   if (truth === undefined) return { totalHit: false, dateHit: false, merchantHit: false }
   const tokens = numberTokens(text)
-  const digits = digitsOnly(text)
+  const dates = new Set(dateTokens(text))
   return {
     totalHit: tokens.has(String(truth.total)),
-    dateHit: dateCandidates(truth.date).some((d) => digits.includes(d)),
+    // 토큰 전체가 날짜와 같아야 적중이다. 포함으로 보면 `03-2612-1890` 같은 전화번호에 걸린다
+    dateHit: dateCandidates(truth.date).some((d) => dates.has(d)),
     merchantHit: truth.merchant !== '' && squash(text).includes(squash(truth.merchant)),
   }
 }
