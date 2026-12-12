@@ -353,3 +353,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 터치 기기(pointer: coarse)에서만 공유 시트를 쓴다. 윈도 크롬도 파일 공유를 지원해 데스크톱에서 내려받기 대신 공유 창이 뜨는 걸 피했다.
 - 사파리가 text/csv 파일 공유를 허락하는지(canShare) 공식 문서로 확인하지 못했다. 안 되면 내려받기로 넘어간다 — 그 경우 아이폰 홈 화면 앱에서 돌아올 수 있는지가 v1-5 확인 거리.
 - 확인한 것: tsc, 테스트 322개(CSV 8개), validate:data, build, File 에 넣은 BOM 이 EF BB BF 로 써지는 것(node). 앱 JS 450kB → 453kB. 확인 못 한 것: 브라우저가 없어 화면·공유 시트·내려받기를 못 봤고, 실제 엑셀·넘버스로 열어 보지 못했다.
+- 00:01 choan: 구글 문서에서 열리게 해 달라 → CSV 는 문서가 아니라 시트로 열린다고 알리고 '구글 시트로 열기' 버튼으로 정함(D-60). `createSheetFromCsv`(drive.ts)가 multipart 업로드 메타데이터의 mimeType 을 `application/vnd.google-apps.spreadsheet` 로 줘 드라이브가 CSV 를 시트로 바꾼다. 응답의 `webViewLink` 를 링크로 보인다. 실제 드라이브를 이 환경에서 부르지 못해 한글 변환·열 나눔은 아이폰에서 본다. 앱 JS 453kB → 454kB.
