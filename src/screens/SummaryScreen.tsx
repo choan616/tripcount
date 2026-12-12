@@ -1,4 +1,4 @@
-// S9 결산·정산 탭 — [결산] 분류별 비율 막대·여행 중 일자별 막대·단계별 합계, [정산] 사람별 낸 돈·부담·차액과 송금 목록 (F-14·23)
+// S9 결산·정산 탭 — [결산] 분류별 비율 막대·여행 중 일자별 막대·평균·단계별 합계, [정산] 사람별 낸 돈·부담·차액과 송금 목록 (F-14·15·23)
 import { Link, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
 import { listExpenses } from '../db/expenses.ts'
@@ -7,8 +7,8 @@ import { sumSpending, type SpendingTotal } from '../expense/convert.ts'
 import { PHASE_LABEL } from '../expense/phase.ts'
 import { formatMoney } from '../money.ts'
 import { settle, settlementOn } from '../settle/settle.ts'
-import { categoryShares, compactAmount, dailyTotals, METHOD_LABEL, percentText, totalsByMethod, totalsByPhase } from '../summary/summary.ts'
-import { formatMonthDay } from '../trip/dates.ts'
+import { averages, categoryShares, compactAmount, dailyTotals, METHOD_LABEL, percentText, totalsByMethod, totalsByPhase } from '../summary/summary.ts'
+import { formatMonthDay, todayIso } from '../trip/dates.ts'
 import { LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
 import { totalText } from './expenseParts.tsx'
@@ -96,8 +96,9 @@ function UnconfirmedNotice({ trip, expenses, total, view }: { trip: Trip; expens
   )
 }
 
-export function SummaryView({ trip, expenses, categories }: { trip: Trip; expenses: Expense[]; categories: Category[] }): React.JSX.Element {
+export function SummaryView({ trip, expenses, categories, today = todayIso() }: { trip: Trip; expenses: Expense[]; categories: Category[]; today?: string }): React.JSX.Element {
   const shares = categoryShares(expenses, categories)
+  const avg = averages(trip, expenses, today)
   const days = dailyTotals(trip, expenses)
   const max = Math.max(0, ...days.map((d) => d.amount))
   const byPhase = totalsByPhase(expenses)
@@ -154,6 +155,30 @@ export function SummaryView({ trip, expenses, categories }: { trip: Trip; expens
               )
             })}
           </ol>
+        </section>
+      )}
+
+      {(avg.perPerson !== null || avg.perDay !== null) && (
+        <section className="summary-section" aria-labelledby="summary-average">
+          <h2 id="summary-average" className="summary-heading">
+            평균
+          </h2>
+          <ul className="share-list num">
+            {avg.perPerson !== null && (
+              <li>
+                <span className="share-name">1인당{avg.personUnconfirmedCount > 0 && ' (미확정 빼고)'}</span>
+                <span className="share-percent">{avg.perPerson.people}명</span>
+                <span className="share-amount">{formatMoney(avg.perPerson.amount, home)}</span>
+              </li>
+            )}
+            {avg.perDay !== null && (
+              <li>
+                <span className="share-name">하루 평균 · 여행 중{avg.dayUnconfirmedCount > 0 && ' (미확정 빼고)'}</span>
+                <span className="share-percent">{avg.perDay.days}일</span>
+                <span className="share-amount">{formatMoney(avg.perDay.amount, home)}</span>
+              </li>
+            )}
+          </ul>
         </section>
       )}
 

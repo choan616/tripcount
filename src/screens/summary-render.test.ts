@@ -54,4 +54,28 @@ describe('S9 화면', () => {
     expect(text).toContain('35k 12.20')
     expect(text).toContain('준비 1건 ₩300,000')
   })
+
+  it('평균은 1인당과 여행 중 하루 평균을 손계산대로 보인다', () => {
+    // 425,000 ÷ 3명 = 141,666.7 → 141,667, 여행 중 125,000 ÷ 3일 = 41,666.7 → 41,667
+    const text = render(createElement(SummaryView, { trip, expenses, categories, today: '2026-12-25' }))
+    expect(text).toContain('1인당 3명 ₩141,667')
+    expect(text).toContain('하루 평균 · 여행 중 3일 ₩41,667')
+  })
+
+  it('여행 이틀째면 하루 평균을 이틀로 나누고, 미확정이 있으면 알린다', () => {
+    const card = e(0, 'a', ['a'], { amount: 1200, currency: 'JPY', spentAt: '2026-12-19T10:00' })
+    delete card.amountHome
+    const more = [...expenses, card]
+    const text = render(createElement(SummaryView, { trip, expenses: more, categories, today: '2026-12-19' }))
+    // 12.18 의 90,000 + 12.20 의 35,000 도 단계 '여행 중'이라 들어간다: 125,000 ÷ 2 = 62,500
+    expect(text).toContain('하루 평균 · 여행 중 (미확정 빼고) 2일 ₩62,500')
+    expect(text).toContain('1인당 (미확정 빼고) 3명 ₩141,667')
+  })
+
+  it('혼자 가는 여행은 1인당을 숨긴다', () => {
+    const solo = { ...trip, travelers: [trip.travelers[0]!] }
+    const text = render(createElement(SummaryView, { trip: solo, expenses, categories, today: '2026-12-25' }))
+    expect(text).not.toContain('1인당')
+    expect(text).toContain('하루 평균')
+  })
 })
