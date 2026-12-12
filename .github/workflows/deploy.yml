@@ -29,10 +29,21 @@ jobs:
       - run: npm run validate:data
       # build 가 tsc --noEmit 을 먼저 돌린다
       # 구글 로그인 클라이언트 ID 는 저장소 Actions 변수(Settings → Secrets and variables → Actions → Variables)에서 받는다.
-      # 비밀값이 아니라 배포된 JS 에 그대로 보인다. 없으면 설정의 백업이 '쓸 수 없음'으로 뜬다 (D-45)
+      # Secrets 탭에 넣었어도 쓴다. 비밀값이 아니라 배포된 JS 에 그대로 보인다 (D-45).
+      # 값이 없거나 모양이 틀리면 배포를 멈춘다 — 백업이 꺼진 채로 조용히 배포되는 것보다 낫다
+      - name: check google client id
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID || secrets.VITE_GOOGLE_CLIENT_ID }}
+        run: |
+          id=$(printf '%s' "$VITE_GOOGLE_CLIENT_ID" | tr -d '[:space:]' | sed -E 's#^https?://##; s#/+$##')
+          if ! printf '%s' "$id" | grep -Eq '^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$'; then
+            echo "::error title=VITE_GOOGLE_CLIENT_ID::저장소 Actions 변수 VITE_GOOGLE_CLIENT_ID 가 없거나 '숫자-문자.apps.googleusercontent.com' 모양이 아닙니다"
+            exit 1
+          fi
+          echo "구글 클라이언트 ID 확인: ${id%%-*}-…apps.googleusercontent.com"
       - run: npm run build
         env:
-          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID || secrets.VITE_GOOGLE_CLIENT_ID }}
       # 깊은 링크로 처음 들어오면(서비스워커 설치 전) Pages 가 404 를 준다.
       # 앱 셸을 그대로 돌려줘 BrowserRouter 가 경로를 받게 한다
       - run: cp dist/index.html dist/404.html
