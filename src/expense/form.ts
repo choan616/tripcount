@@ -100,6 +100,8 @@ export function formToExpense(form: ExpenseForm, base: ExpenseBase, existing?: E
   const memo = form.memo.trim()
   if (memo !== '') expense.memo = memo
   if (existing?.syncedAt !== undefined) expense.syncedAt = existing.syncedAt
+  // 사진 링크는 올린 기기가 맞추기 뒤에 고친다. 폼 저장이 지우지 않게 그대로 둔다 (D-61)
+  if (existing?.receiptPhoto !== undefined) expense.receiptPhoto = existing.receiptPhoto
 
   if (form.currency === base.homeCurrency) {
     expense.rateToHome = 1

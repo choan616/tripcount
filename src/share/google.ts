@@ -1,7 +1,9 @@
 // 화면이 쓰는 공유 동작 — 구글 연결을 확인한 뒤 공유 시작·받기·맞추기를 실제 드라이브로 부른다
 import { setDriveLinked } from '../backup/backup.ts'
-import { connect, googleShareDrive, inviteToSharedFile, isConnected, pickSharedFile } from '../backup/drive.ts'
+import { connect, googlePhotoDrive, googleShareDrive, inviteToSharedFile, isConnected, pickSharedFile } from '../backup/drive.ts'
 import { openTripCountDB } from '../db/index.ts'
+import { errorMessage } from '../ui/Status.tsx'
+import { grantUploadedPhotos, pushReceiptPhotos } from './photos.ts'
 import { joinSharedTrip, startSharing, syncSharedTrip, type ShareLink, type SyncResult } from './sync.ts'
 
 const options = { now: () => Date.now() }
@@ -23,16 +25,41 @@ export async function beginSharing(tripId: string): Promise<ShareLink> {
   return startSharing(await openTripCountDB(), googleShareDrive, tripId, options)
 }
 
-export async function inviteCompanion(fileId: string, email: string): Promise<void> {
+/** 동행자를 공유 파일에 초대하고, 이 기기가 이미 올린 영수증 사진의 보기 권한도 준다 (D-61) */
+export async function inviteCompanion(tripId: string, fileId: string, email: string): Promise<void> {
   await inviteToSharedFile(fileId, email.trim(), joinUrl(fileId))
+  try {
+    await grantUploadedPhotos(await openTripCountDB(), googlePhotoDrive, tripId, email.trim().toLowerCase())
+  } catch (e) {
+    throw new Error(`초대는 했지만 영수증 사진 보기 권한을 다 주지 못했어요. ${errorMessage(e)}`)
+  }
 }
 
-/** 맞추기. 구글 연결이 없으면 interactive 일 때만 연결 창을 띄우고, 아니면 null(조용히 건너뜀) */
-export async function syncTrip(tripId: string, interactive: boolean): Promise<SyncResult | null> {
+export interface TripSyncResult extends SyncResult {
+  /** 영수증 사진 올리기가 실패했을 때의 까닭. 기록 맞추기는 끝났다 */
+  photoError?: string
+}
+
+/**
+ * 맞추기. 구글 연결이 없으면 interactive 일 때만 연결 창을 띄우고, 아니면 null(조용히 건너뜀).
+ * 기록을 먼저 맞춘 뒤 영수증 사진을 올리고, 사진 링크가 바뀌었으면 한 번 더 맞춰 동행자에게 보낸다 (D-61)
+ */
+export async function syncTrip(tripId: string, interactive: boolean): Promise<TripSyncResult | null> {
   if (!isConnected()) {
     if (!interactive || !(await ensureGoogle())) return null
   }
-  return syncSharedTrip(await openTripCountDB(), googleShareDrive, tripId, options)
+  const db = await openTripCountDB()
+  const first = await syncSharedTrip(db, googleShareDrive, tripId, options)
+  let changed = 0
+  let photoError: string | undefined
+  try {
+    changed = (await pushReceiptPhotos(db, googlePhotoDrive, tripId)).changed
+  } catch (e) {
+    photoError = errorMessage(e)
+  }
+  if (changed === 0) return photoError === undefined ? first : { ...first, photoError }
+  const second = await syncSharedTrip(db, googleShareDrive, tripId, options)
+  return { applied: first.applied + second.applied, wrote: first.wrote || second.wrote, ...(photoError === undefined ? {} : { photoError }) }
 }
 
 /** 공유받은 여행 파일을 Picker 로 골라 이 기기에 연다. 닫으면 null */

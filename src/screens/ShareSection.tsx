@@ -57,7 +57,7 @@ export default function ShareSection({ tripId }: { tripId: string }): React.JSX.
     }
     void run('초대하는 중…', async () => {
       if (!(await ensureGoogle())) return '구글 연결을 마치지 못했어요. 다시 눌러 주세요.'
-      await inviteCompanion(link.fileId, email)
+      await inviteCompanion(tripId, link.fileId, email)
       setEmail('')
       return `${email.trim()} 에게 드라이브 초대 메일을 보냈어요. 메일의 링크를 휴대폰에서 열면 돼요.`
     })
@@ -84,7 +84,8 @@ export default function ShareSection({ tripId }: { tripId: string }): React.JSX.
     void run('맞추는 중…', async () => {
       const r = await syncTrip(tripId, true)
       if (r === null) return '구글 연결을 마치지 못했어요. 다시 눌러 주세요.'
-      return r.applied === 0 ? '맞췄어요. 새로 받은 기록은 없어요.' : `맞췄어요. 기록 ${r.applied}건을 받았어요.`
+      const done = r.applied === 0 ? '맞췄어요. 새로 받은 기록은 없어요.' : `맞췄어요. 기록 ${r.applied}건을 받았어요.`
+      return r.photoError === undefined ? done : `${done} 영수증 사진은 올리지 못했어요. ${r.photoError}`
     })
   }
 
@@ -103,7 +104,7 @@ export default function ShareSection({ tripId }: { tripId: string }): React.JSX.
       {link === undefined ? (
         <>
           <p className="field-hint">
-            이 여행의 일정과 지출을 내 구글 드라이브의 'TripCount 공유' 폴더에 파일로 두고, 초대한 동행자와 함께 고쳐요. 동행자도 구글 계정이 있어야 해요. 영수증 사진은 공유하지 않아요.
+            이 여행의 일정과 지출을 내 구글 드라이브의 'TripCount 공유' 폴더에 파일로 두고, 초대한 동행자와 함께 고쳐요. 동행자도 구글 계정이 있어야 해요. 영수증 사진은 'TripCount 공유 사진' 폴더에 올려 동행자가 드라이브에서 볼 수 있게 해요.
           </p>
           <button type="button" className="secondary-button" disabled={busy !== null} onClick={onStart}>
             공유 시작

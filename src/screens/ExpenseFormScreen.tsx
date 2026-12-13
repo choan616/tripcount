@@ -103,6 +103,7 @@ function Editor({
   // 영수증 사진: 붙어 있던 것을 그대로 두거나, 새 파일로 바꾸거나, 뗀다
   const [photo, setPhoto] = useState<{ kind: 'keep' } | { kind: 'replace'; file: File } | { kind: 'remove' }>({ kind: 'keep' })
   const photoBlob = photo.kind === 'replace' ? photo.file : photo.kind === 'keep' ? (receipt?.image ?? null) : null
+  const remotePhoto = receipt === null && photo.kind === 'keep' ? (existing?.receiptPhoto ?? null) : null
   const photoUrl = useMemo(() => (photoBlob === null ? null : URL.createObjectURL(photoBlob)), [photoBlob])
   useEffect(() => () => {
     if (photoUrl !== null) URL.revokeObjectURL(photoUrl)
@@ -438,6 +439,11 @@ function Editor({
           {photoUrl !== null ? (
             <a href={photoUrl} target="_blank" rel="noreferrer" className="photo-thumb">
               <img src={photoUrl} alt="붙인 영수증 사진" />
+            </a>
+          ) : remotePhoto !== null ? (
+            // 동행자가 올린 사진. 이 기기에는 사진이 없어 드라이브에서 연다 (D-61)
+            <a href={remotePhoto.url} target="_blank" rel="noreferrer" className="text-button strong">
+              드라이브에서 사진 보기
             </a>
           ) : (
             <span className="entry-hint">사진 없음</span>

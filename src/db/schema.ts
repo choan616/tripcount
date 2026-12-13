@@ -100,7 +100,20 @@ export interface Expense {
   needsReview?: boolean
   /** 구글 시트로 보낸 시각 (F-20, v1) */
   syncedAt?: IsoDateTime
+  /** 공유 여행에서 영수증 사진을 올린 드라이브 파일. 동행자 기기는 이 링크로 사진을 연다 (D-61) */
+  receiptPhoto?: SharedReceiptPhoto
   createdAt: IsoDateTime
+}
+
+/** 드라이브에 올린 영수증 사진 하나. 올린 기기만 바꾸거나 지운다 (D-61) */
+export interface SharedReceiptPhoto {
+  fileId: string
+  /** 드라이브에서 사진을 여는 주소(webViewLink) */
+  url: string
+  /** 올린 사진의 Receipt.id. 사진을 바꾸면 영수증 id 가 바뀌어 다시 올린다 */
+  receiptId: string
+  /** 올린 기기 id(device.id) */
+  deviceId: string
 }
 
 export interface Receipt {

@@ -56,7 +56,7 @@ export function TripHeader({ trip }: { trip: Trip }): React.JSX.Element {
       </header>
       {share !== null && share.error !== null && (
         <div className="notice" role="alert">
-          맞추지 못했어요. {share.error}
+          {share.error}
         </div>
       )}
     </>
@@ -92,14 +92,16 @@ export default function TripShell(): React.JSX.Element {
       syncTrip(tripId, interactive)
         .then((r) => {
           if (r === null) {
-            if (interactive) setSyncError('구글 연결을 마치지 못했어요. 다시 눌러 주세요.')
+            if (interactive) setSyncError('맞추지 못했어요. 구글 연결을 마치지 못했어요. 다시 눌러 주세요.')
             return
           }
           // 받은 기록이 있으면 다시 읽는다. 입력 화면이 열려 있으면 폼이 날아가니 자동 맞추기는 입력 화면에서 돌지 않는다
           if (r.applied > 0) setDataTick((n) => n + 1)
+          // 기록은 맞췄고 영수증 사진만 못 올렸다. 다음 맞추기에서 다시 올린다 (D-61)
+          if (r.photoError !== undefined) setSyncError(`영수증 사진을 올리지 못했어요. ${r.photoError}`)
           reloadShare()
         })
-        .catch((e: unknown) => setSyncError(errorMessage(e)))
+        .catch((e: unknown) => setSyncError(`맞추지 못했어요. ${errorMessage(e)}`))
         .finally(() => {
           syncingRef.current = false
           setSyncing(false)

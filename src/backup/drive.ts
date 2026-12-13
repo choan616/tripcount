@@ -4,6 +4,7 @@
 // 범위는 drive.file — 이 앱(같은 OAuth 클라이언트)이 만든 파일만 보이고 건드린다 (D-42).
 // 클라이언트 ID 는 빌드 환경 변수에서만 읽는다. 시크릿은 쓰지 않는다 (D-45).
 
+import type { PhotoDrive } from '../share/photos.ts'
 import type { ShareDrive } from '../share/sync.ts'
 
 /** URL 형태(`https://…/`)로 잘못 넣어도 맨몸 client_id 로 고친다. yomenai 에서 invalid_client 로 한 번 겪었다 */
@@ -16,6 +17,8 @@ const SCOPE = 'https://www.googleapis.com/auth/drive.file'
 const FOLDER_NAME = 'TripCount 백업'
 /** 공유 여행 파일은 백업 폴더와 따로 둔다 — 백업의 정리 단계가 손대지 않게 (D-48) */
 const SHARE_FOLDER_NAME = 'TripCount 공유'
+/** 동행자에게 보여 줄 영수증 사진. 백업 폴더 사진과 따로 둔다 — 백업 정리 단계가 지우지 않게 (D-61) */
+const PHOTO_FOLDER_NAME = 'TripCount 공유 사진'
 /** 결산 CSV 로 만든 구글 시트를 모으는 폴더 (D-60) */
 const EXPORT_FOLDER_NAME = 'TripCount 내보내기'
 const GIS_SRC = 'https://accounts.google.com/gsi/client'
@@ -298,6 +301,50 @@ export async function inviteToSharedFile(fileId: string, email: string, joinUrl:
   })
   if (res.status === 400) throw new Error('초대하지 못했어요. 구글 계정 주소인지 확인해 주세요')
   await check(res, '초대')
+}
+
+/** 공유 사진 폴더에 사진을 올린다. 드라이브에서 여는 주소(webViewLink)도 받는다 (D-61) */
+async function uploadSharedPhoto(name: string, image: Blob): Promise<{ fileId: string; url: string }> {
+  const form = new FormData()
+  form.append('metadata', new Blob([JSON.stringify({ name, parents: [await findOrCreateFolder(PHOTO_FOLDER_NAME)] })], { type: 'application/json' }))
+  form.append('file', image)
+  const res = await check(await fetch(`${DRIVE_UPLOAD}/files?uploadType=multipart&fields=id,webViewLink`, { method: 'POST', headers: auth(), body: form }), '사진 올리기')
+  const body = (await res.json()) as { id: string; webViewLink?: string }
+  return { fileId: body.id, url: body.webViewLink ?? `https://drive.google.com/file/d/${body.id}/view` }
+}
+
+/** 보기 권한. 사진마다 메일이 가지 않게 알림을 끈다 */
+async function grantReader(fileId: string, email: string): Promise<void> {
+  const res = await fetch(`${DRIVE_API}/files/${fileId}/permissions?sendNotificationEmail=false`, {
+    method: 'POST',
+    headers: auth({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ type: 'user', role: 'reader', emailAddress: email }),
+  })
+  await check(res, '사진 보기 권한 주기')
+}
+
+/** 공유 여행 파일에 권한이 있는 사용자 메일에서 내 메일을 뺀다 */
+async function companionEmails(shareFileId: string): Promise<string[]> {
+  const about = (await (await check(await fetch(`${DRIVE_API}/about?fields=user(emailAddress)`, { headers: auth() }), '계정 정보')).json()) as {
+    user?: { emailAddress?: string }
+  }
+  const me = about.user?.emailAddress?.toLowerCase()
+  const body = (await (
+    await check(await fetch(`${DRIVE_API}/files/${shareFileId}/permissions?fields=permissions(type,emailAddress)`, { headers: auth() }), '공유 권한 목록')
+  ).json()) as { permissions?: { type: string; emailAddress?: string }[] }
+  const emails = new Set<string>()
+  for (const p of body.permissions ?? []) {
+    const email = p.emailAddress?.toLowerCase()
+    if (p.type === 'user' && email !== undefined && email !== me) emails.add(email)
+  }
+  return [...emails]
+}
+
+export const googlePhotoDrive: PhotoDrive = {
+  upload: uploadSharedPhoto,
+  deleteFile,
+  grantReader,
+  companionEmails,
 }
 
 interface PickerDoc {
