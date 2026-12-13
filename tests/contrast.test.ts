@@ -75,7 +75,7 @@ describe('tokens.css 대비', () => {
     expect(contrast(token('ink-sub'), token('theme-schedule'))).toBeGreaterThanOrEqual(AA_TEXT)
   })
 
-  it('S9 밤 배경 위 흰 글자·보조 글자는 AA 를 넘는다', () => {
+  it('S9 결산 머리(D-71 모래색) 위 글자·보조 글자는 AA 를 넘는다', () => {
     expect(contrast(token('theme-summary-ink'), token('theme-summary'))).toBeGreaterThanOrEqual(AA_TEXT)
     expect(contrast(token('theme-summary-sub'), token('theme-summary'))).toBeGreaterThanOrEqual(AA_TEXT)
   })

@@ -1464,7 +1464,7 @@ button.fab {
   white-space: nowrap;
 }
 
-/* S9 결산·정산 — 위쪽은 밤 테마(시안 S9) */
+/* S9 결산·정산 — 위쪽은 다른 화면과 같은 모래색 머리 (D-71, 시안 S9 의 밤 테마에서 바꿈) */
 .hero-summary {
   background: var(--theme-summary);
   color: var(--theme-summary-ink);
@@ -1610,7 +1610,7 @@ button.notice-link {
   background: var(--chart-soft);
 }
 .day-bar.is-top {
-  background: var(--cat-flight);
+  background: var(--ink);
 }
 .day-bar-date {
   align-self: stretch;
@@ -1760,7 +1760,8 @@ button.notice-link {
   padding: 0 6px;
   border: 2px solid var(--surface);
   border-radius: 13px;
-  background: var(--info);
+  /* 앱 아이콘 핀과 같은 코럴 (D-71, 처음엔 파랑) */
+  background: var(--accent-strong);
   color: var(--surface);
   font-size: 13px;
   font-weight: 700;
