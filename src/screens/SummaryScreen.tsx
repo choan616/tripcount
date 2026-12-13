@@ -100,12 +100,26 @@ function SummaryHead({ trip, expenses, total }: { trip: Trip; expenses: Expense[
   )
 }
 
-/** 여행 하나의 지출을 CSV 파일로 보내거나 구글 시트로 만든다. 엑셀·넘버스·구글 시트에서 연다 (F-16, D-59·60) */
-function CsvExport({ trip, expenses, categories, scheduleItems }: { trip: Trip; expenses: Expense[]; categories: Category[]; scheduleItems: ScheduleItem[] }): React.JSX.Element {
+/**
+ * 여행 하나의 지출을 구글 시트로 만들거나 CSV 파일로 보낸다 (F-16, D-59·60·62).
+ * 구글을 쓸 수 있는 빌드는 시트가 큰 주 버튼, CSV 는 그 아래 작은 링크. 쓸 수 없으면 CSV 가 유일하니 보통 버튼으로 둔다
+ */
+export function CsvExport({
+  trip,
+  expenses,
+  categories,
+  scheduleItems,
+  google = hasGoogleClientId(),
+}: {
+  trip: Trip
+  expenses: Expense[]
+  categories: Category[]
+  scheduleItems: ScheduleItem[]
+  google?: boolean
+}): React.JSX.Element {
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [sheetUrl, setSheetUrl] = useState<string | null>(null)
-  const google = hasGoogleClientId()
 
   useEffect(() => {
     // 누른 뒤에 스크립트를 받으면 구글 로그인 팝업 허용이 풀릴 수 있어 미리 받는다. 구글 화면은 띄우지 않는다
@@ -152,19 +166,24 @@ function CsvExport({ trip, expenses, categories, scheduleItems }: { trip: Trip; 
       <h2 id="summary-csv" className="summary-heading">
         내보내기
       </h2>
-      <div className="button-row">
-        <button type="button" className="secondary-button" disabled={busy !== null} onClick={onExport}>
-          CSV 내보내기
-        </button>
-        {google && (
-          <button type="button" className="secondary-button" disabled={busy !== null} onClick={() => void onSheet()}>
+      {google ? (
+        <>
+          <button type="button" className="primary-button" disabled={busy !== null} onClick={() => void onSheet()}>
             구글 시트로 열기
           </button>
-        )}
-      </div>
-      <p className="field-hint">
-        지출 {expenses.length}건을 엑셀·넘버스에서 열 수 있는 파일로 보내요.{google && ' 구글 시트는 내 드라이브 \'TripCount 내보내기\' 폴더에 새로 만들어요.'}
-      </p>
+          <p className="field-hint">지출 {expenses.length}건을 내 드라이브 'TripCount 내보내기' 폴더에 구글 시트로 새로 만들어요.</p>
+          <button type="button" className="link-button csv-export-link" disabled={busy !== null} onClick={onExport}>
+            CSV 파일로 받기(엑셀·넘버스)
+          </button>
+        </>
+      ) : (
+        <>
+          <button type="button" className="secondary-button" disabled={busy !== null} onClick={onExport}>
+            CSV 내보내기
+          </button>
+          <p className="field-hint">지출 {expenses.length}건을 엑셀·넘버스에서 열 수 있는 파일로 보내요.</p>
+        </>
+      )}
       {busy !== null && (
         <p className="status-line" role="status">
           {busy}

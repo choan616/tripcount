@@ -1758,10 +1758,18 @@ button.notice-link {
   margin: 0;
 }
 
-/* v1-4 S9 CSV 내보내기 (F-16) — 결산 맨 아래 CSV·구글 시트 버튼 둘과 안내 (D-60) */
+/* v1-4 S9 내보내기 (F-16) — 구글 시트가 큰 주 버튼, CSV 는 아래 작은 링크. 구글이 없는 빌드는 CSV 보통 버튼 (D-60·62) */
 .csv-export .secondary-button {
-  flex: 1;
-  min-width: 0;
+  width: 100%;
+}
+.csv-export .csv-export-link {
+  margin-top: 4px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.csv-export .csv-export-link:disabled {
+  opacity: 0.5;
 }
 .csv-export .field-hint,
 .csv-export .status-line {

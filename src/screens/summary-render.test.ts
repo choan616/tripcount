@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import type { Category, Expense, Trip } from '../db/schema.ts'
-import { SettleView, SummaryView } from './SummaryScreen.tsx'
+import { CsvExport, SettleView, SummaryView } from './SummaryScreen.tsx'
 
 const trip: Trip = {
   id: 't', name: '오사카', startDate: '2026-12-18', endDate: '2026-12-20', countries: ['JP'], baseCurrency: 'JPY', homeCurrency: 'KRW',
@@ -77,5 +77,25 @@ describe('S9 화면', () => {
     const text = render(createElement(SummaryView, { trip: solo, expenses, categories, today: '2026-12-25' }))
     expect(text).not.toContain('1인당')
     expect(text).toContain('하루 평균')
+  })
+})
+
+describe('S9 내보내기 (D-62)', () => {
+  function html(google: boolean): string {
+    return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(CsvExport, { trip, expenses, categories, scheduleItems: [], google })))
+  }
+
+  it('구글을 쓸 수 있으면 시트가 주 버튼이고 CSV 는 그 아래 작은 링크다', () => {
+    const out = html(true)
+    expect(out).toMatch(/class="primary-button"[^>]*>구글 시트로 열기</)
+    expect(out).toMatch(/class="link-button csv-export-link"[^>]*>CSV 파일로 받기/)
+    expect(out.indexOf('구글 시트로 열기')).toBeLessThan(out.indexOf('CSV 파일로 받기'))
+  })
+
+  it('구글이 없는 빌드는 CSV 를 보통 버튼으로 보인다', () => {
+    const out = html(false)
+    expect(out).not.toContain('구글 시트')
+    expect(out).toMatch(/class="secondary-button"[^>]*>CSV 내보내기</)
+    expect(out).not.toContain('csv-export-link')
   })
 })
