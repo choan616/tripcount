@@ -5,6 +5,7 @@ import { openTripCountDB } from '../db/index.ts'
 import { beginSharing, ensureGoogle, inviteCompanion, joinUrl, syncTrip } from '../share/google.ts'
 import { getShareLink, stopSharing } from '../share/sync.ts'
 import { errorMessage } from '../ui/Status.tsx'
+import { askConfirm } from '../ui/confirm.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { formatBackupTime } from './BackupSection.tsx'
 
@@ -89,8 +90,12 @@ export default function ShareSection({ tripId }: { tripId: string }): React.JSX.
     })
   }
 
-  function onStop(): void {
-    const ok = window.confirm('이 기기에서 공유를 끊을까요?\n이 기기의 기록은 남고, 동행자 기기와 드라이브 파일도 그대로예요. 다시 같이 쓰려면 초대를 다시 받아야 해요.')
+  async function onStop(): Promise<void> {
+    const ok = await askConfirm({
+      title: '이 기기에서 공유를 끊을까요?',
+      message: '이 기기의 기록은 남고, 동행자 기기와 드라이브 파일도 그대로예요. 다시 같이 쓰려면 초대를 다시 받아야 해요.',
+      confirmLabel: '끊기',
+    })
     if (!ok) return
     void run('공유 끊는 중…', async () => {
       await stopSharing(await openTripCountDB(), tripId)
@@ -147,7 +152,7 @@ export default function ShareSection({ tripId }: { tripId: string }): React.JSX.
             <button type="button" className="text-button strong" disabled={busy !== null} onClick={onSync}>
               지금 맞추기
             </button>
-            <button type="button" className="text-button" disabled={busy !== null} onClick={onStop}>
+            <button type="button" className="text-button" disabled={busy !== null} onClick={() => void onStop()}>
               이 기기에서 공유 끊기
             </button>
           </div>

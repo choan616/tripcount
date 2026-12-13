@@ -7,6 +7,7 @@ import { deleteScheduleItem, listScheduleItems, saveScheduleItem } from '../db/t
 import { countryView } from '../map/route.ts'
 import { placeSearchUrl } from '../maps.ts'
 import { formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
+import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useBack } from '../ui/useBack.ts'
@@ -58,7 +59,8 @@ function Editor({ existing, defaultDate }: { existing: ScheduleItem | null; defa
 
   async function remove(): Promise<void> {
     if (existing === null) return
-    if (!window.confirm(`'${existing.title}' 일정을 지울까요? 이 일정에 붙은 지출은 지워지지 않고 미배정으로 돌아가요.`)) return
+    const ok = await askConfirm({ title: `'${existing.title}' 일정을 지울까요?`, message: '이 일정에 붙은 지출은 지워지지 않고 미배정으로 돌아가요.', confirmLabel: '지우기' })
+    if (!ok) return
     setBusy(true)
     try {
       await deleteScheduleItem(await openTripCountDB(), existing)

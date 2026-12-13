@@ -15,7 +15,9 @@ import { cardStatus, type CardStatus, type DraftField } from '../receipt/draft.t
 import { readRegionValue, type RegionField, type RegionValue } from '../receipt/region.ts'
 import { saveReceiptCard } from '../receipt/save.ts'
 import { formatMonthDay, todayIso, weekdayKo } from '../trip/dates.ts'
+import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
+import { showToast } from '../ui/toast.ts'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
 import RegionPicker from './RegionPicker.tsx'
@@ -260,6 +262,7 @@ export default function ReceiptReviewScreen(): React.JSX.Element {
     try {
       const db = await openTripCountDB()
       const now = nowStamp()
+      let saved = 0
       for (const card of cards) {
         const status = cardStatus(card)
         if (status !== 'review' && status !== 'ok') continue
@@ -270,7 +273,9 @@ export default function ReceiptReviewScreen(): React.JSX.Element {
           { trip, now, rateOptions: { provider: state.status === 'ready' ? state.data.provider : 'frankfurter', today: todayIso(), online: navigator.onLine } },
         )
         removeCard(card.id)
+        saved++
       }
+      if (saved > 0) showToast(`영수증 ${saved}건 저장했어요`)
       // 금액이 없는 카드는 저장하지 않고 남긴다
       if (manual === 0) {
         clearBatch()
@@ -284,8 +289,8 @@ export default function ReceiptReviewScreen(): React.JSX.Element {
     }
   }
 
-  function close(): void {
-    if (cards.length > 0 && !window.confirm('저장하지 않은 영수증은 버려져요. 닫을까요?')) return
+  async function close(): Promise<void> {
+    if (cards.length > 0 && !(await askConfirm({ title: '닫을까요?', message: '저장하지 않은 영수증은 버려져요.', confirmLabel: '버리고 닫기' }))) return
     clearBatch()
     void navigate(`/trips/${trip.id}/schedule`, { replace: true })
   }
@@ -295,7 +300,7 @@ export default function ReceiptReviewScreen(): React.JSX.Element {
     <div className="screen-fill">
       <div className="hero hero-receipt">
         <header className="hero-bar">
-          <button type="button" className="icon-button" aria-label="닫기" onClick={close}>
+          <button type="button" className="icon-button" aria-label="닫기" onClick={() => void close()}>
             <Icon name="close" />
           </button>
           <div className="hero-bar-text">

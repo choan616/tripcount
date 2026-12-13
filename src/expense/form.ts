@@ -1,6 +1,6 @@
 // S6 지출 입력 폼의 값 검사와 Expense 조립 — 현금은 환율로 원화를 채우고, 카드는 명세서 원화를 따로 받거나 미확정으로 둔다 (F-05·06·12·23)
 import type { CurrencyCode, Expense, ExpensePhase, PaymentMethod, ScheduleItem, Traveler } from '../db/schema.ts'
-import { minorToInput, parseMoneyInput } from '../money.ts'
+import { formatMoney, minorToInput, parseMoneyInput } from '../money.ts'
 import { isIsoDate } from '../trip/dates.ts'
 import { convertMinor } from './convert.ts'
 
@@ -150,4 +150,10 @@ export function matchScheduleItem(items: readonly ScheduleItem[], date: string, 
     .filter((i) => i.date === date && i.startTime !== undefined && i.endTime !== undefined && i.startTime <= time && time <= i.endTime)
     .sort((a, b) => (a.startTime! < b.startTime! ? -1 : a.startTime! > b.startTime! ? 1 : a.order - b.order))[0]
   return hit?.id ?? ''
+}
+
+/** 저장 알림 글. 가게 이름이 있으면 가게, 없으면 분류 이름으로 부른다 — "라멘 ¥1,200 저장했어요" */
+export function expenseSavedText(expense: Pick<Expense, 'merchant' | 'amount' | 'currency'>, categoryName: string | undefined): string {
+  const name = expense.merchant?.trim() || categoryName?.trim() || '지출'
+  return `${name} ${formatMoney(expense.amount, expense.currency)} 저장했어요`
 }

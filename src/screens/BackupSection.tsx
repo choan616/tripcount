@@ -14,6 +14,7 @@ import {
   type BackupProgress,
 } from '../backup/backup.ts'
 import { connect, disconnect, googleDrive, hasGoogleClientId, isConnected, preloadGoogle } from '../backup/drive.ts'
+import { askConfirm } from '../ui/confirm.ts'
 import { errorMessage } from '../ui/Status.tsx'
 
 export function formatBackupTime(iso: string): string {
@@ -107,9 +108,11 @@ export default function BackupSection(): React.JSX.Element {
       setBusy(progressLabel({ phase: 'download' }))
       const fetched = await fetchBackup(googleDrive)
       const c = countsOf(fetched.backup)
-      const ok = window.confirm(
-        `${formatBackupTime(fetched.backup.createdAt)} 백업으로 바꿀까요?\n여행 ${c.trips}개, 지출 ${c.expenses}건, 사진 ${c.photos}장\n\n이 기기에 있는 기록은 모두 백업 내용으로 바뀌어요.`,
-      )
+      const ok = await askConfirm({
+        title: `${formatBackupTime(fetched.backup.createdAt)} 백업으로 바꿀까요?`,
+        message: `여행 ${c.trips}개, 지출 ${c.expenses}건, 사진 ${c.photos}장\n\n이 기기에 있는 기록은 모두 백업 내용으로 바뀌어요.`,
+        confirmLabel: '바꾸기',
+      })
       if (!ok) return
       await restoreBackup(await openTripCountDB(), googleDrive, fetched, (p) => setBusy(progressLabel(p)))
       void navigate('/', { replace: true })

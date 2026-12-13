@@ -13,6 +13,7 @@ import {
 } from '../db/categories.ts'
 import { buildTimeApiKey, type RateProvider } from '../rates/providers.ts'
 import { loadRateProvider, saveRateProvider } from '../rates/rates.ts'
+import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useBack } from '../ui/useBack.ts'
@@ -127,7 +128,9 @@ function CategoryRow({
             className="icon-button"
             aria-label={`${category.name} 지우기`}
             onClick={() => {
-              if (window.confirm(`'${category.name}' 분류를 지울까요?`)) void run(async () => deleteCategory(await openTripCountDB(), category.id))
+              void askConfirm({ title: `'${category.name}' 분류를 지울까요?`, confirmLabel: '지우기' }).then((ok) => {
+                if (ok) void run(async () => deleteCategory(await openTripCountDB(), category.id))
+              })
             }}
           >
             <Icon name="trash" size={20} />

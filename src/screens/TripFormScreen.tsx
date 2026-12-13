@@ -14,6 +14,7 @@ import {
   type TripForm,
   type TripFormErrors,
 } from '../trip/form.ts'
+import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useBack } from '../ui/useBack.ts'
@@ -96,7 +97,12 @@ function Editor({ existing }: { existing: Trip | null }): React.JSX.Element {
 
   async function remove(): Promise<void> {
     if (existing === null) return
-    if (!window.confirm(`'${existing.name}' 여행을 지울까요? 일정과 지출, 영수증이 모두 지워지고 되돌릴 수 없어요. 동행자와 공유 중이면 이 기기에서만 지워지고 동행자 기록은 남아요.`)) return
+    const ok = await askConfirm({
+      title: `'${existing.name}' 여행을 지울까요?`,
+      message: '일정과 지출, 영수증이 모두 지워지고 되돌릴 수 없어요. 동행자와 공유 중이면 이 기기에서만 지워지고 동행자 기록은 남아요.',
+      confirmLabel: '지우기',
+    })
+    if (!ok) return
     setBusy(true)
     try {
       await deleteTripCascade(await openTripCountDB(), existing.id)

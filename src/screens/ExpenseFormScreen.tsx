@@ -8,6 +8,7 @@ import type { Category, Expense, ExpensePhase, Receipt, ScheduleItem, Trip } fro
 import { listScheduleItems } from '../db/trips.ts'
 import { convertMinor } from '../expense/convert.ts'
 import {
+  expenseSavedText,
   expenseToForm,
   formatRate,
   formToExpense,
@@ -25,8 +26,11 @@ import { getRate, loadRateProvider, saveManualRate, type FoundRate } from '../ra
 import { saveExpenseWithPhoto, type PhotoChange } from '../receipt/attach.ts'
 import { dayTabs } from '../schedule/days.ts'
 import { formatMonthDay, todayIso } from '../trip/dates.ts'
+import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
+import PhotoViewer from '../ui/PhotoViewer.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
+import { showToast } from '../ui/toast.ts'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { useTrip } from './TripShell.tsx'
@@ -104,6 +108,7 @@ function Editor({
   const [photo, setPhoto] = useState<{ kind: 'keep' } | { kind: 'replace'; file: File } | { kind: 'remove' }>({ kind: 'keep' })
   const photoBlob = photo.kind === 'replace' ? photo.file : photo.kind === 'keep' ? (receipt?.image ?? null) : null
   const remotePhoto = receipt === null && photo.kind === 'keep' ? (existing?.receiptPhoto ?? null) : null
+  const [viewing, setViewing] = useState(false)
   const photoUrl = useMemo(() => (photoBlob === null ? null : URL.createObjectURL(photoBlob)), [photoBlob])
   useEffect(() => () => {
     if (photoUrl !== null) URL.revokeObjectURL(photoUrl)
@@ -163,6 +168,7 @@ function Editor({
       if (foreign && form.paymentMethod === 'cash' && rateTyped && typed !== null) await saveManualRate(db, form.date, form.currency, home, typed)
       const change: PhotoChange = photo.kind === 'replace' ? { kind: 'replace', image: await compressForStorage(photo.file, 2000) } : photo
       await saveExpenseWithPhoto(db, expense, change, { now: `${todayIso()}T${nowClock()}` })
+      showToast(expenseSavedText(expense, categories.find((c) => c.id === expense.categoryId)?.name))
       void navigate(`/trips/${trip.id}/schedule?day=${dayKeyFor(trip, items, expense)}`, { replace: true })
     } catch (e) {
       setSaveError(errorMessage(e))
@@ -172,7 +178,8 @@ function Editor({
 
   async function remove(): Promise<void> {
     if (existing === null) return
-    if (!window.confirm('이 지출을 지울까요? 붙은 영수증 사진도 함께 지워져요.')) return
+    const ok = await askConfirm({ title: '이 지출을 지울까요?', message: '붙은 영수증 사진도 함께 지워져요.', confirmLabel: '지우기' })
+    if (!ok) return
     setBusy(true)
     try {
       await deleteExpense(await openTripCountDB(), existing.id)
@@ -437,9 +444,10 @@ function Editor({
         <div className="entry-row photo-row">
           <span className="entry-label">영수증</span>
           {photoUrl !== null ? (
-            <a href={photoUrl} target="_blank" rel="noreferrer" className="photo-thumb">
+            // 새 탭 대신 앱 안에서 화면 가득 본다
+            <button type="button" className="photo-thumb" aria-label="영수증 사진 크게 보기" onClick={() => setViewing(true)}>
               <img src={photoUrl} alt="붙인 영수증 사진" />
-            </a>
+            </button>
           ) : remotePhoto !== null ? (
             // 동행자가 올린 사진. 이 기기에는 사진이 없어 드라이브에서 연다 (D-61)
             <a href={remotePhoto.url} target="_blank" rel="noreferrer" className="text-button strong">
@@ -467,6 +475,8 @@ function Editor({
             </button>
           )}
         </div>
+
+        {viewing && photoUrl !== null && <PhotoViewer src={photoUrl} alt="영수증 사진" onClose={() => setViewing(false)} />}
 
         {existing?.needsReview === true && <div className="notice">영수증에서 읽은 값이에요. 금액과 날짜를 확인하고 저장하면 확인 필요 표시가 사라져요.</div>}
 

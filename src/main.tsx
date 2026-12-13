@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.tsx'
 import { startUpdateWatch } from './pwa/updates.ts'
+import ConfirmHost from './ui/ConfirmHost.tsx'
+import Toaster from './ui/Toaster.tsx'
 import UpdateBanner from './ui/UpdateBanner.tsx'
 import './styles/global.css'
 import './styles/screens.css'
@@ -19,6 +21,8 @@ createRoot(root).render(
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <App />
       <UpdateBanner />
+      <Toaster />
+      <ConfirmHost />
     </BrowserRouter>
   </StrictMode>,
 )
