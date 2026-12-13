@@ -1,4 +1,4 @@
-// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, '지도에서 보기'와 '동선 열기'(구글 지도), 하루 지도(번호 핀·직선) (F-03·04·12·27, D-54·55)
+// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, '지도에서 보기'(구글 지도), 하루 지도(번호 핀·직선, 처음엔 펼침) (F-03·04·12·27, D-54·55)
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
@@ -9,7 +9,7 @@ import { listScheduleItems, moveScheduleItem } from '../db/trips.ts'
 import { sameCurrencyTotal, sumSpending } from '../expense/convert.ts'
 import { formatMoney } from '../money.ts'
 import { mapStops } from '../map/route.ts'
-import { placeSearchUrl, routeStopCount, routeUrls } from '../maps.ts'
+import { placeSearchUrl } from '../maps.ts'
 import { dayTabs, initialTabKey, itemsForTab, type DayTab } from '../schedule/days.ts'
 import { outOfOrderTimes, slotAt } from '../schedule/order.ts'
 import { daySpending } from '../schedule/spending.ts'
@@ -28,22 +28,6 @@ function dayHeading(tab: DayTab, trip: Parameters<typeof dayOfTrip>[0]): { title
   const date = tab.dates[0]!
   const day = dayOfTrip(trip, date)
   return { title: `${formatMonthDay(date)} ${weekdayKo(date)}`, sub: day === null ? '' : `Day ${day}` }
-}
-
-function RouteLinks({ items }: { items: ScheduleItem[] }): React.JSX.Element | null {
-  const urls = routeUrls(items)
-  if (urls.length === 0) return null
-  const count = routeStopCount(items)
-  return (
-    <div className="chip-row">
-      {urls.map((url, i) => (
-        <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="route-chip">
-          <Icon name="route" size={16} />
-          {urls.length === 1 ? `동선 열기 · ${count}곳` : `동선 열기 ${i + 1}/${urls.length}`}
-        </a>
-      ))}
-    </div>
-  )
 }
 
 /** 일정 카드의 금액 — 한 통화면 그 통화로(시안 S3), 섞였으면 원화 합계로 */
@@ -247,7 +231,6 @@ export default function ScheduleScreen(): React.JSX.Element {
                 </span>
               )}
             </div>
-            <RouteLinks items={dayItems} />
             {dayItems.length > 0 && <DayMap stops={stops} missing={missing} tripId={trip.id} open={mapOpen} onToggle={setMapOpen} />}
             {dayItems.length > 1 && <p className="timeline-hint">길게 눌러 끌면 순서를 바꿀 수 있어요</p>}
             {dayItems.length === 0 ? (
