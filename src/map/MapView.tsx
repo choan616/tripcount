@@ -133,7 +133,8 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
             type: 'line',
             source: LINE_SOURCE,
             layout: { 'line-join': 'round', 'line-cap': 'round' },
-            paint: { 'line-color': '#2b78ca', 'line-width': 3, 'line-opacity': 0.85 },
+            // 선은 먹색(--ink, MapLibre 는 CSS 변수를 못 읽어 값을 적는다). 코럴 번호 핀이 선 위에서 또렷하게 뜬다 (D-74)
+            paint: { 'line-color': '#132238', 'line-width': 3, 'line-opacity': 0.85 },
           })
           window.clearTimeout(timer)
           map.current = { lib, map: created }
