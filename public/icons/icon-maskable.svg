@@ -1,10 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="TripCount">
   <title>TripCount</title>
-  <!-- maskable 전용. 배경은 모서리까지 꽉 채우고(안드로이드가 자기 마스크를 덧씌운다),
-       그림은 가운데 80% 안전 영역 안에만 둔다. 둥근 모서리는 icon.svg 쪽에 있다 -->
-  <rect width="512" height="512" fill="#FFE4D6" />
-  <rect y="256" width="512" height="256" fill="#FFFFFF" />
-  <circle cx="256" cy="187" r="59" fill="#CE4729" />
-  <rect x="163" y="306" width="186" height="19" rx="9.5" fill="#132238" />
-  <rect x="163" y="349" width="112" height="19" rx="9.5" fill="#132238" />
+  <!-- maskable 전용. 지도는 모서리까지 꽉 채우고(안드로이드가 자기 마스크를 덧씌운다),
+       핀은 90% 로 줄여 가운데 지름 80% 안전 원 안에만 둔다. 둥근 모서리는 icon.svg 쪽에 있다 (D-66) -->
+  <rect width="512" height="512" fill="#F5EEE4" />
+  <path d="M-40 540 C 120 470, 300 560, 560 450" fill="none" stroke="#EADCC8" stroke-width="56" />
+  <rect x="34" y="40" width="120" height="96" rx="18" fill="#E4EBD6" />
+  <path d="M-20 380 L 540 150" fill="none" stroke="#FFFFFF" stroke-width="30" />
+  <path d="M360 -20 C 340 160, 430 320, 410 540" fill="none" stroke="#FFFFFF" stroke-width="22" />
+  <path d="M-20 196 L 300 236" fill="none" stroke="#FFFFFF" stroke-width="14" />
+  <path d="M110 -20 L 150 540" fill="none" stroke="#FFFFFF" stroke-width="14" />
+  <g transform="translate(256 256) scale(0.9) translate(-256 -256)">
+    <ellipse cx="256" cy="446" rx="54" ry="14" fill="#E2D3BF" />
+    <path d="M256 440 C 214 378 132 304 132 212 A124 124 0 0 1 380 212 C 380 304 298 378 256 440 Z" fill="#CE4729" />
+    <rect x="188" y="124" width="136" height="182" rx="22" fill="#FFFFFF" />
+    <rect x="206" y="142" width="100" height="40" rx="9" fill="#CE4729" />
+    <rect x="206" y="200" width="40" height="40" rx="10" fill="#CE4729" />
+    <rect x="266" y="200" width="40" height="40" rx="10" fill="#CE4729" />
+    <rect x="206" y="256" width="40" height="40" rx="10" fill="#CE4729" />
+    <rect x="266" y="256" width="40" height="40" rx="10" fill="#132238" />
+  </g>
 </svg>

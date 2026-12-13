@@ -1,16 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="TripCount">
   <title>TripCount</title>
-  <!-- 디자인 원칙 '위는 여행, 아래는 가계부' 를 그대로 둔다. 사용자가 교체할 자리다 -->
+  <!-- 지도 위 계산기 핀: 지도·핀은 여행, 계산기는 가계부. 특정 나라를 떠올리지 않게 했다 (D-66) -->
   <defs>
     <clipPath id="squircle">
       <rect width="512" height="512" rx="116" />
     </clipPath>
   </defs>
   <g clip-path="url(#squircle)">
-    <rect width="512" height="512" fill="#FFE4D6" />
-    <rect y="256" width="512" height="256" fill="#FFFFFF" />
-    <circle cx="256" cy="170" r="74" fill="#CE4729" />
-    <rect x="140" y="318" width="232" height="24" rx="12" fill="#132238" />
-    <rect x="140" y="372" width="140" height="24" rx="12" fill="#132238" />
+    <!-- 지도: 모래색 땅, 물길, 공원, 흰 길 -->
+    <rect width="512" height="512" fill="#F5EEE4" />
+    <path d="M-40 540 C 120 470, 300 560, 560 450" fill="none" stroke="#EADCC8" stroke-width="56" />
+    <rect x="34" y="40" width="120" height="96" rx="18" fill="#E4EBD6" />
+    <path d="M-20 380 L 540 150" fill="none" stroke="#FFFFFF" stroke-width="30" />
+    <path d="M360 -20 C 340 160, 430 320, 410 540" fill="none" stroke="#FFFFFF" stroke-width="22" />
+    <path d="M-20 196 L 300 236" fill="none" stroke="#FFFFFF" stroke-width="14" />
+    <path d="M110 -20 L 150 540" fill="none" stroke="#FFFFFF" stroke-width="14" />
+    <!-- 핀과 그림자 -->
+    <ellipse cx="256" cy="446" rx="54" ry="14" fill="#E2D3BF" />
+    <path d="M256 440 C 214 378 132 304 132 212 A124 124 0 0 1 380 212 C 380 304 298 378 256 440 Z" fill="#CE4729" />
+    <!-- 계산기: 창은 비워 둔다(홈 화면 크기에서 글자가 뭉개진다) -->
+    <rect x="188" y="124" width="136" height="182" rx="22" fill="#FFFFFF" />
+    <rect x="206" y="142" width="100" height="40" rx="9" fill="#CE4729" />
+    <rect x="206" y="200" width="40" height="40" rx="10" fill="#CE4729" />
+    <rect x="266" y="200" width="40" height="40" rx="10" fill="#CE4729" />
+    <rect x="206" y="256" width="40" height="40" rx="10" fill="#CE4729" />
+    <rect x="266" y="256" width="40" height="40" rx="10" fill="#132238" />
   </g>
 </svg>
