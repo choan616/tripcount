@@ -80,8 +80,10 @@
   <body>
     <div id="splash" aria-hidden="true">
       <!-- 두 그림을 합치면 public/icons/icon.svg 와 같아야 한다(src/pwa/splash.test.ts 가 맞춰 본다) -->
-      <svg id="splash-map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" preserveAspectRatio="xMidYMid slice">
-        <g>
+      <svg id="splash-map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 760" preserveAspectRatio="xMidYMid slice">
+        <!-- 세로로 긴 화면에 맞춰 아이콘 지도를 위아래로 이어 그린다. 화면 높이에 맞춰 약 1.1배 (D-70) -->
+        <rect width="512" height="760" fill="#F5EEE4" />
+        <g data-icon-map transform="translate(0 124)">
           <!-- 지도: 모래색 땅, 물길, 공원, 흰 길 -->
           <rect width="512" height="512" fill="#F5EEE4" />
           <path d="M-40 540 C 120 470, 300 560, 560 450" fill="none" stroke="#EADCC8" stroke-width="56" />
@@ -91,6 +93,12 @@
           <path d="M-20 196 L 300 236" fill="none" stroke="#FFFFFF" stroke-width="14" />
           <path d="M110 -20 L 150 540" fill="none" stroke="#FFFFFF" stroke-width="14" />
         </g>
+        <!-- 아이콘 밖으로 이은 부분: 위쪽 공원, 길 이음 -->
+        <rect x="170" y="26" width="112" height="64" rx="18" fill="#E4EBD6" />
+        <path d="M-20 64 L 540 34" fill="none" stroke="#FFFFFF" stroke-width="14" />
+        <path d="M-20 736 L 540 716" fill="none" stroke="#FFFFFF" stroke-width="14" />
+        <path d="M102 -10 L 158 770" fill="none" stroke="#FFFFFF" stroke-width="14" />
+        <path d="M373 -10 L 360 104 M410 664 L 400 770" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" />
       </svg>
       <svg id="splash-pin" xmlns="http://www.w3.org/2000/svg" viewBox="120 80 272 384">
         <g>
