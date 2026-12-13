@@ -42,14 +42,17 @@ export function DayMap({
   open,
   onToggle,
   focus = null,
+  aside = null,
 }: {
   stops: readonly MapStop[]
   missing: readonly ScheduleItem[]
   tripId: string
   open: boolean
   onToggle: (open: boolean) => void
-  /** 목록의 지도 버튼으로 고른 핀 — 지도 카드를 화면에 들이고 그 핀으로 옮긴다(D-73) */
+  /** 목록에서 누른 일정의 핀 — 지도 카드를 화면에 들이고 그 핀으로 옮긴다(D-73) */
   focus?: MapFocus | null
+  /** 지도 머리줄 오른쪽 — 구글 지도 '동선 열기'(D-78) */
+  aside?: React.ReactNode
 }): React.JSX.Element {
   /** 지도를 못 그렸을 때 까닭. staleApp 이면 새 버전이 나와 앱을 새로 열어야 한다 */
   const [failed, setFailed] = useState<{ reason: string; staleApp: boolean } | null>(null)
@@ -61,19 +64,22 @@ export function DayMap({
   const [big, setBig] = useState(false)
   return (
     <div className="day-map" ref={card}>
-      <button
-        type="button"
-        className="day-map-toggle"
-        aria-expanded={open}
-        onClick={() => {
-          setFailed(null) // 접었다 펴면 다시 불러 본다
-          onToggle(!open)
-        }}
-      >
-        <Icon name="map" size={18} />
-        <span>지도{stops.length > 0 ? ` · ${stops.length}곳` : ''}</span>
-        <Icon name={open ? 'up' : 'down'} size={16} />
-      </button>
+      <div className="day-map-head">
+        <button
+          type="button"
+          className="day-map-toggle"
+          aria-expanded={open}
+          onClick={() => {
+            setFailed(null) // 접었다 펴면 다시 불러 본다
+            onToggle(!open)
+          }}
+        >
+          <Icon name="map" size={18} />
+          <span>지도{stops.length > 0 ? ` · ${stops.length}곳` : ''}</span>
+          <Icon name={open ? 'up' : 'down'} size={16} />
+        </button>
+        {aside}
+      </div>
       {open && (
         <>
           {stops.length === 0 ? (

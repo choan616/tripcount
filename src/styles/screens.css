@@ -394,6 +394,13 @@
   color: inherit;
   text-decoration: none;
 }
+/* 위치가 있는 일정은 버튼(누르면 지도 핀으로, D-78) — 링크와 똑같이 보이게 */
+button.timeline-main {
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+}
 .add-item {
   margin-top: 8px;
 }
@@ -1894,6 +1901,17 @@ button.notice-link {
   margin: 6px 0 8px;
   /* 목록의 지도 버튼으로 카드를 화면에 들일 때 아이폰 흐림 띠(D-51) 아래에 멈춘다 */
   scroll-margin-top: calc(var(--safe-top) + 12px);
+}
+/* 지도 접기 버튼과 구글 지도 '동선 열기'를 한 줄에(D-78) */
+.day-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.day-map-head .chip-row {
+  margin: 0;
 }
 .day-map-toggle {
   display: inline-flex;

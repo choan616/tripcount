@@ -1,4 +1,4 @@
-// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, '지도에서 보기'(위치가 있으면 앱 안 하루 지도, 없으면 구글 지도)와 '동선 열기'(구글 지도), 하루 지도(번호 핀·직선, 처음엔 펼침) (F-03·04·12·27, D-54·55)
+// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, 일정 누르기(위치가 있으면 앱 안 하루 지도의 그 핀, 없으면 편집)와 편집 아이콘, 지도 머리줄의 '동선 열기'(구글 지도), 하루 지도(번호 핀·직선, 처음엔 펼침) (F-03·04·12·27, D-54·55)
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
@@ -9,7 +9,7 @@ import { listScheduleItems, moveScheduleItem } from '../db/trips.ts'
 import { sameCurrencyTotal, sumSpending } from '../expense/convert.ts'
 import { formatMoney } from '../money.ts'
 import { mapStops, type MapFocus } from '../map/route.ts'
-import { placeSearchUrl, routeStopCount, routeUrls } from '../maps.ts'
+import { routeStopCount, routeUrls } from '../maps.ts'
 import { dayTabs, initialTabKey, itemsForTab, type DayTab } from '../schedule/days.ts'
 import { outOfOrderTimes, slotAt } from '../schedule/order.ts'
 import { daySpending } from '../schedule/spending.ts'
@@ -35,7 +35,7 @@ function RouteLinks({ items }: { items: ScheduleItem[] }): React.JSX.Element | n
   if (urls.length === 0) return null
   const count = routeStopCount(items)
   return (
-    <div className="chip-row">
+    <div className="chip-row route-links">
       {urls.map((url, i) => (
         <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="route-chip">
           <Icon name="route" size={16} />
@@ -79,12 +79,26 @@ function ItemRow({
   timeOff: boolean
   /** 하루 지도를 펼쳤을 때 이 일정의 핀 번호. 위치가 없거나 지도를 접었으면 undefined */
   pinNumber: number | undefined
-  /** 위치(좌표)가 있는 일정이면 지도 버튼이 앱 안 하루 지도에서 이 핀을 보인다(D-73). 없으면 구글 지도로 넘긴다 */
+  /** 위치(좌표)가 있는 일정이면 일정을 누를 때 앱 안 하루 지도에서 이 핀을 보인다(D-73·78). 없으면 누르면 편집으로 간다 */
   onShowOnMap: (() => void) | undefined
   dragProps: React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  const mapUrl = placeSearchUrl(item)
+  const editPath = `/trips/${tripId}/schedule/${item.id}`
+  const mainContent = (
+    <>
+      <div className="row-title">
+        {pinNumber !== undefined && (
+          <span className="map-pin map-pin-inline num" aria-label={`지도 핀 ${pinNumber}`}>
+            {pinNumber}
+          </span>
+        )}
+        {item.title}
+      </div>
+      {item.place !== undefined && <div className="row-sub">{item.place}</div>}
+      {item.memo !== undefined && <div className="row-memo">{item.memo}</div>}
+    </>
+  )
   return (
     <li className="timeline-row" data-drop-id={item.id} data-drop-active={dropActive || undefined} data-drop-side={dropSide} {...dragProps}>
       <div className="timeline-time num" data-off={timeOff || undefined} title={timeOff ? '앞 일정보다 이른 시간이에요' : undefined}>
@@ -94,27 +108,19 @@ function ItemRow({
       </div>
       <div className="timeline-body">
         <div className="timeline-head">
-          <Link to={`/trips/${tripId}/schedule/${item.id}`} className="timeline-main" draggable={false}>
-            <div className="row-title">
-              {pinNumber !== undefined && (
-                <span className="map-pin map-pin-inline num" aria-label={`지도 핀 ${pinNumber}`}>
-                  {pinNumber}
-                </span>
-              )}
-              {item.title}
-            </div>
-            {item.place !== undefined && <div className="row-sub">{item.place}</div>}
-            {item.memo !== undefined && <div className="row-memo">{item.memo}</div>}
-          </Link>
           {onShowOnMap !== undefined ? (
-            <button type="button" className="icon-button" onClick={onShowOnMap} aria-label={`${item.title} 지도에서 보기`}>
-              <Icon name="map" size={20} />
+            // 위치가 있는 일정은 누르면 앱 안 지도의 그 핀으로(D-78). 길게 눌러 끌기는 그대로
+            <button type="button" className="timeline-main" onClick={onShowOnMap} aria-label={`${item.title} 지도에서 보기`}>
+              {mainContent}
             </button>
-          ) : mapUrl !== null && (
-            <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="icon-button" aria-label={`${item.title} 지도에서 보기`}>
-              <Icon name="map" size={20} />
-            </a>
+          ) : (
+            <Link to={editPath} className="timeline-main" draggable={false}>
+              {mainContent}
+            </Link>
           )}
+          <Link to={editPath} className="icon-button" draggable={false} aria-label={`${item.title} 편집`}>
+            <Icon name="edit" size={20} />
+          </Link>
         </div>
         {expenses.length > 0 && (
           <button type="button" className="spend-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -260,8 +266,9 @@ export default function ScheduleScreen(): React.JSX.Element {
                 </span>
               )}
             </div>
-            <RouteLinks items={dayItems} />
-            {dayItems.length > 0 && <DayMap stops={stops} missing={missing} tripId={trip.id} open={mapOpen} onToggle={setMapOpen} focus={mapFocus} />}
+            {dayItems.length > 0 && (
+              <DayMap stops={stops} missing={missing} tripId={trip.id} open={mapOpen} onToggle={setMapOpen} focus={mapFocus} aside={<RouteLinks items={dayItems} />} />
+            )}
             {dayItems.length > 1 && <p className="timeline-hint">길게 눌러 끌면 순서를 바꿀 수 있어요</p>}
             {dayItems.length === 0 ? (
               <p className="empty-text">이날 일정이 없어요.</p>
