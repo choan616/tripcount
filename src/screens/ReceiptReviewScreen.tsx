@@ -67,8 +67,8 @@ function ReceiptCard({
   if (status === 'reading') {
     return (
       <li className="receipt-card" data-status="reading">
-        <img className="receipt-thumb" src={card.url} alt="" />
-        <div className="receipt-main">
+        <div className="receipt-head">
+          <img className="receipt-thumb" src={card.url} alt="" />
           <p className="receipt-reading">읽는 중…</p>
         </div>
         <button type="button" className="icon-button receipt-remove" aria-label="이 영수증 빼기" onClick={() => removeCard(card.id)}>
@@ -80,40 +80,50 @@ function ReceiptCard({
 
   return (
     <li className="receipt-card" data-status={status}>
-      <button type="button" className="receipt-thumb-button" aria-label="사진에서 합계 영역 지정" onClick={() => onRegion(card, 'amount')}>
-        <img className="receipt-thumb" src={card.url} alt="" />
-      </button>
-      <div className="receipt-main">
-        <div className={`receipt-status receipt-status-${status}`}>
-          {STATUS_LABEL[status]}
-          {status === 'review' && isLow('amount') && candidates.length > 1 && ` · 합계 후보 ${candidates.length}개`}
+      <div className="receipt-head">
+        <button type="button" className="receipt-thumb-button" aria-label="사진에서 합계 영역 지정" onClick={() => onRegion(card, 'amount')}>
+          <img className="receipt-thumb" src={card.url} alt="" />
+        </button>
+        <div className="receipt-head-text">
+          <div className={`receipt-status receipt-status-${status}`}>
+            {STATUS_LABEL[status]}
+            {status === 'review' && isLow('amount') && candidates.length > 1 && ` · 합계 후보 ${candidates.length}개`}
+          </div>
+          {status === 'manual' && <p className="receipt-note">{card.error !== null ? '사진을 읽지 못했어요.' : '사진이 흐리거나 손글씨 영수증일 수 있어요.'} 금액을 직접 적거나 영역을 지정해 주세요.</p>}
         </div>
-        {status === 'manual' && <p className="receipt-note">{card.error !== null ? '사진을 읽지 못했어요.' : '사진이 흐리거나 손글씨 영수증일 수 있어요.'} 금액을 직접 적거나 영역을 지정해 주세요.</p>}
+      </div>
 
-        <div className="receipt-amount-row">
-          <select
-            className="currency-select receipt-currency"
-            aria-label="통화"
-            value={form.currency}
-            onChange={(e) => patchForm({ currency: e.target.value, rate: '', amountHome: '' })}
-          >
-            {currencies.map((c) => (
-              <option key={c} value={c}>
-                {c} {currencySymbol(c).trim()}
-              </option>
-            ))}
-          </select>
-          <AmountField
-            className={`receipt-amount num${isLow('amount') ? ' is-low' : ''}`}
-            currency={form.currency}
-            aria-label="합계 금액"
-            value={form.amount}
-            placeholder="금액"
-            onChange={(amount) => patchForm({ amount }, 'amount')}
-          />
-          <button type="button" className="text-button receipt-region" onClick={() => onRegion(card, 'amount')}>
-            영역 지정
-          </button>
+      {/* 숫자 칸은 사진 옆이 아니라 카드 폭을 다 쓴다. 사진 옆에 두면 금액이 '1,'까지만 보였다 (D-77) */}
+      <div className="receipt-main">
+        <div className="receipt-field">
+          <div className="receipt-field-head">
+            <span className="receipt-field-label">합계 금액</span>
+            <button type="button" className="text-button receipt-region" onClick={() => onRegion(card, 'amount')}>
+              영역 지정
+            </button>
+          </div>
+          <div className="receipt-amount-row">
+            <select
+              className="currency-select receipt-currency"
+              aria-label="통화"
+              value={form.currency}
+              onChange={(e) => patchForm({ currency: e.target.value, rate: '', amountHome: '' })}
+            >
+              {currencies.map((c) => (
+                <option key={c} value={c}>
+                  {c} {currencySymbol(c).trim()}
+                </option>
+              ))}
+            </select>
+            <AmountField
+              className={`receipt-amount num${isLow('amount') ? ' is-low' : ''}`}
+              currency={form.currency}
+              aria-label="합계 금액"
+              value={form.amount}
+              placeholder="금액"
+              onChange={(amount) => patchForm({ amount }, 'amount')}
+            />
+          </div>
         </div>
 
         {isLow('amount') && candidates.length > 1 && (
@@ -132,39 +142,47 @@ function ReceiptCard({
           </div>
         )}
 
-        <div className="receipt-row">
-          <input
-            type="date"
-            className={`entry-input num${isLow('date') ? ' is-low' : ''}`}
-            aria-label="날짜"
-            value={form.date}
-            onChange={(e) => patchForm({ date: e.target.value }, 'date')}
-          />
-          <input
-            type="time"
-            className={`entry-input num${isLow('time') ? ' is-low' : ''}`}
-            aria-label="시간"
-            value={form.time}
-            onChange={(e) => patchForm({ time: e.target.value }, 'time')}
-          />
-          <button type="button" className="text-button receipt-region" onClick={() => onRegion(card, 'date')}>
-            영역 지정
-          </button>
+        <div className="receipt-field">
+          <div className="receipt-field-head">
+            <span className="receipt-field-label">날짜·시간</span>
+            <button type="button" className="text-button receipt-region" onClick={() => onRegion(card, 'date')}>
+              영역 지정
+            </button>
+          </div>
+          <div className="receipt-row receipt-date-row">
+            <input
+              type="date"
+              className={`receipt-input num${isLow('date') ? ' is-low' : ''}`}
+              aria-label="날짜"
+              value={form.date}
+              onChange={(e) => patchForm({ date: e.target.value }, 'date')}
+            />
+            <input
+              type="time"
+              className={`receipt-input num${isLow('time') ? ' is-low' : ''}`}
+              aria-label="시간"
+              value={form.time}
+              onChange={(e) => patchForm({ time: e.target.value }, 'time')}
+            />
+          </div>
         </div>
         {isLow('date') && <p className="receipt-hint">날짜를 확실히 못 읽었어요. 맞으면 아래 '이대로 맞아요'를 눌러 주세요.</p>}
 
-        <div className="receipt-row">
+        <div className="receipt-field">
+          <div className="receipt-field-head">
+            <span className="receipt-field-label">가게</span>
+            <button type="button" className="text-button receipt-region" onClick={() => onRegion(card, 'merchant')}>
+              영역 지정
+            </button>
+          </div>
           <input
-            className={`entry-input receipt-merchant${isLow('merchant') ? ' is-low' : ''}`}
+            className={`receipt-input${isLow('merchant') ? ' is-low' : ''}`}
             aria-label="가게"
             value={form.merchant}
             placeholder="가게"
             maxLength={60}
             onChange={(e) => patchForm({ merchant: e.target.value }, 'merchant')}
           />
-          <button type="button" className="text-button receipt-region" onClick={() => onRegion(card, 'merchant')}>
-            영역 지정
-          </button>
         </div>
 
         <div className="receipt-row">

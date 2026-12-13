@@ -1,19 +1,20 @@
-// S8 영역 지정 — 영수증 사진 위에 한 손가락으로 사각형을 긋고(두 손가락은 확대·이동) 손을 떼면 그 부분만 다시 읽어 필드 하나를 채운다 (F-24)
+// S8 영역 지정 — 손가락에서 떨어진 점 두 개(시작·끝 모서리)로 사각형을 정하고(두 손가락은 확대·이동) 손을 떼면 그 부분만 다시 읽어 필드 하나를 채운다 (F-24, D-76)
 import { useRef, useState } from 'react'
 import type { Region } from '../ocr/engine.ts'
 import type { RegionField, RegionValue } from '../receipt/region.ts'
 import { REGION_FIELD_LABEL } from '../receipt/region.ts'
+import { isTooSmall, movePoint, nearerCorner, rectFrom, type Corner, type Point } from '../receipt/regionPointer.ts'
 import { Icon } from '../ui/icons.tsx'
 
 type ReadState = { status: 'idle' } | { status: 'reading' } | { status: 'read'; value: RegionValue } | { status: 'failed'; message: string }
 
-interface Point {
-  x: number
-  y: number
-}
+type Corners = { start: Point | null; end: Point | null }
 
+const NO_POINTS: Corners = { start: null, end: null }
 const MIN_SCALE = 1
 const MAX_SCALE = 6
+/** 첫 점을 손가락보다 이만큼(px) 위에 띄운다 */
+const POINTER_LIFT = 56
 
 export default function RegionPicker({
   imageUrl,
@@ -31,18 +32,25 @@ export default function RegionPicker({
   const stageRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLImageElement>(null)
   const pointers = useRef(new Map<number, Point>())
-  const drawStart = useRef<Point | null>(null)
+  // 지금 끌고 있는 모서리와 손가락의 마지막 화면 위치 — 점은 손가락이 움직인 만큼만 따라간다
+  const drag = useRef<{ corner: Corner; last: Point } | null>(null)
   const pinch = useRef<{ dist: number; mid: Point; scale: number; tx: number; ty: number } | null>(null)
   const [view, setView] = useState({ scale: 1, tx: 0, ty: 0 })
-  const [rect, setRectState] = useState<Region | null>(null)
-  // 손을 뗄 때 마지막 사각형을 바로 읽으려고 값을 ref 에도 둔다(상태는 다음 그리기에서야 바뀐다)
-  const rectRef = useRef<Region | null>(null)
-  const setRect = (r: Region | null): void => {
-    rectRef.current = r
-    setRectState(r)
+  // 손을 뗄 때 마지막 점을 바로 읽으려고 값을 ref 에도 둔다(상태는 다음 그리기에서야 바뀐다)
+  const [points, setPointsState] = useState<Corners>(NO_POINTS)
+  const pointsRef = useRef<Corners>(NO_POINTS)
+  const setPoints = (next: Corners): void => {
+    pointsRef.current = next
+    setPointsState(next)
   }
+  const [active, setActive] = useState<Corner | null>(null)
   const [state, setState] = useState<ReadState>({ status: 'idle' })
   const readSeq = useRef(0)
+
+  function imageSize(): { width: number; height: number } {
+    const box = imageRef.current?.getBoundingClientRect()
+    return box === undefined ? { width: 0, height: 0 } : { width: box.width, height: box.height }
+  }
 
   /** 화면 좌표 → 사진 기준 0~1. 변환(확대·이동)이 걸린 뒤의 실제 위치로 잰다 */
   function toImage(p: Point): Point {
@@ -59,28 +67,47 @@ export default function RegionPicker({
   function startPinch(): void {
     const [a, b] = [...pointers.current.values()]
     if (a === undefined || b === undefined) return
-    drawStart.current = null
+    // 끝점을 막 놓기 시작한 참이면(아직 점 하나) 끝점을 거둔다
+    const { start, end } = pointsRef.current
+    if (drag.current?.corner === 'end' && start !== null && end !== null && isTooSmall(rectFrom(start, end))) setPoints({ start, end: null })
+    drag.current = null
+    setActive(null)
     const mid = toStage({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
     pinch.current = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, mid, ...view }
   }
 
   function onPointerDown(e: React.PointerEvent): void {
     e.currentTarget.setPointerCapture(e.pointerId)
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    const finger = { x: e.clientX, y: e.clientY }
+    pointers.current.set(e.pointerId, finger)
     if (pointers.current.size === 1) {
       readSeq.current++
       setState({ status: 'idle' })
-      drawStart.current = toImage({ x: e.clientX, y: e.clientY })
+      const { start, end } = pointsRef.current
+      let corner: Corner
+      if (start === null) {
+        // 첫 점은 손가락 조금 위에 띄워 손가락에 가리지 않게 한다
+        setPoints({ start: toImage({ x: finger.x, y: finger.y - POINTER_LIFT }), end: null })
+        corner = 'start'
+      } else if (end === null) {
+        // 끝점은 시작점에서 출발해 손가락이 움직인 만큼 늘어난다
+        setPoints({ start, end: start })
+        corner = 'end'
+      } else {
+        corner = nearerCorner(toImage(finger), start, end, imageSize())
+      }
+      drag.current = { corner, last: finger }
+      setActive(corner)
     } else if (pointers.current.size === 2) {
-      // 두 번째 손가락이 닿으면 그리던 사각형을 접고 확대·이동으로 바꾼다
-      setRect(null)
+      // 두 번째 손가락이 닿으면 점 옮기기를 멈추고 확대·이동으로 바꾼다
       startPinch()
     }
   }
 
   function onPointerMove(e: React.PointerEvent): void {
     if (!pointers.current.has(e.pointerId)) return
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    const finger = { x: e.clientX, y: e.clientY }
+    pointers.current.set(e.pointerId, finger)
     const p = pinch.current
     if (p !== null && pointers.current.size >= 2) {
       const [a, b] = [...pointers.current.values()]
@@ -92,10 +119,13 @@ export default function RegionPicker({
       setView({ scale, tx: mid.x - (p.mid.x - p.tx) * k, ty: mid.y - (p.mid.y - p.ty) * k })
       return
     }
-    const start = drawStart.current
-    if (start === null) return
-    const end = toImage({ x: e.clientX, y: e.clientY })
-    setRect({ x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width: Math.abs(end.x - start.x), height: Math.abs(end.y - start.y) })
+    const d = drag.current
+    if (d === null) return
+    const current = pointsRef.current[d.corner]
+    if (current === null) return
+    const moved = movePoint(current, finger.x - d.last.x, finger.y - d.last.y, imageSize())
+    d.last = finger
+    setPoints({ ...pointsRef.current, [d.corner]: moved })
   }
 
   function onPointerUp(e: React.PointerEvent): void {
@@ -104,13 +134,15 @@ export default function RegionPicker({
       if (pointers.current.size < 2) pinch.current = null
       return
     }
-    const start = drawStart.current
-    const drawn = rectRef.current
-    drawStart.current = null
-    if (start === null || drawn === null) return
-    // 너무 작은 사각형은 손이 스친 것으로 본다
-    if (drawn.width < 0.02 || drawn.height < 0.005) {
-      setRect(null)
+    if (drag.current === null) return
+    drag.current = null
+    setActive(null)
+    const { start, end } = pointsRef.current
+    // 시작점만 놓았으면 끝점을 기다린다
+    if (start === null || end === null) return
+    const drawn = rectFrom(start, end)
+    if (isTooSmall(drawn)) {
+      setPoints({ start, end: null })
       return
     }
     void runRead(drawn)
@@ -122,7 +154,7 @@ export default function RegionPicker({
     try {
       const value = await read(region)
       if (seq !== readSeq.current) return
-      setState(value === null ? { status: 'failed', message: '이 영역에서 값을 못 읽었어요. 조금 넓게 다시 그어 주세요.' } : { status: 'read', value })
+      setState(value === null ? { status: 'failed', message: '이 영역에서 값을 못 읽었어요. 점을 끌어 조금 넓혀 주세요.' } : { status: 'read', value })
     } catch (err) {
       if (seq !== readSeq.current) return
       setState({ status: 'failed', message: `읽지 못했어요. ${err instanceof Error ? err.message : ''}` })
@@ -131,9 +163,17 @@ export default function RegionPicker({
 
   function reset(): void {
     readSeq.current++
-    setRect(null)
+    setPoints(NO_POINTS)
     setState({ status: 'idle' })
   }
+
+  const rect = points.start !== null && points.end !== null ? rectFrom(points.start, points.end) : null
+  const idleHint =
+    points.start === null
+      ? `화면에 손가락을 대면 위에 점이 떠요. 문질러서 점을 ${REGION_FIELD_LABEL[field]} 줄의 한쪽 모서리에 맞추고 손을 떼세요. 두 손가락으로 키울 수 있어요.`
+      : points.end === null
+        ? '이제 화면을 문질러 반대쪽 모서리까지 늘리고 손을 떼세요.'
+        : '점을 끌어 모서리를 고칠 수 있어요.'
 
   return (
     <div className="region-picker" role="dialog" aria-modal="true" aria-label={`${REGION_FIELD_LABEL[field]} 영역 지정`}>
@@ -164,11 +204,23 @@ export default function RegionPicker({
                 style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%` }}
               />
             )}
+            {(['start', 'end'] as const).map((corner) => {
+              const p = points[corner]
+              if (p === null) return null
+              return (
+                <div
+                  key={corner}
+                  className={`region-point${active === corner ? ' is-active' : ''}`}
+                  // 사진과 같이 확대되지 않게 거꾸로 줄여 늘 같은 크기로 보인다
+                  style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: `translate(-50%, -50%) scale(${1 / view.scale})` }}
+                />
+              )
+            })}
           </div>
         </div>
       </div>
       <footer className="region-footer" aria-live="polite">
-        {state.status === 'idle' && <p className="region-hint">{REGION_FIELD_LABEL[field]}이 있는 줄을 손가락으로 그어 주세요. 두 손가락으로 키울 수 있어요.</p>}
+        {state.status === 'idle' && <p className="region-hint">{idleHint}</p>}
         {state.status === 'reading' && <p className="region-hint">읽는 중…</p>}
         {state.status === 'failed' && <p className="region-hint">{state.message}</p>}
         {state.status === 'read' && (
@@ -177,7 +229,7 @@ export default function RegionPicker({
           </p>
         )}
         <div className="button-row">
-          <button type="button" className="text-button" onClick={reset} disabled={rect === null}>
+          <button type="button" className="text-button" onClick={reset} disabled={points.start === null}>
             다시 그리기
           </button>
           <button type="button" className="primary-button" disabled={state.status !== 'read'} onClick={() => state.status === 'read' && onApply(state.value)}>
