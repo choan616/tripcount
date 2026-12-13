@@ -1799,6 +1799,8 @@ button.notice-link {
 
 .day-map {
   margin: 6px 0 8px;
+  /* 목록의 지도 버튼으로 카드를 화면에 들일 때 아이폰 흐림 띠(D-51) 아래에 멈춘다 */
+  scroll-margin-top: calc(var(--safe-top) + 12px);
 }
 .day-map-toggle {
   display: inline-flex;

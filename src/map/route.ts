@@ -9,6 +9,12 @@ export interface MapStop extends LatLng {
   title: string
 }
 
+/** 하루 지도에서 보일 핀 하나. seq 가 바뀔 때마다 그 핀으로 옮긴다(같은 핀을 다시 눌러도) */
+export interface MapFocus {
+  id: string
+  seq: number
+}
+
 export function hasCoords(item: Pick<ScheduleItem, 'lat' | 'lng'>): item is { lat: number; lng: number } {
   return item.lat !== undefined && item.lng !== undefined && isValidLatLng({ lat: item.lat, lng: item.lng })
 }

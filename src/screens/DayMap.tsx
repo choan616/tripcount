@@ -1,8 +1,8 @@
 // S3 하루 지도 — 위치가 있는 일정을 그날 순서대로 번호 핀으로 찍고 직선으로 잇는 접이식 카드 (v1-2, D-54)
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ScheduleItem } from '../db/schema.ts'
-import type { MapStop } from '../map/route.ts'
+import type { MapFocus, MapStop } from '../map/route.ts'
 import { LazyMapView } from '../map/LazyMapView.tsx'
 import { Icon } from '../ui/icons.tsx'
 
@@ -40,18 +40,25 @@ export function DayMap({
   tripId,
   open,
   onToggle,
+  focus = null,
 }: {
   stops: readonly MapStop[]
   missing: readonly ScheduleItem[]
   tripId: string
   open: boolean
   onToggle: (open: boolean) => void
+  /** 목록의 지도 버튼으로 고른 핀 — 지도 카드를 화면에 들이고 그 핀으로 옮긴다(D-73) */
+  focus?: MapFocus | null
 }): React.JSX.Element {
   const [failed, setFailed] = useState(false)
+  const card = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (focus !== null) card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [focus?.seq])
   /** 평소엔 낮게, 누르면 크게 — 이번 실행 동안 날짜를 바꿔도 그대로 */
   const [big, setBig] = useState(false)
   return (
-    <div className="day-map">
+    <div className="day-map" ref={card}>
       <button
         type="button"
         className="day-map-toggle"
@@ -85,7 +92,7 @@ export function DayMap({
             </>
           ) : (
             <div className={big ? 'day-map-box big' : 'day-map-box'}>
-              <LazyMapView stops={stops} cooperative refit={big} label="이날 일정 지도" onFail={() => setFailed(true)} />
+              <LazyMapView stops={stops} focus={focus} cooperative refit={big} label="이날 일정 지도" onFail={() => setFailed(true)} />
               <button type="button" className="day-map-size" aria-pressed={big} onClick={() => setBig(!big)}>
                 {big ? '작게 보기' : '크게 보기'}
               </button>

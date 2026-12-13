@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Feature, LineString } from 'geojson'
 import type { GeoJSONSource, Map as MlMap, Marker } from 'maplibre-gl'
 import type { LatLng } from './nominatim.ts'
-import { boundsOf, type MapStop } from './route.ts'
+import { boundsOf, type MapFocus, type MapStop } from './route.ts'
 
 /** 공식 빠른 시작(openfreemap.org/quick_start, 2026-12 확인)의 스타일. 키·가입 없음. 출처 표기는 스타일이 지도 구석에 넣는다 */
 export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
@@ -69,9 +69,11 @@ export interface MapViewProps {
   refit?: unknown
   /** 지도를 그리지 못했을 때 */
   onFail?: () => void
+  /** 이 번호 핀으로 옮기고 이름 말풍선을 연다. seq 가 바뀔 때마다 */
+  focus?: MapFocus | null
 }
 
-export function MapView({ stops = [], pin = null, onPick, fallbackView = null, cooperative = false, label, refit, onFail }: MapViewProps): React.JSX.Element {
+export function MapView({ stops = [], pin = null, onPick, fallbackView = null, cooperative = false, label, refit, onFail, focus = null }: MapViewProps): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<{ lib: MapLib; map: MlMap } | null>(null)
   const markers = useRef<Marker[]>([])
@@ -204,6 +206,22 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
     else if (stops.length > 1) m.map.fitBounds(boundsOf(stops)!, { padding: 48, maxZoom: 16, duration: 0 })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refit 이 바뀔 때만
   }, [ready, refit])
+
+  // 목록에서 고른 핀으로 옮기고 그 핀 말풍선만 연다. 핀을 다시 그린 뒤에 돌도록 위 효과 다음에 둔다
+  useEffect(() => {
+    const m = map.current
+    if (!ready || m === null || focus === null) return
+    const i = stops.findIndex((s) => s.id === focus.id)
+    if (i < 0) return
+    const s = stops[i]!
+    m.map.resize() // 방금 펼친 카드면 상자 크기를 먼저 맞춘다
+    m.map.easeTo({ center: [s.lng, s.lat], zoom: Math.max(m.map.getZoom(), 15), duration: 400 })
+    markers.current.forEach((marker, j) => {
+      const open = marker.getPopup()?.isOpen() ?? false
+      if ((j === i) !== open) marker.togglePopup()
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seq 가 바뀔 때·지도가 준비될 때만
+  }, [ready, focus?.seq])
 
   // 고르는 핀
   useEffect(() => {
