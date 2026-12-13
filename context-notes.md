@@ -354,3 +354,11 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 사파리가 text/csv 파일 공유를 허락하는지(canShare) 공식 문서로 확인하지 못했다. 안 되면 내려받기로 넘어간다 — 그 경우 아이폰 홈 화면 앱에서 돌아올 수 있는지가 v1-5 확인 거리.
 - 확인한 것: tsc, 테스트 322개(CSV 8개), validate:data, build, File 에 넣은 BOM 이 EF BB BF 로 써지는 것(node). 앱 JS 450kB → 453kB. 확인 못 한 것: 브라우저가 없어 화면·공유 시트·내려받기를 못 봤고, 실제 엑셀·넘버스로 열어 보지 못했다.
 - 00:01 choan: 구글 문서에서 열리게 해 달라 → CSV 는 문서가 아니라 시트로 열린다고 알리고 '구글 시트로 열기' 버튼으로 정함(D-60). `createSheetFromCsv`(drive.ts)가 multipart 업로드 메타데이터의 mimeType 을 `application/vnd.google-apps.spreadsheet` 로 줘 드라이브가 CSV 를 시트로 바꾼다. 응답의 `webViewLink` 를 링크로 보인다. 실제 드라이브를 이 환경에서 부르지 못해 한글 변환·열 나눔은 아이폰에서 본다. 앱 JS 453kB → 454kB.
+
+## 영수증 사진 공유 — 드라이브 링크 (2026-12-13, D-61)
+- choan: 정산할 때 동행자도 영수증을 봐야 할 수 있다 → 링크 방식으로 정함. 앱 안 표시는 drive.file 범위에서 남의 파일을 Picker 없이 못 읽어 하지 않았다.
+- 코드: `src/share/photos.ts`(`pushReceiptPhotos` 올리기·링크·옛 파일 정리, `grantUploadedPhotos` 나중 초대), `src/backup/drive.ts` `googlePhotoDrive`(올리기 fields=id,webViewLink, permissions POST reader sendNotificationEmail=false, about + permissions.list 로 동행자 메일), `src/share/google.ts` `syncTrip`(기록 맞추기 → 사진 → 바뀌었으면 다시 맞추기), S6 링크, S2 문구, 머리줄 오류 문구.
+- 사진 올리기가 실패해도 기록 맞추기는 끝난 것으로 둔다. 머리줄·S2 에 '영수증 사진을 올리지 못했어요'만 보이고 다음 맞추기에서 다시 올린다. 보기 권한을 못 주면 올린 파일을 지워 다음에 처음부터 한다.
+- 첫 맞추기에서 그 여행의 사진을 한꺼번에 올린다. 장수가 많으면 머리줄 '맞추는 중'이 길어진다(장마다 올리기 + 동행자 수만큼 권한).
+- 한계: 다른 기기가 단 링크가 있는 지출에 이 기기에서 사진을 붙이면 이 기기 사진은 안 올린다. 백업으로 다른 기기에 복원하면 기기 id 가 달라 옛 링크를 고치지 않는다. 여행을 지우거나 공유를 끊어도 올린 사진 파일은 드라이브에 남는다.
+- 확인한 것: tsc, 테스트(사진 11개 포함), build. 확인 못 한 것: 브라우저·구글 계정이 없어 실제 드라이브 호출은 못 해 봤다.
