@@ -32,8 +32,9 @@ export default function RegionPicker({
   const stageRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLImageElement>(null)
   const pointers = useRef(new Map<number, Point>())
-  // 지금 끌고 있는 모서리와 손가락의 마지막 화면 위치 — 점은 손가락이 움직인 만큼만 따라간다
-  const drag = useRef<{ corner: Corner; last: Point } | null>(null)
+  // 지금 끌고 있는 모서리와 손가락의 마지막 화면 위치 — 점은 손가락이 움직인 만큼만 따라간다.
+  // before 는 끌기 전 점이다. 두 번째 손가락이 닿으면(확대) 첫 손가락이 옮긴 점을 이것으로 되돌린다
+  const drag = useRef<{ corner: Corner; last: Point; before: Corners } | null>(null)
   const pinch = useRef<{ dist: number; mid: Point; scale: number; tx: number; ty: number } | null>(null)
   const [view, setView] = useState({ scale: 1, tx: 0, ty: 0 })
   // 손을 뗄 때 마지막 점을 바로 읽으려고 값을 ref 에도 둔다(상태는 다음 그리기에서야 바뀐다)
@@ -67,9 +68,8 @@ export default function RegionPicker({
   function startPinch(): void {
     const [a, b] = [...pointers.current.values()]
     if (a === undefined || b === undefined) return
-    // 끝점을 막 놓기 시작한 참이면(아직 점 하나) 끝점을 거둔다
-    const { start, end } = pointsRef.current
-    if (drag.current?.corner === 'end' && start !== null && end !== null && isTooSmall(rectFrom(start, end))) setPoints({ start, end: null })
+    // 확대하려고 두 손가락을 대는 사이 첫 손가락이 찍거나 옮긴 점은 없던 일로 한다
+    if (drag.current !== null) setPoints(drag.current.before)
     drag.current = null
     setActive(null)
     const mid = toStage({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
@@ -83,7 +83,8 @@ export default function RegionPicker({
     if (pointers.current.size === 1) {
       readSeq.current++
       setState({ status: 'idle' })
-      const { start, end } = pointsRef.current
+      const before = pointsRef.current
+      const { start, end } = before
       let corner: Corner
       if (start === null) {
         // 첫 점은 손가락 조금 위에 띄워 손가락에 가리지 않게 한다
@@ -96,7 +97,7 @@ export default function RegionPicker({
       } else {
         corner = nearerCorner(toImage(finger), start, end, imageSize())
       }
-      drag.current = { corner, last: finger }
+      drag.current = { corner, last: finger, before }
       setActive(corner)
     } else if (pointers.current.size === 2) {
       // 두 번째 손가락이 닿으면 점 옮기기를 멈추고 확대·이동으로 바꾼다
