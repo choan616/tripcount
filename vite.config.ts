@@ -86,7 +86,8 @@ export default defineConfig(({ command, isPreview }) => {
           scope: BASE,
           display: 'standalone',
           orientation: 'portrait',
-          background_color: '#FFFFFF',
+          // 안드로이드는 이 색과 아이콘·이름으로 시작 화면을 만든다. 아이폰 시작 화면(D-70)과 같은 모래색
+          background_color: '#F5EEE4',
           theme_color: '#F5EEE4',
           icons: [
             { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
@@ -101,7 +102,8 @@ export default defineConfig(({ command, isPreview }) => {
           // ocr/ — Tesseract 엔진과 언어 데이터(10MB 넘음). 프리캐시에 넣지 않는다.
           // 카메라를 안 쓰는 동안 받게 할 이유가 없고, 아래 런타임 캐시가 첫 사용 때 받는다.
           // 위의 `**/*.{js,...}` 가 .wasm.js 와 worker 를 먼저 집으므로 여기서 빼야 한다
-          globIgnores: ['**/ocr/**'],
+          // icons/splash/ — 아이폰 시작 화면 그림 13장(약 660kB). 홈 화면에 넣을 때 기기가 제 크기 한 장만 받으므로 미리 받지 않는다 (D-70)
+          globIgnores: ['**/ocr/**', '**/icons/splash/**'],
           navigateFallback: `${BASE}index.html`,
           cleanupOutdatedCaches: true,
           // injectRegister: false 로 두면 플러그인이 autoUpdate 라도 skipWaiting 을 켜 주지 않는다.

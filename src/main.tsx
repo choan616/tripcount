@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.tsx'
+import { hideSplash } from './pwa/splash.ts'
 import { startUpdateWatch } from './pwa/updates.ts'
 import ConfirmHost from './ui/ConfirmHost.tsx'
 import Toaster from './ui/Toaster.tsx'
@@ -26,3 +27,5 @@ createRoot(root).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+hideSplash()
