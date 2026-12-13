@@ -481,7 +481,8 @@
   text-align: left;
 }
 .field input:disabled {
-  background: var(--info-soft);
+  /* 꺼진 칸은 회색 바탕. 하늘색(--info-soft)은 모래색 머리와 어울리지 않았다 */
+  background: var(--surface-muted);
 }
 .field [aria-invalid='true'] {
   border-color: var(--danger);
