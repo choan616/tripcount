@@ -47,10 +47,15 @@ describe('index.html 아이폰 시작 화면', () => {
     expect(pngSize(file)).toEqual({ width: w * r, height: h * r })
   })
 
-  it('#splash 안 아이콘 그림이 public/icons/icon.svg 와 같다', () => {
+  it('#splash 의 지도·핀 두 그림을 합치면 public/icons/icon.svg 그림과 같다', () => {
     const icon = readFileSync(resolve(ROOT, 'public/icons/icon.svg'), 'utf8')
-    const body = (s: string) => /<g clip-path="url\(#[\w-]+\)">([\s\S]*?)<\/g>/.exec(s)?.[1]?.replace(/\s+/g, ' ').trim()
-    expect(body(html)).toBeTruthy()
-    expect(body(html)).toBe(body(icon))
+    const flat = (s: string | undefined) => s?.replace(/\s+/g, ' ').trim()
+    const iconBody = flat(/<g clip-path="url\(#[\w-]+\)">([\s\S]*?)<\/g>/.exec(icon)?.[1])
+    const inner = (id: string) => flat(new RegExp(`<svg id="${id}"[^>]*>\\s*<g>([\\s\\S]*?)<\\/g>`).exec(html)?.[1])
+    const map = inner('splash-map')
+    const pin = inner('splash-pin')
+    expect(map).toBeTruthy()
+    expect(pin).toBeTruthy()
+    expect(`${map ?? ''} ${pin ?? ''}`).toBe(iconBody)
   })
 })
