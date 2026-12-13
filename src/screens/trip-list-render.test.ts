@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import type { Expense, Trip } from '../db/schema.ts'
-import { FeaturedTrip } from './TripListScreen.tsx'
+import { groupTrips } from '../trip/order.ts'
+import { FeaturedTrip, TripSections } from './TripListScreen.tsx'
 
 const trip: Trip = {
   id: 't', name: '고베', startDate: '2027-01-20', endDate: '2027-01-24', countries: ['JP'], baseCurrency: 'JPY', homeCurrency: 'KRW',
@@ -74,5 +75,36 @@ describe('S1 대표 카드', () => {
     expect(render(noBudget, '2026-12-12', spent).text).not.toContain('예산')
     // 지출을 읽는 중이면 돈 줄을 그리지 않는다
     expect(render(trip, '2027-01-21', null).text).not.toContain('오늘 쓴 돈')
+  })
+})
+
+describe('S1 여행 목록 묶음 (D-67)', () => {
+  const sections = (trips: Trip[], today: string): string => {
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TripSections, { groups: groupTrips(trips, today), today, expenses: [] })))
+    return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+  }
+
+  it('여행이 하나여도 대표 여행이 \'다가오는 여행\' 제목 아래 첫 줄로 보인다', () => {
+    const text = sections([trip], '2026-12-13')
+    expect(text).toMatch(/다가오는 여행 출발까지 38일 고베/)
+  })
+
+  it('대표 여행은 목록에 한 번만 나오고 다른 여행은 제 묶음에 한 줄씩 나온다', () => {
+    const plan: Trip = { ...trip, id: 'p', name: '리스본', countries: ['PT'], createdAt: '2026-12-02T00:00' }
+    delete plan.startDate
+    delete plan.endDate
+    const later: Trip = { ...trip, id: 'l', name: '타이베이', startDate: '2027-03-01', endDate: '2027-03-03' }
+    const past: Trip = { ...trip, id: 'o', name: '오사카', startDate: '2025-12-18', endDate: '2025-12-21' }
+    const text = sections([past, plan, later, trip], '2026-12-13')
+    expect(text.match(/고베/g)).toHaveLength(1)
+    expect(text.indexOf('고베')).toBeLessThan(text.indexOf('타이베이'))
+    expect(text.indexOf('타이베이')).toBeLessThan(text.indexOf('계획 중'))
+    expect(text).toMatch(/계획 중 리스본 .*날짜 정하기 지난 여행 오사카/)
+  })
+
+  it('진행 중 여행이 있으면 \'진행 중\' 묶음 첫 줄이 대표 여행이다', () => {
+    const text = sections([trip], '2027-01-21')
+    expect(text).toMatch(/진행 중 진행 중 · 2일째 고베/)
+    expect(text).not.toContain('다가오는 여행')
   })
 })

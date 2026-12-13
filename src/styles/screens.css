@@ -18,7 +18,7 @@
 }
 .hero-list {
   background: var(--theme-list);
-  padding: calc(var(--safe-top) + 12px) var(--gutter) 28px;
+  padding: calc(var(--safe-top) + 12px) var(--gutter) 12px;
 }
 .hero-schedule {
   background: var(--theme-schedule);
@@ -85,10 +85,11 @@
   flex: none;
 }
 
-/* S1 위쪽 큰 여행 */
+/* S1 묶음 첫 줄의 큰 여행. 위 색 영역이 아니라 흰 목록 안에 두어 여행이 하나여도 목록으로 읽히게 한다 (D-67) */
 .featured {
   display: block;
-  margin-top: 20px;
+  padding: 12px 0 20px;
+  border-bottom: 1px solid var(--rule);
   color: inherit;
   text-decoration: none;
 }
@@ -99,7 +100,7 @@
 }
 .featured-name {
   margin-top: 4px;
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -108,9 +109,9 @@
   font-size: var(--size-sub);
   color: var(--ink-sub);
 }
-/* S1 대표 카드 돈 줄 (F-13). 진행 막대는 --info, 넘으면 --danger(D-15, --accent 는 3:1 미달) */
+/* S1 대표 줄 돈 줄 (F-13). 진행 막대는 --ink(D-67, 처음엔 --info), 넘으면 --danger(D-15, --accent 는 3:1 미달) */
 .featured-money {
-  margin-top: 40px;
+  margin-top: 24px;
 }
 .featured-today-label {
   font-size: var(--size-sub);
@@ -154,12 +155,12 @@
   margin-top: 12px;
   overflow: hidden;
   border-radius: 3px;
-  background: var(--surface);
+  background: var(--rule);
 }
 .budget-fill {
   height: 100%;
   border-radius: 3px;
-  background: var(--info);
+  background: var(--ink);
 }
 .budget-fill.is-over {
   background: var(--danger);
@@ -172,7 +173,7 @@
 .sub {
   color: var(--ink-sub);
 }
-.hero-empty {
+.list-empty {
   margin: 28px 0 0;
   font-size: var(--size-title);
   font-weight: 700;

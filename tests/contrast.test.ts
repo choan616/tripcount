@@ -57,6 +57,10 @@ describe('tokens.css 대비', () => {
     expect(contrast(token('ink-sub'), token('theme-list'))).toBeGreaterThanOrEqual(AA_TEXT)
   })
 
+  it('S1 예산 막대(먹색)는 막대 바탕과 3:1 을 넘는다 (D-67, WCAG 1.4.11)', () => {
+    expect(contrast(token('ink'), token('rule'))).toBeGreaterThanOrEqual(3)
+  })
+
   it('본문·보조 글자는 흰 바탕에서 AA 를 넘는다', () => {
     expect(contrast(token('ink'), token('surface'))).toBeGreaterThanOrEqual(AA_TEXT)
     expect(contrast(token('ink-sub'), token('surface'))).toBeGreaterThanOrEqual(AA_TEXT)

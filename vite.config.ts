@@ -87,7 +87,7 @@ export default defineConfig(({ command, isPreview }) => {
           display: 'standalone',
           orientation: 'portrait',
           background_color: '#FFFFFF',
-          theme_color: '#FFE4D6',
+          theme_color: '#F5EEE4',
           icons: [
             { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
             // maskable 은 모서리까지 꽉 찬 별도 파일이라야 한다. icon.svg 는 둥근 모서리가
