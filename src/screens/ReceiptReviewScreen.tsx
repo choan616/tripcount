@@ -15,6 +15,7 @@ import { cardStatus, type CardStatus, type DraftField } from '../receipt/draft.t
 import { readRegionValue, type RegionField, type RegionValue } from '../receipt/region.ts'
 import { saveReceiptCard } from '../receipt/save.ts'
 import { formatMonthDay, todayIso, weekdayKo } from '../trip/dates.ts'
+import AmountField from '../ui/AmountField.tsx'
 import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
 import { showToast } from '../ui/toast.ts'
@@ -102,13 +103,13 @@ function ReceiptCard({
               </option>
             ))}
           </select>
-          <input
+          <AmountField
             className={`receipt-amount num${isLow('amount') ? ' is-low' : ''}`}
-            inputMode="decimal"
+            currency={form.currency}
             aria-label="합계 금액"
             value={form.amount}
             placeholder="금액"
-            onChange={(e) => patchForm({ amount: e.target.value }, 'amount')}
+            onChange={(amount) => patchForm({ amount }, 'amount')}
           />
           <button type="button" className="text-button receipt-region" onClick={() => onRegion(card, 'amount')}>
             영역 지정

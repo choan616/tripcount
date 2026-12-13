@@ -26,6 +26,7 @@ import { getRate, loadRateProvider, saveManualRate, type FoundRate } from '../ra
 import { saveExpenseWithPhoto, type PhotoChange } from '../receipt/attach.ts'
 import { dayTabs } from '../schedule/days.ts'
 import { formatMonthDay, todayIso } from '../trip/dates.ts'
+import AmountField from '../ui/AmountField.tsx'
 import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
 import PhotoViewer from '../ui/PhotoViewer.tsx'
@@ -234,15 +235,14 @@ function Editor({
                 </option>
               ))}
             </select>
-            <input
+            <AmountField
               id="amount"
               className="amount-input num"
-              inputMode="decimal"
-              autoComplete="off"
+              currency={form.currency}
               value={form.amount}
-              onChange={(e) => update({ amount: e.target.value })}
+              onChange={(amount) => update({ amount })}
               placeholder="0"
-              autoFocus={existing === null}
+              autoOpen={existing === null}
               {...described('amount')}
             />
           </div>
@@ -321,11 +321,11 @@ function Editor({
         {foreign && form.paymentMethod === 'card' && (
           <label className="entry-row">
             <span className="entry-label">원화 (명세서)</span>
-            <input
+            <AmountField
               className="entry-input num"
-              inputMode="numeric"
+              currency={home}
               value={form.amountHome}
-              onChange={(e) => update({ amountHome: e.target.value })}
+              onChange={(amountHome) => update({ amountHome })}
               placeholder="나중에 적어도 돼요"
               {...described('amountHome')}
             />

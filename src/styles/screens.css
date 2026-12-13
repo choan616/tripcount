@@ -1973,3 +1973,92 @@ button.notice-link {
 .csv-export .status-line {
   margin: 8px 0 0;
 }
+
+/* 계산기 자판 (F-07, D-75) — 금액 칸을 누르면 휴대폰 키보드 대신 아래에서 올라온다.
+   입력란은 읽기 전용이라 커서·글자 고르기 돋보기가 뜨지 않게 한다 */
+input[readonly][inputmode='none'] {
+  caret-color: transparent;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.amount-input[aria-expanded='true'],
+.receipt-amount[aria-expanded='true'],
+.entry-input[aria-expanded='true'] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.keypad-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.keypad-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  padding: 6px 8px calc(8px + var(--safe-bottom));
+  background: var(--keypad);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -6px 20px rgba(19, 34, 56, 0.14);
+  animation: keypad-in var(--dur) var(--ease);
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.keypad-preview {
+  min-height: 24px;
+  padding: 0 6px 4px;
+  color: var(--ink-sub);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+}
+.keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.keypad-key {
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.keypad-key:active {
+  filter: brightness(0.92);
+}
+.keypad-key:disabled {
+  color: var(--rule-strong);
+}
+.keypad-op,
+.keypad-fn {
+  background: var(--keypad-op);
+}
+.keypad-fn {
+  font-size: 18px;
+}
+.keypad-done {
+  background: var(--accent-strong);
+  color: var(--on-accent);
+  font-size: 17px;
+  font-weight: 700;
+}
+@keyframes keypad-in {
+  from {
+    transform: translateY(100%);
+  }
+}
