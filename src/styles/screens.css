@@ -1541,6 +1541,11 @@ button.fab {
 .region-value strong {
   font-size: 26px;
 }
+/* 적용 버튼이 넓게 펴지며 '다시 그리기'를 두 줄로 꺾었다 */
+.region-footer .text-button {
+  flex: none;
+  white-space: nowrap;
+}
 
 /* 화면에는 안 보이고 읽기 프로그램만 읽는 글자 */
 .visually-hidden {
