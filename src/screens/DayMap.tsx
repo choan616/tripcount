@@ -7,17 +7,20 @@ import { LazyMapView } from '../map/LazyMapView.tsx'
 import { Icon } from '../ui/icons.tsx'
 
 
-const OPEN_KEY = 'tripcount.dayMapOpen'
+/** 접힘 상태는 이 기기에만 둔다. 처음엔 펼친 채 시작한다(D-72) — 옛 키(tripcount.dayMapOpen)는 닫힘이 기본이던 때 값이라 읽지 않는다 */
+export const OPEN_KEY = 'tripcount.dayMapOpen.v2'
 
-/** 펼침 상태는 이 기기에만 둔다 — 날짜를 바꿔도, 앱을 다시 열어도 그대로 */
+/** 날짜를 바꿔도, 앱을 다시 열어도 그대로. 접은 적이 없으면 펼침 */
+export function readDayMapOpen(storage: Pick<Storage, 'getItem'>): boolean {
+  try {
+    return storage.getItem(OPEN_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+
 export function useDayMapOpen(): [boolean, (open: boolean) => void] {
-  const [open, setOpen] = useState(() => {
-    try {
-      return localStorage.getItem(OPEN_KEY) === '1'
-    } catch {
-      return false
-    }
-  })
+  const [open, setOpen] = useState(() => readDayMapOpen(localStorage))
   return [
     open,
     (next) => {

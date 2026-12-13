@@ -1,4 +1,4 @@
-// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, '지도에서 보기'와 '동선 열기'(구글 지도), 하루 지도(번호 핀·직선) (F-03·04·12·27, D-54·55)
+// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, '지도에서 보기'와 '동선 열기'(구글 지도), 하루 지도(번호 핀·직선, 처음엔 펼침) (F-03·04·12·27, D-54·55)
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
