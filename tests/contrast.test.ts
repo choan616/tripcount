@@ -71,6 +71,8 @@ describe('tokens.css 대비', () => {
     expect(contrast(token('ink-sub'), token('surface-muted'))).toBeGreaterThanOrEqual(AA_TEXT)
     expect(contrast(token('ink-sub'), token('attention'))).toBeGreaterThanOrEqual(AA_TEXT)
     expect(contrast(token('ink'), token('theme-entry'))).toBeGreaterThanOrEqual(AA_TEXT)
+    // 여행 안 머리(D-69 모래색) 위 보조 글자: 기간·동행·지출 건수
+    expect(contrast(token('ink-sub'), token('theme-schedule'))).toBeGreaterThanOrEqual(AA_TEXT)
   })
 
   it('S9 밤 배경 위 흰 글자·보조 글자는 AA 를 넘는다', () => {

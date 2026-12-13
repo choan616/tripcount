@@ -37,11 +37,11 @@
   --cat-etc: #a7b0ba;
 
   /* 여행지 테마 — 화면 위쪽 배경. 여행마다 데이터로 덮어쓴다(F-26, v1).
-     기본은 하늘색이고 시안의 오사카 값은 아래 .theme-osaka 에 있다.
-     S1 목록 위 띠는 앱 아이콘 지도와 같은 모래색 (D-67) */
+     시안의 오사카 값은 아래 .theme-osaka 에 있다.
+     S1 목록 위 띠는 앱 아이콘 지도와 같은 모래색 (D-67). 여행 안 일정·지출·입력 화면 머리도 같은 모래색 (D-69) */
   --theme-list: #f5eee4;
-  --theme-schedule: #d9eaff;
-  --theme-entry: #d9eaff;
+  --theme-schedule: #f5eee4;
+  --theme-entry: #f5eee4;
   --theme-receipt: #ddf4ea;
   --theme-summary: #1e2e4a;
   --theme-summary-ink: #ffffff;
