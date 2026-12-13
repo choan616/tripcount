@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import type { Region } from '../ocr/engine.ts'
 import type { RegionField, RegionValue } from '../receipt/region.ts'
 import { REGION_FIELD_LABEL } from '../receipt/region.ts'
-import { isTooSmall, movePoint, nearerCorner, rectFrom, type Corner, type Point } from '../receipt/regionPointer.ts'
+import { isTooSmall, movePoint, nearerCorner, rectFrom, screenDistance, type Corner, type Point } from '../receipt/regionPointer.ts'
 import { Icon } from '../ui/icons.tsx'
 
 type ReadState = { status: 'idle' } | { status: 'reading' } | { status: 'read'; value: RegionValue } | { status: 'failed'; message: string }
@@ -13,8 +13,10 @@ type Corners = { start: Point | null; end: Point | null }
 const NO_POINTS: Corners = { start: null, end: null }
 const MIN_SCALE = 1
 const MAX_SCALE = 6
-/** 첫 점을 손가락보다 이만큼(px) 위에 띄운다 */
+/** 점을 손가락보다 이만큼(px) 위에 띄운다 */
 const POINTER_LIFT = 56
+/** 고칠 때 모서리 점이 손가락 위 자리에서 이만큼(px) 안이면 그 점을 그대로 끌고, 멀면(확대해서 화면 밖 등) 손가락 위로 불러온다 */
+const GRAB_RADIUS = 80
 
 export default function RegionPicker({
   imageUrl,
@@ -85,17 +87,19 @@ export default function RegionPicker({
       setState({ status: 'idle' })
       const before = pointsRef.current
       const { start, end } = before
+      // 점은 늘 손가락 조금 위에서 시작한다. 확대·이동한 뒤에도 점이 화면 밖 엉뚱한 곳에 있지 않게 한다
+      const lifted = toImage({ x: finger.x, y: finger.y - POINTER_LIFT })
       let corner: Corner
       if (start === null) {
-        // 첫 점은 손가락 조금 위에 띄워 손가락에 가리지 않게 한다
-        setPoints({ start: toImage({ x: finger.x, y: finger.y - POINTER_LIFT }), end: null })
+        setPoints({ start: lifted, end: null })
         corner = 'start'
       } else if (end === null) {
-        // 끝점은 시작점에서 출발해 손가락이 움직인 만큼 늘어난다
-        setPoints({ start, end: start })
+        setPoints({ start, end: lifted })
         corner = 'end'
       } else {
-        corner = nearerCorner(toImage(finger), start, end, imageSize())
+        const size = imageSize()
+        corner = nearerCorner(lifted, start, end, size)
+        if (screenDistance(before[corner] ?? lifted, lifted, size) > GRAB_RADIUS) setPoints({ ...before, [corner]: lifted })
       }
       drag.current = { corner, last: finger, before }
       setActive(corner)
@@ -173,8 +177,8 @@ export default function RegionPicker({
     points.start === null
       ? `화면에 손가락을 대면 위에 점이 떠요. 문질러서 점을 ${REGION_FIELD_LABEL[field]} 줄의 한쪽 모서리에 맞추고 손을 떼세요. 두 손가락으로 키울 수 있어요.`
       : points.end === null
-        ? '이제 화면을 문질러 반대쪽 모서리까지 늘리고 손을 떼세요.'
-        : '점을 끌어 모서리를 고칠 수 있어요.'
+        ? '이제 반대쪽 모서리 근처에 손가락을 대고 문질러 맞춘 뒤 손을 떼세요.'
+        : '고칠 모서리 근처에 손가락을 대고 끌면 그 점이 따라와요.'
 
   return (
     <div className="region-picker" role="dialog" aria-modal="true" aria-label={`${REGION_FIELD_LABEL[field]} 영역 지정`}>

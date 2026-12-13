@@ -1,6 +1,6 @@
 // S8 드래그 점 계산 테스트 — 움직임 환산·사진 밖으로 안 나감·사각형·가까운 모서리 (D-76)
 import { describe, expect, it } from 'vitest'
-import { isTooSmall, movePoint, nearerCorner, rectFrom } from './regionPointer.ts'
+import { isTooSmall, movePoint, nearerCorner, rectFrom, screenDistance } from './regionPointer.ts'
 
 const size = { width: 200, height: 400 }
 
@@ -42,5 +42,12 @@ describe('nearerCorner', () => {
   it('화면 거리로 가까운 모서리를 고른다', () => {
     expect(nearerCorner({ x: 0.25, y: 0.5 }, { x: 0.2, y: 0.5 }, { x: 0.8, y: 0.55 }, size)).toBe('start')
     expect(nearerCorner({ x: 0.7, y: 0.56 }, { x: 0.2, y: 0.5 }, { x: 0.8, y: 0.55 }, size)).toBe('end')
+  })
+})
+
+describe('screenDistance', () => {
+  it('확대하면 같은 사진 거리가 화면에서 멀어진다', () => {
+    expect(screenDistance({ x: 0.1, y: 0.1 }, { x: 0.4, y: 0.1 }, size)).toBeCloseTo(60)
+    expect(screenDistance({ x: 0.1, y: 0.1 }, { x: 0.4, y: 0.1 }, { width: 800, height: 1600 })).toBeCloseTo(240)
   })
 })

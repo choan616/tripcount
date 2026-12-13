@@ -26,8 +26,12 @@ export function isTooSmall(r: Region): boolean {
   return r.width < 0.02 || r.height < 0.005
 }
 
+/** 사진 기준 두 점 사이의 화면 거리(px). size 는 지금 보이는(확대 반영) 사진 크기 */
+export function screenDistance(a: Point, b: Point, size: { width: number; height: number }): number {
+  return Math.hypot((a.x - b.x) * size.width, (a.y - b.y) * size.height)
+}
+
 /** 손가락(사진 기준 점)에 화면에서 더 가까운 모서리 */
 export function nearerCorner(finger: Point, start: Point, end: Point, size: { width: number; height: number }): Corner {
-  const dist = (p: Point): number => Math.hypot((p.x - finger.x) * size.width, (p.y - finger.y) * size.height)
-  return dist(start) <= dist(end) ? 'start' : 'end'
+  return screenDistance(start, finger, size) <= screenDistance(end, finger, size) ? 'start' : 'end'
 }
