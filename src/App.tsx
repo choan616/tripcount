@@ -1,5 +1,6 @@
 // 화면 라우팅 — S1 여행 목록, S2 여행 만들기·편집, 여행 안 탭(S3 일정·S4 일정 편집, S5 지출 목록·S6 지출 입력·S7 영수증 확인, S9 결산·정산), S10 설정
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useLayoutEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ExpenseFormScreen from './screens/ExpenseFormScreen.tsx'
 import ExpenseListScreen from './screens/ExpenseListScreen.tsx'
 import ReceiptReviewScreen from './screens/ReceiptReviewScreen.tsx'
@@ -11,7 +12,18 @@ import TripFormScreen from './screens/TripFormScreen.tsx'
 import TripListScreen from './screens/TripListScreen.tsx'
 import TripShell from './screens/TripShell.tsx'
 
+// 스크롤은 화면마다가 아니라 #root 하나가 한다(global.css, D-38). 화면이 바뀌어도 앞 화면의 스크롤 위치가 남아
+// 새 화면 머리가 위로 밀려 올라가고, 아이폰 홈 화면 앱에서는 제목이 맨 위 흐림 띠(D-51)에 걸렸다. 주소가 바뀌면 맨 위로 (D-68)
+function useScrollTopOnNavigate(): void {
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    const root = document.getElementById('root')
+    if (root !== null) root.scrollTop = 0
+  }, [pathname])
+}
+
 export default function App(): React.JSX.Element {
+  useScrollTopOnNavigate()
   return (
     <Routes>
       <Route path="/" element={<TripListScreen />} />
