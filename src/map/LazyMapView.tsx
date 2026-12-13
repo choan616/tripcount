@@ -1,5 +1,6 @@
 // 지도 컴포넌트를 처음 쓸 때 받는 래퍼 — 받기에 실패해도(오프라인 등) 화면이 깨지지 않게 실패로 알리고, 다음에 열 때 다시 받는다 (v1-2)
 import { useEffect, useState } from 'react'
+import { CURRENT, fetchDeployedBuild, isOutdated } from '../pwa/version.ts'
 import type { MapViewProps } from './MapView.tsx'
 
 type MapViewComponent = (props: MapViewProps) => React.JSX.Element
@@ -20,10 +21,14 @@ export function LazyMapView(props: MapViewProps): React.JSX.Element {
         loaded = m.MapView
         if (!cancelled) setView(() => m.MapView)
       },
-      () => {
+      (e: unknown) => {
         if (cancelled) return
         setFailed(true)
-        onFail?.()
+        const why = `지도 코드: ${e instanceof Error ? e.message : String(e)}`
+        // 새 버전이 배포되면 옛 화면이 찾는 지도 코드 파일이 서버와 캐시에서 사라진다. 그때는 앱을 새로 열어야 뜬다
+        void fetchDeployedBuild(import.meta.env.BASE_URL).then((deployed) => {
+          if (!cancelled) onFail?.(why, isOutdated(CURRENT, deployed))
+        })
       },
     )
     return () => {

@@ -67,8 +67,8 @@ export interface MapViewProps {
   label: string
   /** 값이 바뀌면(지도 상자를 크게·작게 바꿀 때) 새 크기에 맞춰 점들을 다시 다 보이게 한다 */
   refit?: unknown
-  /** 지도를 그리지 못했을 때 */
-  onFail?: () => void
+  /** 지도를 그리지 못했을 때. reason 은 까닭(아이폰에서 원인을 알 수 있게 작게 보인다) */
+  onFail?: (reason: string, staleApp?: boolean) => void
   /** 이 번호 핀으로 옮기고 이름 말풍선을 연다. seq 가 바뀔 때마다 */
   focus?: MapFocus | null
 }
@@ -147,7 +147,7 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
           window.clearTimeout(timer)
           setReason(why)
           setFailed(true)
-          failRef.current?.()
+          failRef.current?.(why)
         }
         timer = window.setTimeout(() => fail('시간 초과'), LOAD_TIMEOUT_MS)
         created.on('error', (e: { error?: { message?: string; url?: string; status?: number } }) => {
@@ -159,9 +159,10 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
       })
       .catch((e: unknown) => {
         if (cancelled) return
-        setReason(e instanceof Error ? e.message : String(e))
+        const why = `지도 라이브러리: ${e instanceof Error ? e.message : String(e)}`
+        setReason(why)
         setFailed(true)
-        failRef.current?.()
+        failRef.current?.(why)
       })
     return () => {
       cancelled = true

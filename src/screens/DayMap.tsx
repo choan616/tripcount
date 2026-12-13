@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import type { ScheduleItem } from '../db/schema.ts'
 import type { MapFocus, MapStop } from '../map/route.ts'
 import { LazyMapView } from '../map/LazyMapView.tsx'
+import { reloadToLatest } from '../pwa/updates.ts'
 import { Icon } from '../ui/icons.tsx'
 
 
@@ -50,7 +51,8 @@ export function DayMap({
   /** 목록의 지도 버튼으로 고른 핀 — 지도 카드를 화면에 들이고 그 핀으로 옮긴다(D-73) */
   focus?: MapFocus | null
 }): React.JSX.Element {
-  const [failed, setFailed] = useState(false)
+  /** 지도를 못 그렸을 때 까닭. staleApp 이면 새 버전이 나와 앱을 새로 열어야 한다 */
+  const [failed, setFailed] = useState<{ reason: string; staleApp: boolean } | null>(null)
   const card = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (focus !== null) card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -64,7 +66,7 @@ export function DayMap({
         className="day-map-toggle"
         aria-expanded={open}
         onClick={() => {
-          setFailed(false) // 접었다 펴면 다시 불러 본다
+          setFailed(null) // 접었다 펴면 다시 불러 본다
           onToggle(!open)
         }}
       >
@@ -76,7 +78,7 @@ export function DayMap({
         <>
           {stops.length === 0 ? (
             <p className="field-hint">위치가 있는 일정이 없어요. 일정을 눌러 '위치 찾기'로 넣으면 여기에 보여요.</p>
-          ) : failed ? (
+          ) : failed !== null ? (
             // 지도가 안 뜨면(오프라인·WebGL 없음) 핀 목록을 보이고, 다시 불러올 수 있게 한다
             <>
               <ol className="map-fallback-list">
@@ -86,13 +88,20 @@ export function DayMap({
                   </li>
                 ))}
               </ol>
-              <button type="button" className="text-button" onClick={() => setFailed(false)}>
-                지도 다시 불러오기
-              </button>
+              {failed.staleApp ? (
+                <button type="button" className="text-button" onClick={() => void reloadToLatest()}>
+                  새 버전이 나왔어요. 앱 새로고침
+                </button>
+              ) : (
+                <button type="button" className="text-button" onClick={() => setFailed(null)}>
+                  지도 다시 불러오기
+                </button>
+              )}
+              <p className="map-reason">({failed.reason})</p>
             </>
           ) : (
             <div className={big ? 'day-map-box big' : 'day-map-box'}>
-              <LazyMapView stops={stops} focus={focus} cooperative refit={big} label="이날 일정 지도" onFail={() => setFailed(true)} />
+              <LazyMapView stops={stops} focus={focus} cooperative refit={big} label="이날 일정 지도" onFail={(reason, staleApp = false) => setFailed({ reason, staleApp })} />
               <button type="button" className="day-map-size" aria-pressed={big} onClick={() => setBig(!big)}>
                 {big ? '작게 보기' : '크게 보기'}
               </button>
