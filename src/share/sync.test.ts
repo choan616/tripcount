@@ -446,4 +446,33 @@ describe('준비물 맞추기 (F-18, D-85)', () => {
     await syncSharedTrip(b, drive, 't1', opts('B'))
     expect(await b.get('checklistGroups', 'g1')).toBeUndefined()
   })
+
+  it('다른 그룹이나 기타로 옮긴 항목이 다른 폰에서도 옮겨진다', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    const g1 = { id: 'g1', tripId: 't1', name: '서류', order: 0, createdAt: '2026-03-01T10:00' }
+    const g2 = { ...g1, id: 'g2', name: '생활', order: 1 }
+    let a = await phone('A')
+    await a.put('checklistGroups', g1)
+    await a.put('checklistGroups', g2)
+    await a.put('checklistItems', { ...check('c1', '여권', 0), groupId: 'g1' })
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    let b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+
+    await b.put('checklistItems', { ...check('c1', '여권', 0), groupId: 'g2' })
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    a = await phone('A')
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    expect((await a.get('checklistItems', 'c1'))?.groupId).toBe('g2')
+
+    // 기타로 옮기면 그룹 표시가 빠진 채로 간다
+    await a.put('checklistItems', check('c1', '여권', 0))
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    const moved = await b.get('checklistItems', 'c1')
+    expect(moved?.text).toBe('여권')
+    expect(moved !== undefined && 'groupId' in moved).toBe(false)
+  })
 })

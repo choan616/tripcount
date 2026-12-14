@@ -133,6 +133,17 @@ export async function setChecklistDone(db: TripCountDatabase, id: string, done: 
   await tx.done
 }
 
+/** 항목을 다른 그룹으로 옮긴다. groupId가 없으면 '기타'로. 다른 기기에서 지워졌으면 아무것도 하지 않는다 */
+export async function moveChecklistItem(db: TripCountDatabase, id: string, groupId: string | undefined): Promise<void> {
+  const tx = db.transaction('checklistItems', 'readwrite')
+  const item = await tx.store.get(id)
+  if (item !== undefined && item.groupId !== groupId) {
+    const { groupId: _drop, ...rest } = item
+    await tx.store.put(groupId === undefined ? rest : { ...rest, groupId })
+  }
+  await tx.done
+}
+
 export async function deleteChecklistItem(db: TripCountDatabase, id: string): Promise<void> {
   await db.delete('checklistItems', id)
 }

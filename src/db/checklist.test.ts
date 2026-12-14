@@ -1,4 +1,4 @@
-// 준비물 체크리스트 저장 동작 고정 — 끝에 붙이기, 빈 글 건너뛰기, 체크, 지우기, 그룹, 여행 삭제 연쇄 (F-18, D-85)
+// 준비물 체크리스트 저장 동작 고정 — 끝에 붙이기, 빈 글 건너뛰기, 체크, 지우기, 그룹, 그룹 옮기기, 여행 삭제 연쇄 (F-18, D-85)
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -11,6 +11,7 @@ import {
   deleteChecklistItem,
   listChecklist,
   loadChecklist,
+  moveChecklistItem,
   renameChecklistGroup,
   setChecklistDone,
   sortChecklist,
@@ -106,6 +107,20 @@ describe('준비물 체크리스트', () => {
       ['우산', false],
     ])
     expect(await deleteChecklistGroup(db, 'nope')).toBe(0)
+  })
+
+  it('항목을 다른 그룹이나 기타로 옮기고, 없는 항목은 그냥 넘어간다', async () => {
+    const g1 = await addChecklistGroup(db, 't1', '서류', ctx)
+    const g2 = await addChecklistGroup(db, 't1', '생활', ctx)
+    const [passport] = await addChecklistItems(db, 't1', ['여권'], ctx, g1!.id)
+    await moveChecklistItem(db, passport!.id, g2!.id)
+    expect((await listChecklist(db, 't1'))[0]?.groupId).toBe(g2!.id)
+    await moveChecklistItem(db, passport!.id, undefined)
+    const moved = (await listChecklist(db, 't1'))[0]
+    expect(moved !== undefined && 'groupId' in moved).toBe(false)
+    expect(moved?.text).toBe('여권')
+    await moveChecklistItem(db, 'nope', g1!.id)
+    expect(await listChecklist(db, 't1')).toHaveLength(1)
   })
 
   it('여행을 지우면 그 여행 준비물만 지워진다', async () => {

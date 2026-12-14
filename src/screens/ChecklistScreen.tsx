@@ -1,4 +1,4 @@
-// 준비물 체크리스트 — 여행마다 챙길 것을 그룹으로 나눠 적고 체크한다. 그룹 안에서 안 챙긴 것을 위, 챙긴 것을 아래에 둔다 (F-18, D-85)
+// 준비물 체크리스트 — 여행마다 챙길 것을 그룹으로 나눠 적고 체크하고 다른 그룹으로 옮긴다. 그룹 안에서 안 챙긴 것을 위, 챙긴 것을 아래에 둔다 (F-18, D-85)
 import { useEffect, useState } from 'react'
 import {
   addChecklistGroup,
@@ -8,6 +8,7 @@ import {
   deleteChecklistGroup,
   deleteChecklistItem,
   loadChecklist,
+  moveChecklistItem,
   renameChecklistGroup,
   setChecklistDone,
 } from '../db/checklist.ts'
@@ -30,7 +31,21 @@ function nowLocal(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-function CheckRow({ item, onToggle, onDelete }: { item: ChecklistItem; onToggle: () => void; onDelete: () => void }): React.JSX.Element {
+/** 옮길 곳. id ''는 '기타' */
+interface MoveTarget {
+  id: string
+  name: string
+}
+
+interface RowProps {
+  item: ChecklistItem
+  onToggle: () => void
+  onDelete: () => void
+  /** 지금 그룹 id('' = 기타)와 옮길 곳. 그룹이 하나도 없으면 옮길 곳이 없어 버튼을 숨긴다 */
+  move?: { current: string; targets: readonly MoveTarget[]; onMove: (id: string) => void }
+}
+
+function CheckRow({ item, onToggle, onDelete, move }: RowProps): React.JSX.Element {
   return (
     <li className={item.done ? 'packing-row is-done' : 'packing-row'}>
       <button type="button" role="checkbox" aria-checked={item.done} className="packing-toggle" onClick={onToggle}>
@@ -39,6 +54,19 @@ function CheckRow({ item, onToggle, onDelete }: { item: ChecklistItem; onToggle:
         </span>
         <span className="packing-text">{item.text}</span>
       </button>
+      {move !== undefined && (
+        // 아이폰 기본 고르기 창으로 그룹을 고른다. 투명한 select 를 아이콘 위에 덮는다
+        <label className="icon-button packing-move">
+          <Icon name="move" size={18} />
+          <select aria-label={`${item.text} 다른 그룹으로 옮기기`} value={move.current} onChange={(e) => move.onMove(e.target.value)}>
+            {move.targets.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <button type="button" className="icon-button packing-delete" aria-label={`${item.text} 지우기`} onClick={onDelete}>
         <Icon name="close" size={18} />
       </button>
@@ -74,6 +102,8 @@ function AddRow({ groupName, onAdd }: { groupName: string; onAdd: (text: string)
 }
 
 interface GroupProps {
+  /** 이 그룹 id. '기타'는 '' */
+  id: string
   name: string
   items: readonly ChecklistItem[]
   folded: boolean
@@ -81,12 +111,15 @@ interface GroupProps {
   onToggle: (item: ChecklistItem) => void
   onDelete: (item: ChecklistItem) => void
   onAdd: (text: string) => void
+  /** 옮길 곳. 비면 옮기기 버튼이 없다 */
+  targets: readonly MoveTarget[]
+  onMove: (item: ChecklistItem, groupId: string) => void
   /** 없으면 '기타'처럼 이름 고치기·지우기가 없다 */
   onRename?: (name: string) => void
   onRemove?: () => void
 }
 
-function GroupSection({ name, items, folded, onFold, onToggle, onDelete, onAdd, onRename, onRemove }: GroupProps): React.JSX.Element {
+function GroupSection({ id, name, items, folded, onFold, onToggle, onDelete, onAdd, targets, onMove, onRename, onRemove }: GroupProps): React.JSX.Element {
   const [editing, setEditing] = useState<string | null>(null)
   const done = items.filter((i) => i.done)
   const ordered = [...items.filter((i) => !i.done), ...done]
@@ -138,7 +171,13 @@ function GroupSection({ name, items, folded, onFold, onToggle, onDelete, onAdd, 
           {ordered.length > 0 && (
             <ul className="packing-list">
               {ordered.map((item) => (
-                <CheckRow key={item.id} item={item} onToggle={() => onToggle(item)} onDelete={() => onDelete(item)} />
+                <CheckRow
+                  key={item.id}
+                  item={item}
+                  onToggle={() => onToggle(item)}
+                  onDelete={() => onDelete(item)}
+                  {...(targets.length > 1 && { move: { current: id, targets, onMove: (to) => onMove(item, to) } })}
+                />
               ))}
             </ul>
           )}
@@ -231,6 +270,23 @@ export default function ChecklistScreen(): React.JSX.Element {
     }, '지우지 못했어요.')
   }
 
+  const moveItem = (item: ChecklistItem, to: string): void => {
+    const groupId = to === '' ? undefined : to
+    const name = to === '' ? OTHER : (groups?.find((g) => g.id === to)?.name ?? OTHER)
+    setItems(
+      (list) =>
+        list?.map((i) => {
+          if (i.id !== item.id) return i
+          const { groupId: _drop, ...rest } = i
+          return groupId === undefined ? rest : { ...rest, groupId }
+        }) ?? null,
+    )
+    write(async () => {
+      await moveChecklistItem(await openTripCountDB(), item.id, groupId)
+      showToast(`'${item.text}' ${name}로 옮겼어요`)
+    }, '옮기지 못했어요.')
+  }
+
   const createGroup = (name: string): void => {
     write(async () => {
       const group = await addChecklistGroup(await openTripCountDB(), trip.id, name, ctx())
@@ -275,6 +331,7 @@ export default function ChecklistScreen(): React.JSX.Element {
   const groupIds = new Set((groups ?? []).map((g) => g.id))
   const others = all.filter((i) => i.groupId === undefined || !groupIds.has(i.groupId))
   const showOther = others.length > 0 || (groups ?? []).length === 0
+  const targets: MoveTarget[] = [...(groups ?? []).map((g) => ({ id: g.id, name: g.name })), { id: '', name: OTHER }]
 
   return (
     <>
@@ -317,6 +374,7 @@ export default function ChecklistScreen(): React.JSX.Element {
             {groups.map((group) => (
               <GroupSection
                 key={group.id}
+                id={group.id}
                 name={group.name}
                 items={all.filter((i) => i.groupId === group.id)}
                 folded={folded.has(group.id)}
@@ -324,6 +382,8 @@ export default function ChecklistScreen(): React.JSX.Element {
                 onToggle={toggle}
                 onDelete={remove}
                 onAdd={(text) => add(text, group.id)}
+                targets={targets}
+                onMove={moveItem}
                 onRename={(name) => renameGroup(group, name)}
                 onRemove={() => removeGroup(group)}
               />
@@ -331,6 +391,7 @@ export default function ChecklistScreen(): React.JSX.Element {
 
             {showOther && (
               <GroupSection
+                id=""
                 name={OTHER}
                 items={others}
                 folded={folded.has('')}
@@ -338,6 +399,8 @@ export default function ChecklistScreen(): React.JSX.Element {
                 onToggle={toggle}
                 onDelete={remove}
                 onAdd={(text) => add(text, undefined)}
+                targets={targets}
+                onMove={moveItem}
               />
             )}
 
