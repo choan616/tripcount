@@ -2173,3 +2173,41 @@ input[readonly][inputmode='none'] {
     transform: translateY(100%);
   }
 }
+
+/* S4 '다른 날에도 넣기' (D-79) — 버튼과 날짜 고르는 창. 창 모양은 확인 창(.confirm-*)을 그대로 쓴다 */
+.copy-days-button {
+  width: 100%;
+  margin-top: 8px;
+}
+.copy-days {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: min(50vh, 320px);
+  overflow-y: auto;
+  border-top: 1px solid var(--rule);
+}
+.copy-day {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 16px;
+}
+.copy-day input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent-strong);
+}
+.copy-day-date {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}
+.copy-day.is-already {
+  color: var(--ink-sub);
+}
+.copy-day-note {
+  font-size: 13px;
+}

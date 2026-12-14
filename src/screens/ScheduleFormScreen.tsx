@@ -1,14 +1,17 @@
-// S4 일정 편집 — 날짜, 시작·종료 시간, 이름, 장소, 위치(좌표), 메모. 장소가 있으면 '지도에서 보기'로 구글 지도를 연다 (F-03·27, v1-2)
-import { useState } from 'react'
+// S4 일정 편집 — 날짜, 시작·종료 시간, 이름, 장소, 위치(좌표), 메모. 장소가 있으면 '지도에서 보기'로 구글 지도를 연다 (F-03·27, v1-2). '다른 날에도 넣기'로 같은 일정을 다른 날에 복사한다 (D-79)
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { openTripCountDB } from '../db/index.ts'
 import type { ScheduleItem } from '../db/schema.ts'
-import { deleteScheduleItem, listScheduleItems, saveScheduleItem } from '../db/trips.ts'
+import { deleteScheduleItem, listScheduleItems, saveScheduleItemWithCopies } from '../db/trips.ts'
 import { countryView } from '../map/route.ts'
 import { placeSearchUrl } from '../maps.ts'
+import { copyDays, defaultCopyDates, type CopyDay } from '../schedule/copy.ts'
 import { formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
+import { formatMonthDay, weekdayKo } from '../trip/dates.ts'
 import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
+import { showToast } from '../ui/toast.ts'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
@@ -23,7 +26,102 @@ function FieldError({ id, text }: { id: string; text: string | undefined }): Rea
   )
 }
 
-function Editor({ existing, defaultDate }: { existing: ScheduleItem | null; defaultDate: string }): React.JSX.Element {
+function dayLabel(date: string): string {
+  return `${formatMonthDay(date)} (${weekdayKo(date)})`
+}
+
+/** 복사본을 넣은 날 알림 글. 두 날까지는 날짜를, 더 많으면 날 수를 보인다 */
+export function copiedToast(dates: readonly string[]): string {
+  return dates.length <= 2 ? `${dates.map(formatMonthDay).join('·')}에도 넣었어요` : `${dates.length}일에 더 넣었어요`
+}
+
+/** '다른 날에도 넣기' 창 — 여행 날짜를 고르면 저장하면서 그날마다 복사본을 넣는다 (D-79) */
+export function CopyDaysDialog({
+  days,
+  initial,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  days: readonly CopyDay[]
+  initial: readonly string[]
+  busy: boolean
+  onCancel: () => void
+  onConfirm: (dates: string[]) => void
+}): React.JSX.Element {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set(initial))
+  useEffect(() => {
+    const dialog = ref.current
+    if (dialog !== null && !dialog.open) dialog.showModal()
+    return () => {
+      if (dialog?.open === true) dialog.close()
+    }
+  }, [])
+  const toggle = (date: string): void =>
+    setPicked((prev) => {
+      const next = new Set(prev)
+      if (next.has(date)) next.delete(date)
+      else next.add(date)
+      return next
+    })
+  const chosen = days.filter((d) => !d.already && picked.has(d.date)).map((d) => d.date)
+  return (
+    <dialog
+      ref={ref}
+      className="confirm-dialog"
+      aria-labelledby="copy-days-title"
+      aria-describedby="copy-days-message"
+      onCancel={(e) => {
+        e.preventDefault()
+        onCancel()
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel()
+      }}
+    >
+      <div className="confirm-card">
+        <h2 id="copy-days-title" className="confirm-title">
+          다른 날에도 넣기
+        </h2>
+        <p id="copy-days-message" className="confirm-message">
+          이름·시간·장소·위치·메모를 그대로 넣어요. 넣은 뒤에는 날마다 따로 고쳐요.
+        </p>
+        <ul className="copy-days">
+          {days.map((d) => (
+            <li key={d.date}>
+              <label className={`copy-day${d.already ? ' is-already' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={!d.already && picked.has(d.date)}
+                  disabled={d.already || busy}
+                  onChange={() => toggle(d.date)}
+                />
+                <span className="copy-day-date">{dayLabel(d.date)}</span>
+                {d.already && <span className="copy-day-note">이미 있어요</span>}
+              </label>
+            </li>
+          ))}
+        </ul>
+        <div className="confirm-actions">
+          <button type="button" className="confirm-button confirm-cancel" onClick={onCancel} disabled={busy}>
+            취소
+          </button>
+          <button
+            type="button"
+            className="confirm-button confirm-primary"
+            onClick={() => onConfirm(chosen)}
+            disabled={busy || chosen.length === 0}
+          >
+            {chosen.length === 0 ? '날을 골라 주세요' : `${chosen.length}일에 넣기`}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | null; defaultDate: string; items: readonly ScheduleItem[] }): React.JSX.Element {
   const { trip } = useTrip()
   const navigate = useNavigate()
   const [form, setForm] = useState<ScheduleForm>(() =>
@@ -32,6 +130,7 @@ function Editor({ existing, defaultDate }: { existing: ScheduleItem | null; defa
   const [errors, setErrors] = useState<ScheduleFormErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [copying, setCopying] = useState(false)
 
   const set = <K extends keyof ScheduleForm>(key: K, value: ScheduleForm[K]): void => setForm((f) => ({ ...f, [key]: value }))
   const backToDay = (date: string): void => {
@@ -39,23 +138,35 @@ function Editor({ existing, defaultDate }: { existing: ScheduleItem | null; defa
   }
   const back = useBack(`/trips/${trip.id}/schedule?day=${existing?.date ?? defaultDate}`)
 
-  async function save(event: React.FormEvent): Promise<void> {
-    event.preventDefault()
+  function check(): boolean {
     const found = validateScheduleForm(form)
     setErrors(found)
     setSaveError(null)
-    if (Object.keys(found).length > 0) return
+    return Object.keys(found).length === 0
+  }
+
+  /** 저장하고, 고른 날이 있으면 그날마다 복사본도 넣는다(D-79) */
+  async function persist(copyDates: readonly string[]): Promise<void> {
     setBusy(true)
     try {
-      // 순서는 saveScheduleItem 이 정한다 — 날짜·시작 시간이 바뀌면 그날 시간 순서 자리로 (D-55)
+      // 순서는 저장 함수가 정한다 — 날짜·시작 시간이 바뀌면 그날 시간 순서 자리로 (D-55)
       const item = formToItem(form, { id: existing?.id ?? crypto.randomUUID(), tripId: trip.id, order: existing?.order ?? 0 }, existing ?? undefined)
-      await saveScheduleItem(await openTripCountDB(), item, existing)
+      const placed = await saveScheduleItemWithCopies(await openTripCountDB(), item, existing, copyDates)
+      if (placed.length > 0) showToast(copiedToast(placed))
       backToDay(item.date)
     } catch (e) {
+      setCopying(false)
       setSaveError(errorMessage(e))
       setBusy(false)
     }
   }
+
+  async function save(event: React.FormEvent): Promise<void> {
+    event.preventDefault()
+    if (check()) await persist([])
+  }
+
+  const days = copyDays(trip, items, { id: existing?.id ?? '', date: form.date, title: form.title, place: form.place })
 
   async function remove(): Promise<void> {
     if (existing === null) return
@@ -152,6 +263,21 @@ function Editor({ existing, defaultDate }: { existing: ScheduleItem | null; defa
           <textarea value={form.memo} onChange={(e) => set('memo', e.target.value)} rows={3} maxLength={500} />
         </label>
 
+        {days.length > 0 && (
+          <button type="button" className="secondary-button copy-days-button" disabled={busy} onClick={() => check() && setCopying(true)}>
+            다른 날에도 넣기
+          </button>
+        )}
+        {copying && (
+          <CopyDaysDialog
+            days={days}
+            initial={defaultCopyDates(days, form.date)}
+            busy={busy}
+            onCancel={() => setCopying(false)}
+            onConfirm={(dates) => void persist(dates)}
+          />
+        )}
+
         {saveError !== null && (
           <div className="notice" role="alert">
             저장하지 못했어요. {saveError}
@@ -192,5 +318,5 @@ export default function ScheduleFormScreen(): React.JSX.Element {
     )
   }
   const asked = params.get('date')
-  return <Editor key={itemId ?? 'new'} existing={existing} defaultDate={asked ?? trip.startDate ?? ''} />
+  return <Editor key={itemId ?? 'new'} existing={existing} defaultDate={asked ?? trip.startDate ?? ''} items={state.data} />
 }
