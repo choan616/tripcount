@@ -34,6 +34,8 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
   const [errors, setErrors] = useState<ScheduleFormErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  /** 시간 지우기를 누른 횟수. 시간 칸의 key 로 써서 지울 때마다 칸을 새로 만든다 (D-89) */
+  const [cleared, setCleared] = useState(0)
 
   const set = <K extends keyof ScheduleForm>(key: K, value: ScheduleForm[K]): void => setForm((f) => ({ ...f, [key]: value }))
   const backToDay = (date: string): void => {
@@ -118,30 +120,40 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
         </label>
 
         <div className="field-row">
-          <label className="field">
-            <span className="field-label">시작</span>
-            <span className="time-input">
-              <input type="time" value={form.startTime} onChange={(e) => set('startTime', e.target.value)} {...described('startTime')} />
-              {form.startTime !== '' && (
-                <button type="button" className="time-clear" aria-label="시작 시간 지우기" onClick={() => setForm((f) => clearTime(f, 'startTime'))}>
-                  <Icon name="close" size={18} />
-                </button>
-              )}
-            </span>
-            <FieldError id="err-startTime" text={errors.startTime} />
-          </label>
-          <label className="field">
-            <span className="field-label">끝</span>
-            <span className="time-input">
-              <input type="time" value={form.endTime} onChange={(e) => set('endTime', e.target.value)} {...described('endTime')} />
-              {form.endTime !== '' && (
-                <button type="button" className="time-clear" aria-label="끝 시간 지우기" onClick={() => setForm((f) => clearTime(f, 'endTime'))}>
-                  <Icon name="close" size={18} />
-                </button>
-              )}
-            </span>
-            <FieldError id="err-endTime" text={errors.endTime} />
-          </label>
+          {/* label 로 감싸지 않는다. ×가 label 안에 있으면 아이폰이 누르기를 시간 칸으로 넘겨 고르기 창이 뜬다.
+              지우면 key 를 바꿔 칸을 새로 만든다 — 아이폰은 열린 시간 칸의 값을 비워도 화면에 옛 시간을 남긴다 (D-89) */}
+          {(['startTime', 'endTime'] as const).map((key) => (
+            <div className="field" key={key}>
+              <label className="field-label" htmlFor={`schedule-${key}`}>
+                {key === 'startTime' ? '시작' : '끝'}
+              </label>
+              <span className="time-input">
+                <input
+                  key={`${key}-${cleared}`}
+                  id={`schedule-${key}`}
+                  type="time"
+                  value={form[key]}
+                  onChange={(e) => set(key, e.target.value)}
+                  {...described(key)}
+                />
+                {form[key] !== '' && (
+                  <button
+                    type="button"
+                    className="time-clear"
+                    aria-label={key === 'startTime' ? '시작 시간 지우기' : '끝 시간 지우기'}
+                    onClick={() => {
+                      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+                      setForm((f) => clearTime(f, key))
+                      setCleared((n) => n + 1)
+                    }}
+                  >
+                    <Icon name="close" size={18} />
+                  </button>
+                )}
+              </span>
+              <FieldError id={`err-${key}`} text={errors[key]} />
+            </div>
+          ))}
         </div>
         <p className="field-hint">시간을 넣어 두면 나중에 그 시간대 영수증이 이 일정에 모여요.</p>
 
