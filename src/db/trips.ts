@@ -2,7 +2,6 @@
 import type { TripCountDatabase } from './index.ts'
 import { tripRange } from './index.ts'
 import type { ScheduleItem } from './schema.ts'
-import { copyItem } from '../schedule/copy.ts'
 import { sortScheduleItems } from '../schedule/days.ts'
 import { moveItem, placeItem } from '../schedule/order.ts'
 import { shareKey } from '../share/sync.ts'
@@ -75,38 +74,14 @@ async function putChanged(
  * 그날 시간 순서에 맞는 자리(시간이 없으면 끝)에 넣고 그날 order 를 다시 매긴다. 한 트랜잭션이다 (D-55)
  */
 export async function saveScheduleItem(db: TripCountDatabase, item: ScheduleItem, existing: ScheduleItem | null): Promise<void> {
-  await saveScheduleItemWithCopies(db, item, existing, [])
-}
-
-/**
- * 일정을 저장하고 고른 날마다 복사본을 넣는다(S4 '다른 날에도 넣기', D-79). 원래 일정 저장과 복사본을 한 트랜잭션에 쓴다.
- * 복사본은 그날 시간 순서 자리(시간이 없으면 끝)에 넣는다. 넣은 날짜를 돌려준다
- */
-export async function saveScheduleItemWithCopies(
-  db: TripCountDatabase,
-  item: ScheduleItem,
-  existing: ScheduleItem | null,
-  dates: readonly string[],
-  newId: () => string = () => crypto.randomUUID(),
-): Promise<string[]> {
   const tx = db.transaction('scheduleItems', 'readwrite')
-  const byDate = tx.store.index('by-trip-date')
   if (existing !== null && existing.date === item.date && existing.startTime === item.startTime) {
     await tx.store.put({ ...item, order: existing.order })
   } else {
-    const day = sortScheduleItems(await byDate.getAll([item.tripId, item.date])).filter((i) => i.id !== item.id)
+    const day = sortScheduleItems(await tx.store.index('by-trip-date').getAll([item.tripId, item.date])).filter((i) => i.id !== item.id)
     await putChanged(tx.store, day, placeItem(day, item), item.id)
   }
-  const placed: string[] = []
-  for (const date of [...new Set(dates)].sort()) {
-    if (date === item.date) continue
-    const copy = copyItem(item, date, newId())
-    const day = sortScheduleItems(await byDate.getAll([item.tripId, date]))
-    await putChanged(tx.store, day, placeItem(day, copy), copy.id)
-    placed.push(date)
-  }
   await tx.done
-  return placed
 }
 
 /**

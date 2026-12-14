@@ -437,3 +437,5 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 위치(좌표)·장소 ID 도 같이 옮긴다. 호텔은 날마다 지도 핀에 나와야 해서다. 시간도 같이 옮긴다(복사 붙여넣기 뜻). 체크인 15:00 같은 시간은 다음 날엔 고칠 수 있다.
 - 코드: 고를 날·복사본 `src/schedule/copy.ts`, 저장 `saveScheduleItemWithCopies`(`src/db/trips.ts`, saveScheduleItem 은 이것을 고른 날 없이 부름), 창 `CopyDaysDialog`(ScheduleFormScreen). 공유 맞추기는 지문 비교라 새 일정이 저절로 올라간다.
 - 확인 못 함: 이 환경에 브라우저가 없어 창을 그려 보지 못했다(test 406·build 통과).
+- 01:10 choan(배포 뒤 아이폰): 체크하지 않은 날에도 일정이 들어갔다, 위치만 복사되면 좋겠다, 제목은 고칠 때가 많다. 코드로는 고른 날만 넣게 돼 있어 원인을 못 찾았다. 가장 그럴듯한 건 처음부터 골라 둔 다음 날(체크 칸이 미리 켜져 있음)이다(확인 안 됨).
+- 그래서 D-80: 복사 창을 빼고 S4 위치 칸 '쓴 위치 불러오기'(`knownPlaces`, `src/schedule/copy.ts`). 이미 들어간 복사본은 지우지 않았다(choan 기기 기록).

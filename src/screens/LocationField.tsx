@@ -1,7 +1,9 @@
-// S4 위치 — '위치 찾기'(Nominatim 한 번 검색)로 후보를 고르거나, 지도에서 눌러 핀을 놓아 좌표를 정한다 (v1-2, D-54·56)
+// S4 위치 — '위치 찾기'(Nominatim 한 번 검색)로 후보를 고르거나, 지도에서 눌러 핀을 놓거나, 이 여행에서 쓴 위치를 불러와 좌표를 정한다 (v1-2, D-54·56·80)
 import { useState } from 'react'
 import { createPlaceSearch, type LatLng, type PlaceCandidate } from '../map/nominatim.ts'
 import { LazyMapView } from '../map/LazyMapView.tsx'
+import type { KnownPlace } from '../schedule/copy.ts'
+import { formatMonthDay, weekdayKo } from '../trip/dates.ts'
 import { Icon } from '../ui/icons.tsx'
 
 
@@ -60,6 +62,8 @@ export function LocationField({
   coords,
   onChange,
   fallbackView,
+  known = [],
+  onPickKnown,
 }: {
   /** 찾을 말 — 장소 칸, 비었으면 일정 이름 */
   query: string
@@ -67,8 +71,12 @@ export function LocationField({
   coords: LatLng | null
   onChange: (p: LatLng | null) => void
   fallbackView: { center: [number, number]; zoom: number } | null
+  /** 이 여행의 다른 일정에서 쓴 위치(D-80). 비면 '쓴 위치 불러오기'를 숨긴다 */
+  known?: readonly KnownPlace[]
+  onPickKnown?: (p: KnownPlace) => void
 }): React.JSX.Element {
   const [search, setSearch] = useState<SearchState>({ status: 'idle' })
+  const [showKnown, setShowKnown] = useState(false)
   const [picking, setPicking] = useState(false)
   const trimmed = query.trim()
 
@@ -101,6 +109,11 @@ export function LocationField({
         <p className="field-hint">위치를 넣으면 일정 탭 지도에 번호 핀으로 보여요.</p>
       )}
       <div className="chip-row">
+        {known.length > 0 && onPickKnown !== undefined && (
+          <button type="button" className="route-chip" aria-expanded={showKnown} onClick={() => setShowKnown((v) => !v)}>
+            쓴 위치 불러오기
+          </button>
+        )}
         <button type="button" className="route-chip" onClick={() => void find()} disabled={trimmed === '' || search.status === 'searching'}>
           {search.status === 'searching' ? '찾는 중…' : '위치 찾기'}
         </button>
@@ -114,6 +127,32 @@ export function LocationField({
         )}
       </div>
       {trimmed === '' && coords === null && <p className="field-hint">장소나 일정 이름을 적으면 위치를 찾을 수 있어요.</p>}
+
+      {showKnown && onPickKnown !== undefined && (
+        <div className="place-results">
+          <p className="field-hint">이 여행의 다른 일정에서 쓴 위치예요. 고르면 위치만 들어오고 이름·시간은 그대로예요.</p>
+          <ul className="place-list">
+            {known.map((k) => (
+              <li key={`${k.coords.lat},${k.coords.lng}`}>
+                <button
+                  type="button"
+                  className="place-option"
+                  onClick={() => {
+                    onPickKnown(k)
+                    setShowKnown(false)
+                    setSearch({ status: 'idle' })
+                  }}
+                >
+                  <span className="row-title">{k.name}</span>
+                  <span className="row-sub">
+                    {formatMonthDay(k.date)} ({weekdayKo(k.date)}){k.title !== k.name ? ` · ${k.title}` : ''}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {search.status === 'failed' && (
         <p className="field-error" role="alert">
