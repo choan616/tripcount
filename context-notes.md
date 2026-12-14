@@ -469,3 +469,9 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 공유 여행의 trip 기록은 id 그대로 공유 파일에 실리므로(src/share/sync.ts belongsToTrip) 여행 id 해시가 두 폰에서 같다. 백업 복원도 id 를 그대로 둔다고 보고 확인은 안 했다.
 - 미리보기: 프로젝트 파일 tripcount-theme/hero-defaults-preview.png(PIL 합성, 브라우저 아님). 비행 그림의 종이비행기가 430pt 에서 맞추기 버튼 원에 조금 닿아 보였다(합성 기준). 시드니는 그림이 작아 SE 크기에서 작게 보인다.
 - 2026-12-14 13:31 choan '배포'로 main 46bee18 fast-forward, Actions deploy 성공. 아이폰 확인 남음(checklist).
+
+## 준비물 체크리스트 (2026-12-14, D-85)
+- PRD 에는 'F-18 체크리스트 · 준비물 체크리스트 · P2' 한 줄뿐이라 모양은 이 작업에서 정했다. choan 이 바꾸기 쉽게 기본값(네 번째 탭, 동행자와 공유, 자주 챙기는 것 10개, 묶음·고치기 없음, 지우기 확인 없음)을 하나씩 알렸다.
+- 클래스 이름은 `packing-*` 를 쓴다. `.check-row` 는 여행 편집·지출 입력의 체크 칸이 이미 쓰고 있어 겹치면 그쪽 모양이 바뀐다.
+- DB v4 는 저장소 하나 더하기뿐이라 옛 데이터는 그대로다. 백업 복원은 dbVersion 3 이하면 준비물 없이 받고, v4 백업에 목록이 없으면 거절한다.
+- 미리보기: 프로젝트 파일 tripcount-checklist/checklist-preview.png(PIL 합성, 브라우저 아님. Playwright 브라우저 내려받기가 막혀 있음).
