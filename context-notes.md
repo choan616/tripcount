@@ -481,3 +481,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 2026-12-14 14:22 choan '배포'로 빈 준비물 머리 높이 수정(비어도 0 / 0·빈 막대) main dac4490 fast-forward, Actions deploy 성공. 지출 탭도 지출 0건이면 머리가 짧은데 그대로 둠.
 - 2026-12-14 14:56 choan '배포'로 Lucide 아이콘(D-86) main 17d6fc5 fast-forward, Actions deploy 성공. 아이폰 확인 남음(체크리스트).
 - 2026-12-14 20:21 choan '배포'로 설정 다듬기(D-87: 보조 버튼 폭 가득, 섹션 제목 먹색 굵게·사이 선, 연결 끊기 작은 링크, 환율 출처 합침, 순서 백업·분류·환율·공유받은 여행) main 8d5a895 fast-forward, Actions deploy 성공. 아이폰 확인 남음(체크리스트).
+- 2026-12-14 20:40 choan '배포'로 여행 편집 초대·링크 보내기 반반·보조 버튼 줄바꿈 막기(D-87 덧붙임) main c5e4cb0 fast-forward, Actions deploy 성공. 아이폰 확인 남음(체크리스트).
