@@ -337,14 +337,17 @@ export default function ChecklistScreen(): React.JSX.Element {
     <>
       <div className={`hero hero-schedule ${heroArtClass(trip)}`.trim()}>
         <TripHeader trip={trip} />
-        {total > 0 && (
+        {/* 비어 있어도 '0 / 0'과 빈 막대를 둬 머리 높이가 다른 때와 같다 */}
+        {items !== null && (
           <div className="list-summary">
             <div className="list-summary-total num">
               {doneCount} <span className="checklist-of">/ {total}</span>
             </div>
-            <div className="list-summary-sub">{doneCount === total ? '다 챙겼어요' : `준비물 ${total}개 중 ${doneCount}개 챙겼어요`}</div>
+            <div className="list-summary-sub">
+              {total === 0 ? '아직 챙길 것이 없어요' : doneCount === total ? '다 챙겼어요' : `준비물 ${total}개 중 ${doneCount}개 챙겼어요`}
+            </div>
             <div className="checklist-track" aria-hidden="true">
-              <div className="checklist-fill" style={{ width: `${(doneCount / total) * 100}%` }} />
+              <div className="checklist-fill" style={{ width: total === 0 ? '0%' : `${(doneCount / total) * 100}%` }} />
             </div>
           </div>
         )}
