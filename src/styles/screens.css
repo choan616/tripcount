@@ -456,7 +456,7 @@ button.timeline-main {
   position: sticky;
   bottom: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 8px 8px calc(8px + var(--safe-bottom));
   border-top: 1px solid var(--rule);
   background: var(--surface);
@@ -2238,4 +2238,107 @@ input[readonly][inputmode='none'] {
   from {
     transform: translateY(100%);
   }
+}
+
+/* 준비물 체크리스트 (F-18, D-85). 체크 표시는 선택 상태라 먹색, 진행 막대는 장식이라 코럴 */
+.checklist-of {
+  font-size: var(--size-title);
+  color: var(--ink-sub);
+}
+.checklist-track {
+  height: 6px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.checklist-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width var(--dur) var(--ease);
+}
+.checklist-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.checklist-add input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 16px; /* iOS 가 16px 미만 입력란을 확대한다 */
+}
+.checklist-add-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent-strong);
+  color: var(--on-accent);
+}
+.checklist-add-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.checklist-heading {
+  padding-top: 20px;
+}
+.packing-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.packing-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--rule);
+}
+.packing-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.packing-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--on-accent);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.packing-row.is-done .packing-box {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.packing-text {
+  font-size: var(--size-body);
+  overflow-wrap: anywhere;
+}
+.packing-row.is-done .packing-text {
+  color: var(--ink-sub);
+  text-decoration: line-through;
+}
+.packing-delete {
+  color: var(--ink-sub);
 }

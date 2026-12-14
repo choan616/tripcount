@@ -1,4 +1,4 @@
-// 여행 안 화면의 틀 — 여행을 읽어 하위 탭(일정·지출·결산)에 넘기고, 아래 탭 막대와 지출 추가 메뉴(영수증 찍기·앨범·직접 입력)를 그린다
+// 여행 안 화면의 틀 — 여행을 읽어 하위 탭(일정·지출·결산·준비물)에 넘기고, 아래 탭 막대와 지출 추가 메뉴(영수증 찍기·앨범·직접 입력)를 그린다
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useMatch, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { isConnected } from '../backup/drive.ts'
@@ -186,6 +186,10 @@ export default function TripShell(): React.JSX.Element {
         <NavLink to="summary" className="tab">
           <Icon name="chart" />
           결산
+        </NavLink>
+        <NavLink to="checklist" className="tab">
+          <Icon name="checklist" />
+          준비물
         </NavLink>
       </nav>
       )}

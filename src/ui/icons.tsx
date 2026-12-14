@@ -1,5 +1,5 @@
 // 화면에서 쓰는 선 아이콘 몇 개. 장식이라 aria-hidden 이고 이름은 버튼의 aria-label 이 맡는다
-type IconName = 'back' | 'settings' | 'edit' | 'plus' | 'map' | 'route' | 'calendar' | 'list' | 'chart' | 'up' | 'down' | 'trash' | 'close' | 'camera' | 'image' | 'pen' | 'sync' | 'send'
+type IconName = 'back' | 'settings' | 'edit' | 'plus' | 'map' | 'route' | 'calendar' | 'list' | 'chart' | 'up' | 'down' | 'trash' | 'close' | 'camera' | 'image' | 'pen' | 'sync' | 'send' | 'check' | 'checklist'
 
 const PATHS: Record<IconName, React.JSX.Element> = {
   back: <path d="M15 5l-7 7 7 7" />,
@@ -26,6 +26,8 @@ const PATHS: Record<IconName, React.JSX.Element> = {
   pen: <path d="M5 19l1-4 10-10 3 3-10 10-4 1zM14 7l3 3" />,
   send: <path d="M20.5 3.5L3.5 10.5l7 3 3 7 7-17zM10.5 13.5l5-5" />,
   sync: <path d="M19.5 10A8 8 0 0 0 5.6 7.2L4 9M4 4.5V9h4.5M4.5 14a8 8 0 0 0 13.9 2.8L20 15M20 19.5V15h-4.5" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  checklist: <path d="M11 6h9M11 12h9M11 18h9M3.5 6l1.5 1.5L8 4.5M3.5 12l1.5 1.5L8 10.5M3.5 18l1.5 1.5L8 16.5" />,
 }
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }): React.JSX.Element {
