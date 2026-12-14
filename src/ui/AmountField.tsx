@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { CurrencyCode } from '../db/schema.ts'
 import { currencyExponent, formatMoney } from '../money.ts'
+import { Icon } from './icons.tsx'
 import { commitText, evaluate, groupExpr, hasOp, keyFromKeyboard, pressKey, toExpr, type CalcKey } from './calc.ts'
 
 type InputAttrs = Pick<
@@ -146,7 +147,7 @@ export default function AmountField({ value, currency, onChange, autoOpen = fals
                     onPointerDown={(e) => e.preventDefault()}
                     onClick={() => press(k.key)}
                   >
-                    {k.label}
+                    {k.key === 'back' ? <Icon name="backspace" size={24} /> : k.label}
                   </button>
                 ))}
               </div>

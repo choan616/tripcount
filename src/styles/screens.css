@@ -2203,6 +2203,9 @@ input[readonly][inputmode='none'] {
   margin: 0 auto;
 }
 .keypad-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 52px;
   padding: 0;
   border: 0;
