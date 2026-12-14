@@ -1,11 +1,11 @@
 // 공유 여행 기록 합치기 — 기록마다 나중에 고친 쪽을 따르는 병합 규칙. 드라이브·DB 와 무관한 순수 함수만 둔다 (D-47)
 //
-// 기기마다 여행 전체 사본을 들고, 기록(여행·일정·지출·사용자 분류) 하나하나에 '고친 시각 t'와 '고친 기기 d'를 붙인다.
+// 기기마다 여행 전체 사본을 들고, 기록(여행·일정·지출·사용자 분류·준비물) 하나하나에 '고친 시각 t'와 '고친 기기 d'를 붙인다.
 // 합칠 때는 키마다 (t, d) 가 큰 쪽을 고른다. 지운 기록은 지운 표시(deleted)로 남겨 다른 기기에서 되살아나지 않게 한다.
 // 이 병합은 순서·횟수와 무관하게 같은 결과를 내므로, 두 기기가 동시에 파일을 덮어써 한쪽 내용이 빠져도
 // 빠진 쪽 기기가 다음에 맞출 때 자기 사본에서 다시 넣는다.
 
-export type RecordKind = 'trip' | 'schedule' | 'expense' | 'category'
+export type RecordKind = 'trip' | 'schedule' | 'expense' | 'category' | 'checklist'
 
 export interface SharedEntry {
   kind: RecordKind

@@ -25,6 +25,7 @@ const EXPECTED: Record<string, string[]> = {
   merchantRules: [],
   exchangeRates: [],
   settings: [],
+  checklistItems: ['by-trip'],
 }
 
 const trip: Trip = {

@@ -57,6 +57,11 @@ export const migrations: readonly Migration[] = [
     for (const item of changed.items) await schedule.put(item)
     for (const setting of changed.settings) await settings.put(setting)
   },
+  // v4 — 준비물 체크리스트(F-18, D-85). 여행 하나의 항목을 by-trip 으로 읽는다
+  (db) => {
+    const checklist = db.createObjectStore('checklistItems', { keyPath: 'id' })
+    checklist.createIndex('by-trip', 'tripId')
+  },
 ]
 
 /** 이 버전 전에 만든 백업·공유 파일의 일정 order 는 옛 정렬(시간 → order) 기준이라 읽을 때 legacyRenumber 로 옮긴다 */
@@ -88,6 +93,9 @@ export function upgradeScheduleOrder(items: readonly ScheduleItem[], settings: r
   }
   return { items: changed, settings: links }
 }
+
+/** 이 버전부터 준비물 스토어가 있다. 그 전 백업에는 준비물 목록이 없다 */
+export const CHECKLIST_VERSION = 4
 
 /** 스키마 버전. 마이그레이션 개수와 같아 한쪽만 올리는 실수가 없다 */
 export const DB_VERSION = migrations.length

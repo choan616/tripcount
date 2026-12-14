@@ -156,6 +156,17 @@ export interface ExchangeRate {
   source: 'api' | 'manual'
 }
 
+/** 여행 준비물 하나 (F-18). 항목마다 따로 공유로 맞춰 두 사람이 다른 항목을 동시에 체크해도 덮이지 않는다 (D-85) */
+export interface ChecklistItem {
+  id: string
+  tripId: string
+  text: string
+  done: boolean
+  /** 여행 안에서의 순서. 새 항목은 끝에 붙는다 */
+  order: number
+  createdAt: IsoDateTime
+}
+
 /** 환율 공급원, API 키, 마지막 백업 시각 등 앱 설정 (S10) */
 export interface Setting {
   key: string
@@ -207,5 +218,10 @@ export interface TripCountDB extends DBSchema {
   settings: {
     key: string
     value: Setting
+  }
+  checklistItems: {
+    key: string
+    value: ChecklistItem
+    indexes: { 'by-trip': string }
   }
 }

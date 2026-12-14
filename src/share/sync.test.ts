@@ -371,3 +371,53 @@ describe('파일 검사', () => {
     expect(() => parseSharedFile(text)).toThrow(/새 버전/)
   })
 })
+
+describe('준비물 맞추기 (F-18, D-85)', () => {
+  const check = (id: string, text: string, order: number) => ({ id, tripId: 't1', text, done: false, order, createdAt: '2026-03-01T10:00' })
+
+  it('A 폰에서 넣은 준비물이 B 폰에 들어오고, 두 폰이 다른 항목을 동시에 체크해도 둘 다 남는다', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    let a = await phone('A')
+    await a.put('checklistItems', check('c1', '여권', 0))
+    await a.put('checklistItems', check('c2', '충전기', 1))
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    let b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    expect((await b.get('checklistItems', 'c2'))?.text).toBe('충전기')
+
+    // 서로 맞추기 전에 A 는 여권, B 는 충전기를 체크한다
+    a = await phone('A')
+    await a.put('checklistItems', { ...check('c1', '여권', 0), done: true })
+    b = await phone('B')
+    await b.put('checklistItems', { ...check('c2', '충전기', 1), done: true })
+    a = await phone('A')
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    a = await phone('A')
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    for (const name of ['A', 'B']) {
+      const db = await phone(name)
+      expect((await db.getAll('checklistItems')).map((i) => [i.id, i.done])).toEqual([
+        ['c1', true],
+        ['c2', true],
+      ])
+    }
+  })
+
+  it('B 폰에서 지운 준비물은 A 폰에서도 지워진다', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    let a = await phone('A')
+    await a.put('checklistItems', check('c1', '여권', 0))
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    const b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    await b.delete('checklistItems', 'c1')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    a = await phone('A')
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    expect(await a.get('checklistItems', 'c1')).toBeUndefined()
+  })
+})

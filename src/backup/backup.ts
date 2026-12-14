@@ -1,6 +1,6 @@
 // 드라이브 백업·복원 — 기록은 JSON 한 파일, 영수증 사진은 장마다 파일 하나로 올리고 받는다 (F-19, D-42·D-43)
-import { DB_VERSION, ORDER_BY_DRAG_VERSION, upgradeScheduleOrder, type TripCountDatabase } from '../db/index.ts'
-import type { Category, ExchangeRate, Expense, MerchantRule, Receipt, ScheduleItem, Setting, Trip } from '../db/schema.ts'
+import { CHECKLIST_VERSION, DB_VERSION, ORDER_BY_DRAG_VERSION, upgradeScheduleOrder, type TripCountDatabase } from '../db/index.ts'
+import type { Category, ChecklistItem, ExchangeRate, Expense, MerchantRule, Receipt, ScheduleItem, Setting, Trip } from '../db/schema.ts'
 import type { BackupDrive, DriveFile } from './drive.ts'
 import { DEVICE_ID_KEY, getShareLink } from '../share/sync.ts'
 
@@ -31,6 +31,8 @@ export interface BackupData {
   merchantRules: MerchantRule[]
   exchangeRates: ExchangeRate[]
   settings: Setting[]
+  /** 준비물(F-18). DB v4 전 백업에는 없어 읽을 때 빈 목록으로 채운다 (D-85) */
+  checklistItems: ChecklistItem[]
 }
 
 export interface BackupCounts {
@@ -74,8 +76,8 @@ export function countsOf(data: Pick<BackupData, 'trips' | 'expenses' | 'receipts
 
 /** 기기의 기록 전부를 한 번에 읽는다. 사진은 Blob 그대로 receipts 에 남는다 */
 async function readAll(db: TripCountDatabase): Promise<{ data: Omit<BackupData, 'receipts' | 'app' | 'format' | 'dbVersion' | 'createdAt'>; receipts: Receipt[] }> {
-  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'receipts', 'categories', 'merchantRules', 'exchangeRates', 'settings'], 'readonly')
-  const [trips, scheduleItems, expenses, receipts, categories, merchantRules, exchangeRates, settings] = await Promise.all([
+  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'receipts', 'categories', 'merchantRules', 'exchangeRates', 'settings', 'checklistItems'], 'readonly')
+  const [trips, scheduleItems, expenses, receipts, categories, merchantRules, exchangeRates, settings, checklistItems] = await Promise.all([
     tx.objectStore('trips').getAll(),
     tx.objectStore('scheduleItems').getAll(),
     tx.objectStore('expenses').getAll(),
@@ -84,10 +86,11 @@ async function readAll(db: TripCountDatabase): Promise<{ data: Omit<BackupData, 
     tx.objectStore('merchantRules').getAll(),
     tx.objectStore('exchangeRates').getAll(),
     tx.objectStore('settings').getAll(),
+    tx.objectStore('checklistItems').getAll(),
   ])
   await tx.done
   return {
-    data: { trips, scheduleItems, expenses, categories, merchantRules, exchangeRates, settings: settings.filter((s) => !LOCAL_KEYS.has(s.key)) },
+    data: { trips, scheduleItems, expenses, categories, merchantRules, exchangeRates, settings: settings.filter((s) => !LOCAL_KEYS.has(s.key)), checklistItems },
     receipts,
   }
 }
@@ -153,6 +156,8 @@ export function parseBackup(text: string): BackupData {
   const lists = ['trips', 'scheduleItems', 'expenses', 'receipts', 'categories', 'merchantRules', 'exchangeRates', 'settings'] as const
   for (const key of lists) if (!isArray(b[key])) throw new BackupFormatError(`${key} 목록이 없어요`)
   if (typeof b.createdAt !== 'string') throw new BackupFormatError('만든 시각이 없어요')
+  if (b.checklistItems === undefined && b.dbVersion < CHECKLIST_VERSION) return { ...(raw as BackupData), checklistItems: [] }
+  if (!isArray(b.checklistItems)) throw new BackupFormatError('checklistItems 목록이 없어요')
   return raw as BackupData
 }
 
@@ -197,7 +202,7 @@ export async function restoreBackup(
     scheduleItems = scheduleItems.map((i) => items.get(i.id) ?? i)
     settings = settings.map((s) => links.get(s.key) ?? s)
   }
-  const stores = ['trips', 'scheduleItems', 'expenses', 'receipts', 'categories', 'merchantRules', 'exchangeRates', 'settings'] as const
+  const stores = ['trips', 'scheduleItems', 'expenses', 'receipts', 'categories', 'merchantRules', 'exchangeRates', 'settings', 'checklistItems'] as const
   const tx = db.transaction([...stores], 'readwrite')
   const keep = (await tx.objectStore('settings').getAll()).filter((s) => LOCAL_KEYS.has(s.key))
   await Promise.all(stores.map((s) => tx.objectStore(s).clear()))
@@ -209,6 +214,7 @@ export async function restoreBackup(
   for (const v of backup.categories) puts.push(tx.objectStore('categories').put(v))
   for (const v of backup.merchantRules) puts.push(tx.objectStore('merchantRules').put(v))
   for (const v of backup.exchangeRates) puts.push(tx.objectStore('exchangeRates').put(v))
+  for (const v of backup.checklistItems) puts.push(tx.objectStore('checklistItems').put(v))
   for (const v of [...settings.filter((s) => !LOCAL_KEYS.has(s.key)), ...keep]) puts.push(tx.objectStore('settings').put(v))
   await Promise.all([...puts, tx.done])
   return countsOf(backup)
