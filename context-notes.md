@@ -478,3 +478,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 미리보기: 프로젝트 파일 tripcount-checklist/checklist-groups-preview.png(그룹 뒤, PIL 합성, 브라우저 아님. Playwright 브라우저 내려받기가 막혀 있음).
 - 그룹 사이 옮기기(같은 날 choan '옮기기 더하고 배포'): 줄을 누르면 이미 체크라 오른쪽에 ⇄ 아이콘 버튼을 두고, 그 위에 투명한 `<select>` 를 덮어 아이폰 기본 고르기 창을 쓴다(글꼴 16px 라 확대 안 됨). 저장은 `moveChecklistItem` 이 기록 하나를 고치는 것이라 공유는 따로 손볼 것이 없고, 기타로 옮기면 groupId 칸이 빠진 채 맞춰지는 것을 테스트로 고정했다.
 - 2026-12-14 13:57 choan '옮기기 더하고 배포'로 main bb9b0ba fast-forward, Actions deploy 성공. 아이폰 확인 남음(checklist).
+- 2026-12-14 14:22 choan '배포'로 빈 준비물 머리 높이 수정(비어도 0 / 0·빈 막대) main dac4490 fast-forward, Actions deploy 성공. 지출 탭도 지출 0건이면 머리가 짧은데 그대로 둠.
