@@ -1,4 +1,4 @@
-// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, 일정 누르기(위치가 있으면 앱 안 하루 지도의 그 핀, 없으면 편집)와 편집 아이콘, 지도 머리줄의 '동선 열기'(구글 지도), 하루 지도(번호 핀·직선, 처음엔 펼침) (F-03·04·12·27, D-54·55)
+// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, 일정 누르기(위치가 있으면 앱 안 하루 지도의 그 핀, 없으면 편집)와 편집 아이콘, 지도 머리줄의 '동선 열기'(구글 지도), 하루 지도(번호 핀·직선, 처음엔 펼침), 일행에게 알리기(공유 창) (F-03·04·12·27·30, D-54·55·82)
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
@@ -12,6 +12,7 @@ import { mapStops, type MapFocus } from '../map/route.ts'
 import { routeStopCount, routeUrls } from '../maps.ts'
 import { dayTabs, initialTabKey, itemsForTab, type DayTab } from '../schedule/days.ts'
 import { outOfOrderTimes, slotAt } from '../schedule/order.ts'
+import { koreanDay, scheduleNotice } from '../schedule/notice.ts'
 import { daySpending } from '../schedule/spending.ts'
 import { dayOfTrip, formatMonthDay, todayIso, weekdayKo } from '../trip/dates.ts'
 import { Icon } from '../ui/icons.tsx'
@@ -20,6 +21,7 @@ import { useLoad } from '../ui/useLoad.ts'
 import { useLongPressDrag } from '../ui/useLongPressDrag.ts'
 import { DayMap, useDayMapOpen } from './DayMap.tsx'
 import { expenseLabel, ExpenseRow, totalText } from './expenseParts.tsx'
+import NoticeDialog from './NoticeDialog.tsx'
 import { TripHeader, useTrip } from './TripShell.tsx'
 
 function dayHeading(tab: DayTab, trip: Parameters<typeof dayOfTrip>[0]): { title: string; sub: string } {
@@ -217,6 +219,14 @@ export default function ScheduleScreen(): React.JSX.Element {
   })()
   const dropSide = (target: ScheduleItem): 'before' | 'after' | undefined => (dropLine?.id === target.id ? dropLine.side : undefined)
   // 준비·여행일 칩에서 새 일정의 기본 날짜. 기간 밖 칩에서는 첫 여행일
+  // 일행에게 알리기 — 동행자가 있는 여행에서만. 글은 누를 때 지금 화면 일정으로 만든다 (D-82)
+  const [noticeText, setNoticeText] = useState<string | null>(null)
+  const canNotice = trip.travelers.length > 1 && active !== null && heading !== null
+  const openNotice = (): void => {
+    if (active === null || heading === null) return
+    const single = active.dates.length === 1 && active.key !== 'prep' && active.key !== 'outside'
+    setNoticeText(scheduleNotice({ tripName: trip.name, dayLabel: single ? koreanDay(active.dates[0]!) : heading.title, items: dayItems, showDate: !single }))
+  }
   const newDate = active !== null && active.dates.length > 0 ? (active.key === 'prep' ? active.dates.at(-1)! : active.dates[0]!) : trip.startDate
 
   return (
@@ -318,14 +328,22 @@ export default function ScheduleScreen(): React.JSX.Element {
                 일정에 붙이지 못했어요. {moveError}
               </div>
             )}
-            {newDate !== undefined && (
-              <Link to={`/trips/${trip.id}/schedule/new?date=${newDate}`} className="text-button add-item">
-                <Icon name="plus" size={18} /> 일정 추가
-              </Link>
-            )}
+            <div className="day-actions">
+              {newDate !== undefined && (
+                <Link to={`/trips/${trip.id}/schedule/new?date=${newDate}`} className="text-button add-item">
+                  <Icon name="plus" size={18} /> 일정 추가
+                </Link>
+              )}
+              {canNotice && (
+                <button type="button" className="text-button add-item" onClick={openNotice}>
+                  <Icon name="send" size={18} /> 일행에게 알리기
+                </button>
+              )}
+            </div>
           </section>
         )}
       </main>
+      {noticeText !== null && <NoticeDialog initialText={noticeText} onClose={() => setNoticeText(null)} />}
       {itemDrag !== null && (
         <div className="drag-ghost" style={{ left: itemDrag.x, top: itemDrag.y }} aria-hidden="true">
           {itemDrag.item.startTime !== undefined && `${itemDrag.item.startTime} · `}

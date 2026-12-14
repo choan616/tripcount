@@ -404,6 +404,13 @@ button.timeline-main {
 .add-item {
   margin-top: 8px;
 }
+/* 일정 추가와 일행에게 알리기를 한 줄에 양끝으로 */
+.day-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
 
 /* 탭 막대 */
 .tab-bar {
@@ -730,6 +737,26 @@ body:has(.has-fab):has(.update-banner) .toast-region {
 .confirm-primary {
   background: var(--accent-strong);
   color: var(--on-accent);
+}
+/* 일행에게 알리기 창 — 확인 창 모양에 글 칸을 더한다 (D-82) */
+.notice-dialog {
+  width: min(100% - 32px, 420px);
+}
+.notice-text {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  /* 16px 아래면 아이폰이 누를 때 화면을 확대한다 */
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
 }
 @keyframes confirm-in {
   from {
