@@ -140,18 +140,18 @@ export default function BackupSection(): React.JSX.Element {
       )}
       {available && linked === true && (
         <>
-          <p className="field-hint num">{last === null ? '아직 백업하지 않았어요.' : `마지막 백업 ${formatBackupTime(last)}`}</p>
+          <div className="backup-status">
+            <p className="field-hint num">{last === null ? '아직 백업하지 않았어요.' : `마지막 백업 ${formatBackupTime(last)}`}</p>
+            <button type="button" className="text-button backup-unlink" disabled={busy !== null} onClick={onDisconnect}>
+              연결 끊기
+            </button>
+          </div>
           <div className="backup-actions">
             <button type="button" className="primary-button" disabled={busy !== null} onClick={onBackup}>
               지금 백업
             </button>
             <button type="button" className="secondary-button" disabled={busy !== null} onClick={onRestore}>
               복원
-            </button>
-          </div>
-          <div className="button-row">
-            <button type="button" className="text-button" disabled={busy !== null} onClick={onDisconnect}>
-              연결 끊기
             </button>
           </div>
         </>

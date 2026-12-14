@@ -1,4 +1,4 @@
-// S10 설정 — 구글 드라이브 백업(F-19), 환율 공급원(F-12)과 분류 관리(F-17). 기본 분류는 순서만, 사용자 분류는 이름·색·순서·삭제까지 바꾼다
+// S10 설정 — 구글 드라이브 백업(F-19), 분류 관리(F-17), 환율 공급원(F-12), 공유받은 여행 열기. 기본 분류는 순서만, 사용자 분류는 이름·색·순서·삭제까지 바꾼다
 import { useState } from 'react'
 import type { Category } from '../db/schema.ts'
 import { openTripCountDB } from '../db/index.ts'
@@ -173,8 +173,11 @@ function RateSection(): React.JSX.Element {
           ))}
         </div>
       )}
-      {state.status === 'ready' && <p className="field-hint rate-hint">{PROVIDER_LABEL[state.data].hint}. 카드 지출은 환율을 쓰지 않고 명세서의 원화를 따로 적어요.</p>}
-      <p className="field-hint rate-hint">환율: Frankfurter (frankfurter.dev)</p>
+      {state.status === 'ready' && (
+        <p className="field-hint rate-hint">
+          {PROVIDER_LABEL[state.data].hint}. 카드 지출은 환율을 쓰지 않고 명세서의 원화를 따로 적어요. 출처: Frankfurter (frankfurter.dev)
+        </p>
+      )}
     </section>
   )
 }
@@ -210,10 +213,8 @@ export default function SettingsScreen(): React.JSX.Element {
         </header>
       </div>
 
-      <main className="screen-body">
+      <main className="screen-body settings-body">
         <BackupSection />
-        <JoinShareSection />
-        <RateSection />
         <section className="list-section">
           <h2 className="section-title">분류</h2>
           <p className="field-hint">기본 분류는 순서만 바꿀 수 있어요. 지출 입력에서 이 순서대로 보여요.</p>
@@ -252,6 +253,8 @@ export default function SettingsScreen(): React.JSX.Element {
             </button>
           </form>
         </section>
+        <RateSection />
+        <JoinShareSection />
         <p className="field-hint num">버전 {shortBuild(CURRENT.build)}</p>
       </main>
     </div>

@@ -1880,6 +1880,42 @@ button.notice-link {
 .secondary-button:disabled {
   opacity: 0.5;
 }
+/* 마지막 백업 줄 — 오른쪽에 '연결 끊기' 작은 링크 */
+.backup-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.backup-status .field-hint {
+  margin: 0;
+}
+.backup-unlink {
+  flex: none;
+  color: var(--ink-sub);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.backup-unlink:disabled {
+  opacity: 0.5;
+}
+
+/* S10 설정 — 섹션 제목은 먹색 굵게, 섹션 사이 얇은 선 */
+.settings-body .section-title {
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: var(--size-body);
+  font-weight: 700;
+}
+.settings-body > .list-section + .list-section {
+  margin-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.settings-body > .field-hint:last-child {
+  margin-top: 24px;
+}
 
 /* v1-2 지도 (D-54) — MapLibre 지도 상자, 번호 핀, S3 하루 지도 카드, S4 위치 고르기 */
 /* 부모(하루 지도 상자·고르기 화면 무대)는 position: relative 다. height: 100% 는 아이폰 사파리에서
