@@ -454,3 +454,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 창: `src/screens/NoticeDialog.tsx`(확인 창 모양 재사용). 처음 초점을 보내기 버튼에 둬 키보드가 먼저 뜨지 않게. 공유 창은 누른 직후에만 열리므로 sendText 앞에 await 가 없다(`src/share/sendText.ts`).
 - 동행자 여부는 trip.travelers 가 둘 이상인지로 본다(공유 여부는 S3 에서 읽지 않는다).
 - 확인 못 함: 이 환경에 브라우저가 없어 창을 그려 보지 못했다. 카카오톡이 공유받은 글을 보내기 전에 고치게 해 주는지 모른다(그래서 앱 창에서 먼저 고치게 했다).
+- 10:30 choan '배포'로 main 0c326d0 fast-forward, Actions deploy 성공. 아이폰 확인 남음(checklist).
