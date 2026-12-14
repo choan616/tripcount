@@ -462,3 +462,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 머리 높이 셈(아이폰 홈 화면 앱, --safe-top +20): 일정 = safe+12+44+64, 지출 = safe+12+44+87(요약 있을 때). SE(safe 40) 일정 160pt, Pro Max(safe 79) 199pt. cover 는 대개 폭에 맞춰져 위아래가 잘린다.
 - 미리보기는 브라우저가 없어 PIL 로 CSS 치수대로 합성한 그림(프로젝트 파일 tripcount-theme/hero-applied-preview.png, 글꼴은 Pretendard 아님). 실제 화면은 아이폰에서 본다.
 - 일본 여행이면 도쿄 여행에도 고베 그림이 나온다. 도시별은 themeSlug 로 나중에.
+- 2026-12-14 12:22 choan '배포해'로 main a995dfd fast-forward, Actions deploy 성공. 아이폰 확인 남음(checklist).
