@@ -2258,40 +2258,93 @@ input[readonly][inputmode='none'] {
   background: var(--accent);
   transition: width var(--dur) var(--ease);
 }
-.checklist-add {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
+/* 그룹 머리: 접기 버튼(이름·챙긴 수)과 이름 고치기 */
+.packing-group {
+  padding-top: 20px;
 }
-.checklist-add input {
+.packing-group-head {
+  display: flex;
+  align-items: center;
+  border-bottom: 1.5px solid var(--ink);
+}
+.packing-group-fold {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
   min-height: var(--tap);
-  padding: 8px 12px;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  background: var(--surface);
-  font-size: 16px; /* iOS 가 16px 미만 입력란을 확대한다 */
-}
-.checklist-add-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--tap);
-  height: var(--tap);
-  flex: none;
   padding: 0;
   border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.packing-group-name {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.packing-group-count {
+  margin-left: auto;
+  font-size: var(--size-sub);
+  color: var(--ink-sub);
+}
+.packing-group-edit {
+  color: var(--ink-sub);
+}
+.packing-group-editor input,
+.packing-add input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  font-size: 16px; /* iOS 가 16px 미만 입력란을 확대한다 */
+}
+.packing-group-editor input {
+  padding: 8px 12px;
+  border: 1px solid var(--rule-strong);
   border-radius: 8px;
-  background: var(--accent-strong);
-  color: var(--on-accent);
+  background: var(--surface);
 }
-.checklist-add-button:disabled {
-  opacity: 0.4;
-  cursor: default;
+.packing-group-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
-.checklist-heading {
+.packing-group-spacer {
+  flex: 1;
+}
+.packing-group-remove {
+  color: var(--danger);
+}
+.packing-new-group {
+  margin-top: 16px;
+}
+.packing-new-group-form {
   padding-top: 20px;
+}
+/* 그룹 맨 아래 적는 줄: 테두리 없이 목록 줄처럼, 체크 칸 자리만큼 들여 쓴다 */
+.packing-add {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.packing-add::before {
+  content: '';
+  width: 24px;
+  flex: none;
+}
+.packing-add input {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.packing-add-button {
+  color: var(--accent-strong);
+}
+.packing-add-button:disabled {
+  color: var(--rule-strong);
 }
 .packing-list {
   margin: 0;

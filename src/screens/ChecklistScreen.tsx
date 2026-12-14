@@ -1,8 +1,18 @@
-// 준비물 체크리스트 — 여행마다 챙길 것을 적고 체크한다. 안 챙긴 것을 위, 챙긴 것을 아래에 둔다 (F-18, D-85)
+// 준비물 체크리스트 — 여행마다 챙길 것을 그룹으로 나눠 적고 체크한다. 그룹 안에서 안 챙긴 것을 위, 챙긴 것을 아래에 둔다 (F-18, D-85)
 import { useEffect, useState } from 'react'
-import { addChecklistItems, COMMON_ITEMS, deleteChecklistItem, listChecklist, setChecklistDone } from '../db/checklist.ts'
+import {
+  addChecklistGroup,
+  addChecklistItems,
+  addCommonChecklist,
+  COMMON_ITEM_COUNT,
+  deleteChecklistGroup,
+  deleteChecklistItem,
+  loadChecklist,
+  renameChecklistGroup,
+  setChecklistDone,
+} from '../db/checklist.ts'
 import { openTripCountDB } from '../db/index.ts'
-import type { ChecklistItem } from '../db/schema.ts'
+import type { ChecklistGroup, ChecklistItem } from '../db/schema.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
@@ -11,6 +21,8 @@ import { useLoad } from '../ui/useLoad.ts'
 import { TripHeader, useTrip } from './TripShell.tsx'
 
 const newId = (): string => crypto.randomUUID()
+/** 그룹 없는 항목, 지워진 그룹의 항목이 모이는 자리 */
+const OTHER = '기타'
 
 function nowLocal(): string {
   const d = new Date()
@@ -34,34 +46,175 @@ function CheckRow({ item, onToggle, onDelete }: { item: ChecklistItem; onToggle:
   )
 }
 
+/** 그룹 맨 아래 적는 줄. 글을 적으면 + 버튼이 살아난다 */
+function AddRow({ groupName, onAdd }: { groupName: string; onAdd: (text: string) => void }): React.JSX.Element {
+  const [draft, setDraft] = useState('')
+  const submit = (e: React.FormEvent): void => {
+    e.preventDefault()
+    if (draft.trim() === '') return
+    onAdd(draft)
+    setDraft('')
+  }
+  return (
+    <form className="packing-add" onSubmit={submit}>
+      <input
+        type="text"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        placeholder="챙길 것 적기"
+        aria-label={`${groupName}에 챙길 것`}
+        enterKeyHint="done"
+        maxLength={80}
+      />
+      <button type="submit" className="icon-button packing-add-button" aria-label={`${groupName}에 넣기`} disabled={draft.trim() === ''}>
+        <Icon name="plus" size={20} />
+      </button>
+    </form>
+  )
+}
+
+interface GroupProps {
+  name: string
+  items: readonly ChecklistItem[]
+  folded: boolean
+  onFold: () => void
+  onToggle: (item: ChecklistItem) => void
+  onDelete: (item: ChecklistItem) => void
+  onAdd: (text: string) => void
+  /** 없으면 '기타'처럼 이름 고치기·지우기가 없다 */
+  onRename?: (name: string) => void
+  onRemove?: () => void
+}
+
+function GroupSection({ name, items, folded, onFold, onToggle, onDelete, onAdd, onRename, onRemove }: GroupProps): React.JSX.Element {
+  const [editing, setEditing] = useState<string | null>(null)
+  const done = items.filter((i) => i.done)
+  const ordered = [...items.filter((i) => !i.done), ...done]
+
+  const save = (e: React.FormEvent): void => {
+    e.preventDefault()
+    if (editing !== null && editing.trim() !== '') onRename?.(editing)
+    setEditing(null)
+  }
+
+  return (
+    <section className="packing-group" aria-label={name}>
+      {editing === null ? (
+        <div className="packing-group-head">
+          <button type="button" className="packing-group-fold" aria-expanded={!folded} onClick={onFold}>
+            <Icon name={folded ? 'down' : 'up'} size={18} />
+            <span className="packing-group-name">{name}</span>
+            {items.length > 0 && (
+              <span className="packing-group-count num">
+                {done.length}/{items.length}
+              </span>
+            )}
+          </button>
+          {onRename !== undefined && (
+            <button type="button" className="icon-button packing-group-edit" aria-label={`${name} 그룹 이름 고치기`} onClick={() => setEditing(name)}>
+              <Icon name="edit" size={18} />
+            </button>
+          )}
+        </div>
+      ) : (
+        <form className="packing-group-editor" onSubmit={save}>
+          <input type="text" value={editing} onChange={(e) => setEditing(e.target.value)} aria-label="그룹 이름" maxLength={30} autoFocus enterKeyHint="done" />
+          <div className="packing-group-actions">
+            <button type="button" className="text-button packing-group-remove" onClick={onRemove}>
+              그룹 지우기
+            </button>
+            <span className="packing-group-spacer" />
+            <button type="button" className="text-button" onClick={() => setEditing(null)}>
+              취소
+            </button>
+            <button type="submit" className="text-button strong" disabled={editing.trim() === ''}>
+              저장
+            </button>
+          </div>
+        </form>
+      )}
+      {!folded && (
+        <>
+          {ordered.length > 0 && (
+            <ul className="packing-list">
+              {ordered.map((item) => (
+                <CheckRow key={item.id} item={item} onToggle={() => onToggle(item)} onDelete={() => onDelete(item)} />
+              ))}
+            </ul>
+          )}
+          <AddRow groupName={name} onAdd={onAdd} />
+        </>
+      )}
+    </section>
+  )
+}
+
+/** 새 그룹 이름을 적는 줄. 누르면 칸이 열린다 */
+function NewGroup({ onCreate }: { onCreate: (name: string) => void }): React.JSX.Element {
+  const [draft, setDraft] = useState<string | null>(null)
+  if (draft === null) {
+    return (
+      <button type="button" className="text-button packing-new-group" onClick={() => setDraft('')}>
+        <Icon name="plus" size={18} />
+        그룹 추가
+      </button>
+    )
+  }
+  const submit = (e: React.FormEvent): void => {
+    e.preventDefault()
+    if (draft.trim() !== '') onCreate(draft)
+    setDraft(null)
+  }
+  return (
+    <form className="packing-group-editor packing-new-group-form" onSubmit={submit}>
+      <input type="text" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="그룹 이름 (예: 아이 짐)" aria-label="새 그룹 이름" maxLength={30} autoFocus enterKeyHint="done" />
+      <div className="packing-group-actions">
+        <span className="packing-group-spacer" />
+        <button type="button" className="text-button" onClick={() => setDraft(null)}>
+          취소
+        </button>
+        <button type="submit" className="text-button strong" disabled={draft.trim() === ''}>
+          만들기
+        </button>
+      </div>
+    </form>
+  )
+}
+
 export default function ChecklistScreen(): React.JSX.Element {
   const { trip } = useTrip()
-  const [state] = useLoad((db) => listChecklist(db, trip.id), [trip.id])
+  const [state] = useLoad((db) => loadChecklist(db, trip.id), [trip.id])
   // 체크는 화면에 먼저 보이고 기기에 쓴다. 읽은 목록을 받아 두고 여기서 고친다
+  const [groups, setGroups] = useState<ChecklistGroup[] | null>(null)
   const [items, setItems] = useState<ChecklistItem[] | null>(null)
-  const [draft, setDraft] = useState('')
+  // 접은 그룹. 이 화면에서만 기억한다
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    if (state.status === 'ready') setItems(state.data)
+    if (state.status !== 'ready') return
+    setGroups(state.data.groups)
+    setItems(state.data.items)
   }, [state])
 
   const write = (job: () => Promise<void>, failText: string): void => {
     setError(null)
     job().catch((e: unknown) => setError(`${failText} ${errorMessage(e)}`))
   }
+  const ctx = (): { now: string; newId: () => string } => ({ now: nowLocal(), newId })
 
-  const add = (texts: readonly string[]): void => {
+  const add = (text: string, groupId: string | undefined): void => {
     write(async () => {
-      const added = await addChecklistItems(await openTripCountDB(), trip.id, texts, { now: nowLocal(), newId })
+      const added = await addChecklistItems(await openTripCountDB(), trip.id, [text], ctx(), groupId)
       setItems((list) => [...(list ?? []), ...added])
     }, '넣지 못했어요.')
   }
 
-  const submit = (e: React.FormEvent): void => {
-    e.preventDefault()
-    if (draft.trim() === '') return
-    add([draft])
-    setDraft('')
+  const addCommon = (): void => {
+    write(async () => {
+      const added = await addCommonChecklist(await openTripCountDB(), trip.id, ctx())
+      setGroups((list) => [...(list ?? []), ...added.groups])
+      setItems((list) => [...(list ?? []), ...added.items])
+    }, '넣지 못했어요.')
   }
 
   const toggle = (item: ChecklistItem): void => {
@@ -78,9 +231,50 @@ export default function ChecklistScreen(): React.JSX.Element {
     }, '지우지 못했어요.')
   }
 
-  const todo = items?.filter((i) => !i.done) ?? []
-  const done = items?.filter((i) => i.done) ?? []
-  const total = todo.length + done.length
+  const createGroup = (name: string): void => {
+    write(async () => {
+      const group = await addChecklistGroup(await openTripCountDB(), trip.id, name, ctx())
+      if (group !== null) setGroups((list) => [...(list ?? []), group])
+    }, '그룹을 만들지 못했어요.')
+  }
+
+  const renameGroup = (group: ChecklistGroup, name: string): void => {
+    const trimmed = name.trim()
+    setGroups((list) => list?.map((g) => (g.id === group.id ? { ...g, name: trimmed } : g)) ?? null)
+    write(async () => renameChecklistGroup(await openTripCountDB(), group.id, trimmed), '이름을 바꾸지 못했어요.')
+  }
+
+  const removeGroup = (group: ChecklistGroup): void => {
+    setGroups((list) => list?.filter((g) => g.id !== group.id) ?? null)
+    setItems(
+      (list) =>
+        list?.map((i) => {
+          if (i.groupId !== group.id) return i
+          const { groupId: _drop, ...rest } = i
+          return rest
+        }) ?? null,
+    )
+    write(async () => {
+      const moved = await deleteChecklistGroup(await openTripCountDB(), group.id)
+      showToast(moved > 0 ? `'${group.name}' 그룹을 지우고 ${moved}개는 ${OTHER}로 옮겼어요` : `'${group.name}' 그룹을 지웠어요`)
+    }, '그룹을 지우지 못했어요.')
+  }
+
+  const fold = (key: string): void => {
+    setFolded((set) => {
+      const next = new Set(set)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  const all = items ?? []
+  const total = all.length
+  const doneCount = all.filter((i) => i.done).length
+  const groupIds = new Set((groups ?? []).map((g) => g.id))
+  const others = all.filter((i) => i.groupId === undefined || !groupIds.has(i.groupId))
+  const showOther = others.length > 0 || (groups ?? []).length === 0
 
   return (
     <>
@@ -89,11 +283,11 @@ export default function ChecklistScreen(): React.JSX.Element {
         {total > 0 && (
           <div className="list-summary">
             <div className="list-summary-total num">
-              {done.length} <span className="checklist-of">/ {total}</span>
+              {doneCount} <span className="checklist-of">/ {total}</span>
             </div>
-            <div className="list-summary-sub">{done.length === total ? '다 챙겼어요' : `준비물 ${total}개 중 ${done.length}개 챙겼어요`}</div>
+            <div className="list-summary-sub">{doneCount === total ? '다 챙겼어요' : `준비물 ${total}개 중 ${doneCount}개 챙겼어요`}</div>
             <div className="checklist-track" aria-hidden="true">
-              <div className="checklist-fill" style={{ width: `${(done.length / total) * 100}%` }} />
+              <div className="checklist-fill" style={{ width: `${(doneCount / total) * 100}%` }} />
             </div>
           </div>
         )}
@@ -103,59 +297,51 @@ export default function ChecklistScreen(): React.JSX.Element {
         {state.status === 'loading' && <Loading />}
         {state.status === 'error' && <LoadError error={state.error} />}
 
-        {items !== null && (
+        {groups !== null && items !== null && (
           <>
-            <form className="checklist-add" onSubmit={submit}>
-              <input
-                type="text"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="챙길 것 적기"
-                aria-label="챙길 것"
-                enterKeyHint="done"
-                maxLength={80}
-              />
-              <button type="submit" className="checklist-add-button" aria-label="넣기" disabled={draft.trim() === ''}>
-                <Icon name="plus" />
-              </button>
-            </form>
-
             {error !== null && (
               <div className="notice" role="alert">
                 {error}
               </div>
             )}
 
-            {total === 0 && (
+            {total === 0 && groups.length === 0 && (
               <div className="empty-block">
-                <p className="empty-text">아직 준비물이 없어요. 위에 적거나, 흔히 챙기는 것을 넣은 뒤 필요 없는 건 지워 보세요.</p>
-                <button type="button" className="text-button" onClick={() => add(COMMON_ITEMS)}>
-                  자주 챙기는 것 {COMMON_ITEMS.length}개 넣기
+                <p className="empty-text">아직 준비물이 없어요. 자주 챙기는 것을 그룹별로 넣은 뒤 필요 없는 건 지우거나, 아래에 바로 적어 보세요.</p>
+                <button type="button" className="text-button" onClick={addCommon}>
+                  자주 챙기는 것 {COMMON_ITEM_COUNT}개 넣기
                 </button>
               </div>
             )}
 
-            {todo.length > 0 && (
-              <section aria-label="챙길 것">
-                <h2 className="section-title checklist-heading">챙길 것 {todo.length}</h2>
-                <ul className="packing-list">
-                  {todo.map((item) => (
-                    <CheckRow key={item.id} item={item} onToggle={() => toggle(item)} onDelete={() => remove(item)} />
-                  ))}
-                </ul>
-              </section>
+            {groups.map((group) => (
+              <GroupSection
+                key={group.id}
+                name={group.name}
+                items={all.filter((i) => i.groupId === group.id)}
+                folded={folded.has(group.id)}
+                onFold={() => fold(group.id)}
+                onToggle={toggle}
+                onDelete={remove}
+                onAdd={(text) => add(text, group.id)}
+                onRename={(name) => renameGroup(group, name)}
+                onRemove={() => removeGroup(group)}
+              />
+            ))}
+
+            {showOther && (
+              <GroupSection
+                name={OTHER}
+                items={others}
+                folded={folded.has('')}
+                onFold={() => fold('')}
+                onToggle={toggle}
+                onDelete={remove}
+                onAdd={(text) => add(text, undefined)}
+              />
             )}
 
-            {done.length > 0 && (
-              <section aria-label="챙긴 것">
-                <h2 className="section-title checklist-heading">챙긴 것 {done.length}</h2>
-                <ul className="packing-list">
-                  {done.map((item) => (
-                    <CheckRow key={item.id} item={item} onToggle={() => toggle(item)} onDelete={() => remove(item)} />
-                  ))}
-                </ul>
-              </section>
-            )}
+            <NewGroup onCreate={createGroup} />
           </>
         )}
       </main>
