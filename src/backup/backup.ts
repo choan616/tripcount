@@ -2,7 +2,7 @@
 import { DB_VERSION, ORDER_BY_DRAG_VERSION, upgradeScheduleOrder, type TripCountDatabase } from '../db/index.ts'
 import type { Category, ExchangeRate, Expense, MerchantRule, Receipt, ScheduleItem, Setting, Trip } from '../db/schema.ts'
 import type { BackupDrive, DriveFile } from './drive.ts'
-import { DEVICE_ID_KEY } from '../share/sync.ts'
+import { DEVICE_ID_KEY, getShareLink } from '../share/sync.ts'
 
 export const BACKUP_FILE = 'tripcount-backup.json'
 const IMAGE_PREFIX = 'receipt-'
@@ -232,6 +232,41 @@ export async function setDriveLinked(db: TripCountDatabase, linked: boolean): Pr
 
 /** S1 에 백업 알림을 띄울 날 수. iOS 가 오래 안 쓴 웹앱 저장소를 지울 수 있어서다 (S10, D-46) */
 export const BACKUP_REMIND_DAYS = 7
+
+/**
+ * 기록이 드라이브에 마지막으로 지켜진 시각(ISO). 백업 알림은 이 시각으로 셈한다 (D-81).
+ * 여행마다 마지막 백업과 공유 맞추기 중 나중 것을 보고, 그중 가장 이른 것을 돌려준다.
+ * 공유 맞추기는 그 여행의 기록만 공유 파일에 둔다(D-47). 영수증 사진은 맞춘 뒤 공유 사진 폴더에 올라가
+ * 지출에 링크가 남는다(D-61) — 사진은 있는데 링크가 없는 지출이 있으면 그 여행의 맞추기는 셈하지 않는다.
+ * 한 여행이라도 지켜진 적이 없으면 null
+ */
+export async function lastProtectedAt(db: TripCountDatabase): Promise<string | null> {
+  const last = await lastBackupAt(db)
+  const [trips, expenses] = await Promise.all([db.getAll('trips'), db.getAll('expenses')])
+  const expenseById = new Map(expenses.map((e) => [e.id, e] as const))
+  // 사진(Blob)을 읽지 않으려고 영수증은 지출 id 색인만 훑는다
+  const photoWithoutLink = new Set<string>()
+  let cursor = await db.transaction('receipts').store.index('by-expense').openKeyCursor()
+  while (cursor !== null) {
+    const expense = expenseById.get(cursor.key)
+    if (expense !== undefined && expense.receiptPhoto === undefined) photoWithoutLink.add(expense.tripId)
+    cursor = await cursor.continue()
+  }
+  let earliest: string | null = null
+  for (const trip of trips) {
+    const synced = photoWithoutLink.has(trip.id) ? undefined : (await getShareLink(db, trip.id))?.lastSyncedAt
+    const at = laterOf(last, synced ?? null)
+    if (at === null) return null
+    if (earliest === null || Date.parse(at) < Date.parse(earliest)) earliest = at
+  }
+  return earliest ?? last
+}
+
+function laterOf(a: string | null, b: string | null): string | null {
+  if (a === null) return b
+  if (b === null) return a
+  return Date.parse(b) > Date.parse(a) ? b : a
+}
 
 /** 백업을 권할지. 기록이 하나도 없으면 권하지 않는다 */
 export function backupOverdue(last: string | null, hasData: boolean, now: Date): boolean {

@@ -11,6 +11,7 @@ import {
   fetchBackup,
   lastBackupAt,
   LAST_BACKUP_KEY,
+  lastProtectedAt,
   NoBackupError,
   parseBackup,
   restoreBackup,
@@ -19,6 +20,7 @@ import {
 } from './backup.ts'
 import type { BackupDrive, DriveFile } from './drive.ts'
 import { normalizeClientId, projectNumberOf } from './drive.ts'
+import { shareKey } from '../share/sync.ts'
 
 /** 드라이브 폴더 하나를 흉내 낸다. 올리기·지우기 횟수를 센다 */
 class MemoryDrive implements BackupDrive {
@@ -295,6 +297,63 @@ describe('backupOverdue', () => {
   it('7일이 지나면 권한다', () => {
     expect(backupOverdue('2026-12-06T08:00:00Z', true, now)).toBe(false)
     expect(backupOverdue('2026-12-05T07:59:00Z', true, now)).toBe(true)
+  })
+})
+
+describe('lastProtectedAt — 공유 맞추기도 백업으로 친다 (D-81)', () => {
+  const trip2: Trip = { ...trip, id: 't2', name: '타이베이' }
+  async function shared(tripId: string, lastSyncedAt: string): Promise<void> {
+    await db.put('settings', { key: shareKey(tripId), value: { tripId, fileId: `file-${tripId}`, base: {}, lastSyncedAt } })
+  }
+  async function backedUpAt(at: string): Promise<void> {
+    await db.put('settings', { key: LAST_BACKUP_KEY, value: at })
+  }
+
+  it('여행이 없으면 마지막 백업 시각 그대로', async () => {
+    expect(await lastProtectedAt(db)).toBeNull()
+    await backedUpAt('2026-12-01T00:00:00.000Z')
+    expect(await lastProtectedAt(db)).toBe('2026-12-01T00:00:00.000Z')
+  })
+
+  it('백업한 적 없어도 공유로 맞췄으면 맞춘 시각', async () => {
+    await db.put('trips', trip)
+    expect(await lastProtectedAt(db)).toBeNull()
+    await shared('t1', '2026-12-13T09:00:00.000Z')
+    expect(await lastProtectedAt(db)).toBe('2026-12-13T09:00:00.000Z')
+  })
+
+  it('백업과 맞추기 중 나중 것을 본다', async () => {
+    await db.put('trips', trip)
+    await backedUpAt('2026-12-01T00:00:00.000Z')
+    await shared('t1', '2026-12-13T09:00:00.000Z')
+    expect(await lastProtectedAt(db)).toBe('2026-12-13T09:00:00.000Z')
+    await backedUpAt('2026-12-14T00:00:00.000Z')
+    expect(await lastProtectedAt(db)).toBe('2026-12-14T00:00:00.000Z')
+  })
+
+  it('공유하지 않은 여행이 있으면 그 여행은 백업 시각만 본다', async () => {
+    await db.put('trips', trip)
+    await db.put('trips', trip2)
+    await shared('t1', '2026-12-13T09:00:00.000Z')
+    expect(await lastProtectedAt(db)).toBeNull()
+    await backedUpAt('2026-12-01T00:00:00.000Z')
+    expect(await lastProtectedAt(db)).toBe('2026-12-01T00:00:00.000Z')
+  })
+
+  it('사진이 드라이브에 안 올라간 지출이 있으면 그 여행의 맞추기는 셈하지 않는다', async () => {
+    await db.put('trips', trip)
+    await db.put('expenses', expense('e1'))
+    await db.put('receipts', receipt('r1', 'e1', [1, 2, 3]))
+    await shared('t1', '2026-12-13T09:00:00.000Z')
+    expect(await lastProtectedAt(db)).toBeNull()
+    await db.put('expenses', { ...expense('e1'), receiptPhoto: { fileId: 'p1', url: 'https://drive.google.com/file/d/p1/view', receiptId: 'r1', deviceId: 'me' } })
+    expect(await lastProtectedAt(db)).toBe('2026-12-13T09:00:00.000Z')
+  })
+
+  it('맞춘 지 7일이 넘으면 다시 권한다', async () => {
+    await db.put('trips', trip)
+    await shared('t1', '2026-12-04T00:00:00.000Z')
+    expect(backupOverdue(await lastProtectedAt(db), true, new Date('2026-12-12T08:00:00Z'))).toBe(true)
   })
 })
 

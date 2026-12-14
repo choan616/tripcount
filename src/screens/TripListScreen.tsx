@@ -9,7 +9,7 @@ import { countryName } from '../trip/countries.ts'
 import { dayOfTrip, diffDays, formatTripRange, todayIso, tripLengthDays, tripStatus } from '../trip/dates.ts'
 import { featuredTrip, groupTrips, type TripGroups } from '../trip/order.ts'
 import { formatMoney } from '../money.ts'
-import { backupOverdue, lastBackupAt } from '../backup/backup.ts'
+import { backupOverdue, lastBackupAt, lastProtectedAt } from '../backup/backup.ts'
 import { hasGoogleClientId } from '../backup/drive.ts'
 import { JoinShareNotice } from './JoinShare.tsx'
 import { Icon } from '../ui/icons.tsx'
@@ -112,11 +112,13 @@ function TripRow({ trip, today }: { trip: Trip; today: string }): React.JSX.Elem
   )
 }
 
-/** 백업한 지 7일이 넘었거나 한 번도 안 했으면 위에 알린다. iOS 가 오래 안 쓴 웹앱 저장소를 지울 수 있어서다 (D-46) */
+/** 백업한 지 7일이 넘었거나 한 번도 안 했으면 위에 알린다. iOS 가 오래 안 쓴 웹앱 저장소를 지울 수 있어서다 (D-46).
+ *  공유 맞추기로 드라이브에 올라간 여행은 맞춘 시각도 백업으로 친다 (D-81) */
 function BackupReminder({ hasData }: { hasData: boolean }): React.JSX.Element | null {
-  const [state] = useLoad(lastBackupAt, [])
-  if (!hasGoogleClientId() || state.status !== 'ready' || !backupOverdue(state.data, hasData, new Date())) return null
-  const text = state.data === null ? '아직 백업하지 않았어요.' : `마지막 백업이 ${diffDays(todayIso(new Date(state.data)), todayIso())}일 전이에요.`
+  const [state] = useLoad(async (db) => ({ protectedAt: await lastProtectedAt(db), backupAt: await lastBackupAt(db) }), [])
+  if (!hasGoogleClientId() || state.status !== 'ready' || !backupOverdue(state.data.protectedAt, hasData, new Date())) return null
+  const { backupAt } = state.data
+  const text = backupAt === null ? '아직 백업하지 않았어요.' : `마지막 백업이 ${diffDays(todayIso(new Date(backupAt)), todayIso())}일 전이에요.`
   return (
     <div className="notice" role="status">
       <span className="notice-text">{text} 폰을 바꾸거나 기록이 지워져도 되살릴 수 있게 구글 드라이브에 백업해 두세요.</span>
