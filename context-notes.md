@@ -455,3 +455,10 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 동행자 여부는 trip.travelers 가 둘 이상인지로 본다(공유 여부는 S3 에서 읽지 않는다).
 - 확인 못 함: 이 환경에 브라우저가 없어 창을 그려 보지 못했다. 카카오톡이 공유받은 글을 보내기 전에 고치게 해 주는지 모른다(그래서 앱 창에서 먼저 고치게 했다).
 - 10:30 choan '배포'로 main 0c326d0 fast-forward, Actions deploy 성공. 아이폰 확인 남음(checklist).
+
+## 고베 머리 그림 (2026-12-14, D-83)
+- choan 이 만든 고베 랜드마크 그림(Gemini, 워터마크 지운 판, 프로젝트 파일 tripcount-theme/kobe-bg-v2-clean.png)을 webp q80 로 줄여 `src/assets/theme/kobe.webp`(15kB)에 넣었다. 그림 바탕 #F5EFE3 이 --theme-schedule #F5EEE4 와 거의 같다.
+- 그림은 '왼쪽 70% 제목 자리'로 만들었지만 실제 랜드마크는 오른쪽 54%(x 590~1290px)에 걸쳐 있어, 375pt 폭에서는 부제목(기간·동행·공유 중)이 포트타워에 닿는다. 그래서 글자 번짐 그림자를 둠.
+- 머리 높이 셈(아이폰 홈 화면 앱, --safe-top +20): 일정 = safe+12+44+64, 지출 = safe+12+44+87(요약 있을 때). SE(safe 40) 일정 160pt, Pro Max(safe 79) 199pt. cover 는 대개 폭에 맞춰져 위아래가 잘린다.
+- 미리보기는 브라우저가 없어 PIL 로 CSS 치수대로 합성한 그림(프로젝트 파일 tripcount-theme/hero-applied-preview.png, 글꼴은 Pretendard 아님). 실제 화면은 아이폰에서 본다.
+- 일본 여행이면 도쿄 여행에도 고베 그림이 나온다. 도시별은 themeSlug 로 나중에.

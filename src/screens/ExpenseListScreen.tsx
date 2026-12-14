@@ -6,6 +6,7 @@ import { listScheduleItems } from '../db/trips.ts'
 import { sumSpending } from '../expense/convert.ts'
 import { GROUP_BY_LABEL, groupExpenses, type GroupBy } from '../expense/groups.ts'
 import { formatMoney } from '../money.ts'
+import { heroArtClass } from '../trip/theme.ts'
 import { LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
 import { ExpenseRow, totalText } from './expenseParts.tsx'
@@ -41,7 +42,7 @@ export default function ExpenseListScreen(): React.JSX.Element {
 
   return (
     <>
-      <div className="hero hero-schedule">
+      <div className={`hero hero-schedule ${heroArtClass(trip)}`.trim()}>
         <TripHeader trip={trip} />
         {total !== null && total.count > 0 && (
           <div className="list-summary">

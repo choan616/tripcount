@@ -15,6 +15,7 @@ import { outOfOrderTimes, slotAt } from '../schedule/order.ts'
 import { koreanDay, scheduleNotice } from '../schedule/notice.ts'
 import { daySpending } from '../schedule/spending.ts'
 import { dayOfTrip, formatMonthDay, todayIso, weekdayKo } from '../trip/dates.ts'
+import { heroArtClass } from '../trip/theme.ts'
 import { Icon } from '../ui/icons.tsx'
 import { LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
@@ -231,7 +232,7 @@ export default function ScheduleScreen(): React.JSX.Element {
 
   return (
     <>
-      <div className="hero hero-schedule">
+      <div className={`hero hero-schedule ${heroArtClass(trip)}`.trim()}>
         <TripHeader trip={trip} />
         {tabs.length > 0 && (
           <div role="tablist" aria-label="날짜" className="day-tabs num">

@@ -98,7 +98,7 @@ export default defineConfig(({ command, isPreview }) => {
         },
         workbox: {
           // version.json 은 .json 이라 여기 안 잡힌다. 프리캐시에 넣으면 옛 SW 가 옛 번호를 돌려줘 안내가 안 뜬다
-          globPatterns: ['**/*.{js,css,html,woff2,svg,png}'],
+          globPatterns: ['**/*.{js,css,html,woff2,svg,png,webp}'],
           // ocr/ — Tesseract 엔진과 언어 데이터(10MB 넘음). 프리캐시에 넣지 않는다.
           // 카메라를 안 쓰는 동안 받게 할 이유가 없고, 아래 런타임 캐시가 첫 사용 때 받는다.
           // 위의 `**/*.{js,...}` 가 .wasm.js 와 worker 를 먼저 집으므로 여기서 빼야 한다
