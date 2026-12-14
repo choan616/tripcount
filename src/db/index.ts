@@ -57,10 +57,12 @@ export const migrations: readonly Migration[] = [
     for (const item of changed.items) await schedule.put(item)
     for (const setting of changed.settings) await settings.put(setting)
   },
-  // v4 — 준비물 체크리스트(F-18, D-85). 여행 하나의 항목을 by-trip 으로 읽는다
+  // v4 — 준비물 체크리스트와 그룹(F-18, D-85). 여행 하나의 항목·그룹을 by-trip 으로 읽는다
   (db) => {
     const checklist = db.createObjectStore('checklistItems', { keyPath: 'id' })
     checklist.createIndex('by-trip', 'tripId')
+    const groups = db.createObjectStore('checklistGroups', { keyPath: 'id' })
+    groups.createIndex('by-trip', 'tripId')
   },
 ]
 

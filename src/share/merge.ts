@@ -5,7 +5,7 @@
 // 이 병합은 순서·횟수와 무관하게 같은 결과를 내므로, 두 기기가 동시에 파일을 덮어써 한쪽 내용이 빠져도
 // 빠진 쪽 기기가 다음에 맞출 때 자기 사본에서 다시 넣는다.
 
-export type RecordKind = 'trip' | 'schedule' | 'expense' | 'category' | 'checklist'
+export type RecordKind = 'trip' | 'schedule' | 'expense' | 'category' | 'checklist' | 'checklistGroup'
 
 export interface SharedEntry {
   kind: RecordKind

@@ -1,7 +1,7 @@
 // 공유 여행 맞추기 — 기기의 여행 기록과 드라이브 공유 파일을 merge.ts 규칙으로 합쳐 양쪽에 쓴다 (D-47·D-48)
 import { DB_VERSION, ORDER_BY_DRAG_VERSION, tripRange, type TripCountDatabase } from '../db/index.ts'
 import { legacyRenumber } from '../schedule/order.ts'
-import type { Category, ChecklistItem, Expense, ScheduleItem, Trip } from '../db/schema.ts'
+import type { Category, ChecklistGroup, ChecklistItem, Expense, ScheduleItem, Trip } from '../db/schema.ts'
 import {
   entryKey,
   fingerprint,
@@ -91,7 +91,7 @@ export function sharedFileName(tripName: string): string {
   return `TripCount 공유 - ${tripName}.json`
 }
 
-const KINDS: ReadonlySet<string> = new Set(['trip', 'schedule', 'expense', 'category', 'checklist'])
+const KINDS: ReadonlySet<string> = new Set(['trip', 'schedule', 'expense', 'category', 'checklist', 'checklistGroup'])
 
 export function parseSharedFile(text: string): SharedTripFile {
   let raw: unknown
@@ -164,18 +164,19 @@ export async function stopSharing(db: TripCountDatabase, tripId: string): Promis
 }
 
 /**
- * 공유할 기록 — 여행, 일정, 지출, 준비물(D-85), 그리고 그 지출이 쓰는 사용자 분류.
+ * 공유할 기록 — 여행, 일정, 지출, 준비물과 그 그룹(D-85), 그리고 그 지출이 쓰는 사용자 분류.
  * 영수증 사진은 넣지 않는다(D-48). 기본 분류는 모든 기기에 같은 id 로 있으니 넣지 않는다
  */
 export async function readTripRecords(db: TripCountDatabase, tripId: string): Promise<{ trip: Trip | undefined; records: LocalRecord[] }> {
-  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'categories', 'checklistItems'], 'readonly')
+  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'categories', 'checklistItems', 'checklistGroups'], 'readonly')
   const range = tripRange(tripId)
-  const [trip, schedule, expenses, categories, checklist] = await Promise.all([
+  const [trip, schedule, expenses, categories, checklist, checklistGroups] = await Promise.all([
     tx.objectStore('trips').get(tripId),
     tx.objectStore('scheduleItems').index('by-trip-date').getAll(range),
     tx.objectStore('expenses').index('by-trip-spentAt').getAll(range),
     tx.objectStore('categories').getAll(),
     tx.objectStore('checklistItems').index('by-trip').getAll(tripId),
+    tx.objectStore('checklistGroups').index('by-trip').getAll(tripId),
   ])
   await tx.done
   if (trip === undefined) return { trip, records: [] }
@@ -185,6 +186,7 @@ export async function readTripRecords(db: TripCountDatabase, tripId: string): Pr
     ...schedule.map((s): LocalRecord => ({ kind: 'schedule', id: s.id, data: s })),
     ...expenses.map((e): LocalRecord => ({ kind: 'expense', id: e.id, data: e })),
     ...checklist.map((c): LocalRecord => ({ kind: 'checklist', id: c.id, data: c })),
+    ...checklistGroups.map((g): LocalRecord => ({ kind: 'checklistGroup', id: g.id, data: g })),
     ...categories.filter((c) => !c.isDefault && used.has(c.id)).map((c): LocalRecord => ({ kind: 'category', id: c.id, data: c })),
   ]
   return { trip, records }
@@ -200,6 +202,7 @@ function belongsToTrip(kind: RecordKind, id: string, data: unknown, tripId: stri
     case 'schedule':
     case 'expense':
     case 'checklist':
+    case 'checklistGroup':
       return d.tripId === tripId
     case 'category':
       return d.isDefault === false
@@ -218,13 +221,14 @@ async function applyEntries(
   link: ShareLink,
   syncedAt: string,
 ): Promise<number> {
-  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'receipts', 'categories', 'checklistItems', 'settings'], 'readwrite')
+  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'receipts', 'categories', 'checklistItems', 'checklistGroups', 'settings'], 'readwrite')
   const stores = {
     trip: tx.objectStore('trips'),
     schedule: tx.objectStore('scheduleItems'),
     expense: tx.objectStore('expenses'),
     category: tx.objectStore('categories'),
     checklist: tx.objectStore('checklistItems'),
+    checklistGroup: tx.objectStore('checklistGroups'),
   }
   const base = toBase(merged)
   const removedSchedule = new Set<string>()
@@ -247,6 +251,8 @@ async function applyEntries(
         await stores.expense.delete(entry.id)
       } else if (entry.kind === 'checklist') {
         await stores.checklist.delete(entry.id)
+      } else if (entry.kind === 'checklistGroup') {
+        await stores.checklistGroup.delete(entry.id)
       } else {
         await stores.schedule.delete(entry.id)
         removedSchedule.add(entry.id)
@@ -274,6 +280,9 @@ async function applyEntries(
         break
       case 'checklist':
         await stores.checklist.put(entry.data as ChecklistItem)
+        break
+      case 'checklistGroup':
+        await stores.checklistGroup.put(entry.data as ChecklistGroup)
         break
     }
     applied++

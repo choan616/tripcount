@@ -17,7 +17,7 @@ export async function listScheduleItems(db: TripCountDatabase, tripId: string): 
  * 공유 중인 여행이면 이 기기의 공유 연결만 끊는다. 드라이브 파일과 동행자 기기의 기록은 남는다 (D-49)
  */
 export async function deleteTripCascade(db: TripCountDatabase, tripId: string): Promise<void> {
-  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'receipts', 'checklistItems', 'settings'], 'readwrite')
+  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'receipts', 'checklistItems', 'checklistGroups', 'settings'], 'readwrite')
   const range = tripRange(tripId)
   const expenseKeys = await tx.objectStore('expenses').index('by-trip-spentAt').getAllKeys(range)
   const receipts = tx.objectStore('receipts')
@@ -29,6 +29,8 @@ export async function deleteTripCascade(db: TripCountDatabase, tripId: string): 
   for (const id of await schedule.index('by-trip-date').getAllKeys(range)) await schedule.delete(id)
   const checklist = tx.objectStore('checklistItems')
   for (const id of await checklist.index('by-trip').getAllKeys(tripId)) await checklist.delete(id)
+  const groups = tx.objectStore('checklistGroups')
+  for (const id of await groups.index('by-trip').getAllKeys(tripId)) await groups.delete(id)
   await tx.objectStore('trips').delete(tripId)
   await tx.objectStore('settings').delete(shareKey(tripId))
   await tx.done

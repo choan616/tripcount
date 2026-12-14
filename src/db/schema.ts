@@ -162,7 +162,18 @@ export interface ChecklistItem {
   tripId: string
   text: string
   done: boolean
+  /** 묶인 그룹. 없거나 그룹이 지워졌으면 '기타'에 보인다 */
+  groupId?: string
   /** 여행 안에서의 순서. 새 항목은 끝에 붙는다 */
+  order: number
+  createdAt: IsoDateTime
+}
+
+/** 준비물 그룹(서류·전자기기 등). 공유 여행에서는 그룹도 하나씩 맞춰진다 (D-85) */
+export interface ChecklistGroup {
+  id: string
+  tripId: string
+  name: string
   order: number
   createdAt: IsoDateTime
 }
@@ -222,6 +233,11 @@ export interface TripCountDB extends DBSchema {
   checklistItems: {
     key: string
     value: ChecklistItem
+    indexes: { 'by-trip': string }
+  }
+  checklistGroups: {
+    key: string
+    value: ChecklistGroup
     indexes: { 'by-trip': string }
   }
 }

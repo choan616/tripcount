@@ -420,4 +420,30 @@ describe('준비물 맞추기 (F-18, D-85)', () => {
     await syncSharedTrip(a, drive, 't1', opts('A'))
     expect(await a.get('checklistItems', 'c1')).toBeUndefined()
   })
+
+  it('그룹도 맞춰지고, 이름을 바꾸거나 지운 것이 다른 폰에도 간다', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    const group = { id: 'g1', tripId: 't1', name: '서류', order: 0, createdAt: '2026-03-01T10:00' }
+    let a = await phone('A')
+    await a.put('checklistGroups', group)
+    await a.put('checklistItems', { ...check('c1', '여권', 0), groupId: 'g1' })
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    let b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    expect((await b.get('checklistGroups', 'g1'))?.name).toBe('서류')
+    expect((await b.get('checklistItems', 'c1'))?.groupId).toBe('g1')
+
+    await b.put('checklistGroups', { ...group, name: '서류·표' })
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    a = await phone('A')
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    expect((await a.get('checklistGroups', 'g1'))?.name).toBe('서류·표')
+
+    await a.delete('checklistGroups', 'g1')
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    expect(await b.get('checklistGroups', 'g1')).toBeUndefined()
+  })
 })

@@ -137,7 +137,8 @@ async function seed(): Promise<void> {
   await db.put('merchantRules', { pattern: 'LAWSON', categoryId: 'food', hitCount: 2, updatedAt: '2026-03-11T12:31' })
   await db.put('categories', { id: 'gift', name: '선물', icon: 'gift', color: '#123456', isDefault: false, order: 9 })
   await db.put('settings', { key: 'rateProvider', value: 'manual' })
-  await db.put('checklistItems', { id: 'c1', tripId: 't1', text: '여권', done: true, order: 0, createdAt: '2026-03-01T10:00' })
+  await db.put('checklistGroups', { id: 'g1', tripId: 't1', name: '서류', order: 0, createdAt: '2026-03-01T10:00' })
+  await db.put('checklistItems', { id: 'c1', tripId: 't1', text: '여권', done: true, groupId: 'g1', order: 0, createdAt: '2026-03-01T10:00' })
 }
 
 async function bytesOf(blob: Blob): Promise<number[]> {
@@ -158,6 +159,7 @@ describe('백업 후 다른 폰에서 복원', () => {
       rules: await db.getAll('merchantRules'),
       rates: await db.getAll('exchangeRates'),
       checklist: await db.getAll('checklistItems'),
+      checklistGroups: await db.getAll('checklistGroups'),
     }
 
     const phone = await newPhone()
@@ -172,7 +174,9 @@ describe('백업 후 다른 폰에서 복원', () => {
     expect(await phone.getAll('merchantRules')).toEqual(before.rules)
     expect(await phone.getAll('exchangeRates')).toEqual(before.rates)
     expect(await phone.getAll('checklistItems')).toEqual(before.checklist)
+    expect(await phone.getAll('checklistGroups')).toEqual(before.checklistGroups)
     expect(before.checklist).toHaveLength(1)
+    expect(before.checklistGroups).toHaveLength(1)
     expect((await phone.get('settings', 'rateProvider'))?.value).toBe('manual')
 
     const r1 = await phone.get('receipts', 'r1')
@@ -280,7 +284,7 @@ describe('복원', () => {
 })
 
 describe('parseBackup', () => {
-  const ok = { app: 'tripcount', format: 1, dbVersion: DB_VERSION, createdAt: 'x', trips: [], scheduleItems: [], expenses: [], receipts: [], categories: [], merchantRules: [], exchangeRates: [], settings: [], checklistItems: [] }
+  const ok = { app: 'tripcount', format: 1, dbVersion: DB_VERSION, createdAt: 'x', trips: [], scheduleItems: [], expenses: [], receipts: [], categories: [], merchantRules: [], exchangeRates: [], settings: [], checklistItems: [], checklistGroups: [] }
   it('이 앱의 백업이 아니면 거절한다', () => {
     expect(() => parseBackup('nope')).toThrow(BackupFormatError)
     expect(() => parseBackup(JSON.stringify({ ...ok, app: 'yomenai' }))).toThrow('TripCount 백업이 아니에요')
@@ -290,9 +294,11 @@ describe('parseBackup', () => {
     expect(() => parseBackup(JSON.stringify({ ...ok, dbVersion: DB_VERSION + 1 }))).toThrow('새 버전')
   })
   it('준비물 전(DB v3) 백업은 준비물을 빈 목록으로 읽고, 그 뒤 백업에 목록이 없으면 거절한다 (D-85)', () => {
-    const { checklistItems: _drop, ...old } = ok
-    expect(parseBackup(JSON.stringify({ ...old, dbVersion: 3 })).checklistItems).toEqual([])
+    const { checklistItems: _drop, checklistGroups: _dropGroups, ...old } = ok
+    const parsed = parseBackup(JSON.stringify({ ...old, dbVersion: 3 }))
+    expect([parsed.checklistItems, parsed.checklistGroups]).toEqual([[], []])
     expect(() => parseBackup(JSON.stringify(old))).toThrow('checklistItems')
+    expect(() => parseBackup(JSON.stringify({ ...old, checklistItems: [] }))).toThrow('checklistGroups')
   })
   it('같은 버전 백업은 받는다', () => {
     expect(parseBackup(JSON.stringify(ok)).app).toBe('tripcount')
