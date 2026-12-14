@@ -1,13 +1,31 @@
-// 여행 안 일정·지출 화면 머리 배경 그림 고르기 — 첫 나라에 그림이 있으면 그 클래스, 없으면 모래색 그대로 (D-83)
+// 여행 안 일정·지출 화면 머리 배경 그림 고르기 — 첫 나라에 랜드마크 그림이 있으면 그것, 없으면 기본 그림 넷 중 여행마다 정해진 하나, 나라가 없으면 모래색 (D-83, D-84)
 import type { Trip } from '../db/schema.ts'
 
-/** 나라(ISO 2자리, 대문자) → 머리 그림 클래스. 그림은 screens.css 의 같은 이름 클래스가 단다 */
-const HERO_ART: Readonly<Record<string, string>> = {
-  JP: 'hero-art-kobe',
+/** 나라(ISO 2자리, 대문자) → 랜드마크 그림 이름. 그림은 screens.css 의 `.hero-art-<이름>` 이 단다 */
+const LANDMARK_ART: Readonly<Record<string, string>> = {
+  JP: 'kobe',
+  AU: 'sydney',
 }
 
-/** 첫 나라의 머리 그림 클래스. 그림이 없는 나라는 빈 문자열 */
-export function heroArtClass(trip: Pick<Trip, 'countries'>): string {
-  const first = trip.countries[0]?.toUpperCase()
-  return first === undefined ? '' : (HERO_ART[first] ?? '')
+/** 랜드마크 그림이 없는 나라에 쓰는 기본 그림. 순서를 바꾸면 이미 있는 여행의 그림이 바뀐다 */
+export const DEFAULT_ART = ['default-map', 'default-flight', 'default-sea', 'default-hills'] as const
+
+/** 여행 id 로 기본 그림 하나를 고른다. 공유 여행은 두 폰에서 id 가 같아 같은 그림이 나온다 */
+function defaultArtFor(tripId: string): string {
+  let hash = 0
+  for (const ch of tripId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  return DEFAULT_ART[hash % DEFAULT_ART.length]!
+}
+
+/** 머리 그림 이름. 나라가 없으면 null(모래색) */
+export function heroArt(trip: Pick<Trip, 'id' | 'countries'>): string | null {
+  const first = trip.countries[0]?.trim().toUpperCase()
+  if (first === undefined || first === '') return null
+  return LANDMARK_ART[first] ?? defaultArtFor(trip.id)
+}
+
+/** 머리에 붙일 클래스. 그림이 없으면 빈 문자열 */
+export function heroArtClass(trip: Pick<Trip, 'id' | 'countries'>): string {
+  const art = heroArt(trip)
+  return art === null ? '' : `hero-art hero-art-${art}`
 }

@@ -23,21 +23,43 @@
 .hero-schedule {
   background: var(--theme-schedule);
 }
-/* 일본 여행 일정·지출 머리의 고베 그림 (D-83). 랜드마크는 그림 오른쪽 가운데 높이에 있다.
-   오른쪽·가운데에 맞춰 덮으면 머리가 낮을 땐 위아래 빈 하늘·물결이, 높을 땐 왼쪽 빈 바다가 잘려 랜드마크는 남고,
-   아이폰 SE 크기에서도 날짜 탭 줄 위에 선다 */
+/* 일정·지출 머리 배경 그림 (D-83, D-84). 그림은 src/trip/theme.ts 가 고른다(랜드마크 나라, 없으면 기본 넷 중 하나).
+   그림마다 그릴 것은 오른쪽 가운데 높이에 있다. 오른쪽·가운데에 맞춰 덮으면 머리가 낮을 땐 위아래 빈 하늘·물결이,
+   높을 땐 왼쪽 빈 바탕이 잘려 그릴 것은 남고, 아이폰 SE 크기에서도 날짜 칩 줄 위에 선다.
+   그림을 못 불러오면 바탕색(모래색)만 보인다 */
+.hero-art {
+  background-color: var(--theme-schedule);
+  background-position: right center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
 .hero-art-kobe {
-  background: url('../assets/theme/kobe.webp') right center / cover no-repeat, var(--theme-schedule);
+  background-image: url('../assets/theme/kobe.webp');
+}
+.hero-art-sydney {
+  background-image: url('../assets/theme/sydney.webp');
+}
+.hero-art-default-map {
+  background-image: url('../assets/theme/default-map.webp');
+}
+.hero-art-default-flight {
+  background-image: url('../assets/theme/default-flight.webp');
+}
+.hero-art-default-sea {
+  background-image: url('../assets/theme/default-sea.webp');
+}
+.hero-art-default-hills {
+  background-image: url('../assets/theme/default-hills.webp');
 }
 /* 긴 부제목·금액이 그림 선 위에 걸려도 읽히게 글자 둘레를 바탕색으로 흐리게 덮는다 */
-.hero-art-kobe :is(.screen-title, .screen-sub, .list-summary-total, .list-summary-sub, .day-tab:not([aria-selected='true'])) {
+.hero-art :is(.screen-title, .screen-sub, .list-summary-total, .list-summary-sub, .day-tab:not([aria-selected='true'])) {
   text-shadow:
     0 0 2px var(--theme-schedule),
     0 0 4px var(--theme-schedule),
     0 0 8px var(--theme-schedule);
 }
-/* 오른쪽 아이콘 버튼(맞추기·편집)이 건물 선 위에 겹쳐 묻히지 않게 바탕색 원을 깐다 */
-.hero-art-kobe .hero-bar .icon-button {
+/* 오른쪽 아이콘 버튼(맞추기·편집)이 그림 선 위에 겹쳐 묻히지 않게 바탕색 원을 깐다 */
+.hero-art .hero-bar .icon-button {
   background: color-mix(in srgb, var(--theme-schedule) 88%, transparent);
 }
 .hero-entry {

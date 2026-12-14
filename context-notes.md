@@ -463,3 +463,8 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 미리보기는 브라우저가 없어 PIL 로 CSS 치수대로 합성한 그림(프로젝트 파일 tripcount-theme/hero-applied-preview.png, 글꼴은 Pretendard 아님). 실제 화면은 아이폰에서 본다.
 - 일본 여행이면 도쿄 여행에도 고베 그림이 나온다. 도시별은 themeSlug 로 나중에.
 - 2026-12-14 12:22 choan '배포해'로 main a995dfd fast-forward, Actions deploy 성공. 아이폰 확인 남음(checklist).
+
+## 시드니·기본 머리 그림 (2026-12-14, D-84)
+- 그림은 메인 채팅에서 choan 과 만들고 손본 것(프로젝트 파일 tripcount-theme/ 의 sydney-bg-v1-fit.png, default-map·flight·sea·hills.png). 원본 sydney-bg-v1.png 와 default-map-alt-1344.png 는 쓰지 않는다.
+- 공유 여행의 trip 기록은 id 그대로 공유 파일에 실리므로(src/share/sync.ts belongsToTrip) 여행 id 해시가 두 폰에서 같다. 백업 복원도 id 를 그대로 둔다고 보고 확인은 안 했다.
+- 미리보기: 프로젝트 파일 tripcount-theme/hero-defaults-preview.png(PIL 합성, 브라우저 아님). 비행 그림의 종이비행기가 430pt 에서 맞추기 버튼 원에 조금 닿아 보였다(합성 기준). 시드니는 그림이 작아 SE 크기에서 작게 보인다.
