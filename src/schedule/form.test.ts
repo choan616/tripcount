@@ -1,7 +1,7 @@
 // S4 폼 검사·조립 고정 — 시간 짝, 빈 칸 빼기, 좌표는 폼 값대로·장소 ID 는 장소가 바뀌면 버리기
 import { describe, expect, it } from 'vitest'
 import type { ScheduleItem } from '../db/schema.ts'
-import { formToItem, itemToForm, validateScheduleForm, type ScheduleForm } from './form.ts'
+import { clearTime, formToItem, itemToForm, validateScheduleForm, type ScheduleForm } from './form.ts'
 
 const form = (patch: Partial<ScheduleForm> = {}): ScheduleForm => ({
   date: '2026-12-18',
@@ -48,5 +48,18 @@ describe('formToItem', () => {
   it('새로 고른 좌표를 싣는다', () => {
     const item = formToItem(form({ coords: { lat: 34.68, lng: 135.18 } }), base)
     expect([item.lat, item.lng]).toEqual([34.68, 135.18])
+  })
+})
+
+describe('clearTime (D-89)', () => {
+  it('끝만 지우면 시작은 남는다', () => {
+    expect(clearTime(form({ startTime: '09:00', endTime: '10:00' }), 'endTime')).toEqual(form({ startTime: '09:00' }))
+  })
+  it('시작을 지우면 끝도 지워 시간 없는 일정이 되고, 저장하면 시간 키가 빠진다', () => {
+    const cleared = clearTime(form({ startTime: '09:00', endTime: '10:00' }), 'startTime')
+    expect(cleared).toEqual(form())
+    expect(validateScheduleForm(cleared)).toEqual({})
+    const existing: ScheduleItem = { id: 's1', tripId: 't1', order: 1, date: '2026-12-18', title: '오사카성', startTime: '09:00', endTime: '10:00' }
+    expect(formToItem(cleared, { id: 's1', tripId: 't1', order: 1 }, existing)).toEqual({ id: 's1', tripId: 't1', order: 1, date: '2026-12-18', title: '오사카성' })
   })
 })

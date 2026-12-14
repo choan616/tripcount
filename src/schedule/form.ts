@@ -49,6 +49,14 @@ export function validateScheduleForm(form: ScheduleForm): ScheduleFormErrors {
 }
 
 /**
+ * 시간 칸 옆 지우기(×). 시작을 지우면 끝도 지운다 — 끝만 있는 일정은 받지 않는다(validateScheduleForm).
+ * 아이폰 시간 고르기 창에는 칸을 비우는 길이 없어 버튼으로 둔다 (D-89)
+ */
+export function clearTime(form: ScheduleForm, key: 'startTime' | 'endTime'): ScheduleForm {
+  return key === 'startTime' ? { ...form, startTime: '', endTime: '' } : { ...form, endTime: '' }
+}
+
+/**
  * 비운 칸은 키째 뺀다. 좌표는 폼에 보이는 값을 그대로 쓴다 — 사용자가 위치 줄을 보고 고치거나 지운다 (D-56).
  * 구글 장소 ID(F-28)는 편집 전 값을 두되, 장소 이름이 바뀌면 버린다 — 다른 곳을 가리키게 된다
  */

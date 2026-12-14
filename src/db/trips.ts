@@ -74,12 +74,13 @@ async function putChanged(
 }
 
 /**
- * 일정을 저장한다(S4). 날짜·시작 시간이 그대로면 순서도 그대로 두고, 새 일정이거나 둘 중 하나가 바뀌면
+ * 일정을 저장한다(S4). 날짜·시작 시간이 그대로거나 시작 시간만 지웠으면 순서도 그대로 두고, 새 일정이거나 둘 중 하나가 바뀌면
  * 그날 시간 순서에 맞는 자리(시간이 없으면 끝)에 넣고 그날 order 를 다시 매긴다. 한 트랜잭션이다 (D-55)
  */
 export async function saveScheduleItem(db: TripCountDatabase, item: ScheduleItem, existing: ScheduleItem | null): Promise<void> {
   const tx = db.transaction('scheduleItems', 'readwrite')
-  if (existing !== null && existing.date === item.date && existing.startTime === item.startTime) {
+  // 시간만 지운 일정(D-89)도 자리를 지킨다 — 시간이 없어졌다고 그날 끝으로 보내지 않는다
+  if (existing !== null && existing.date === item.date && (existing.startTime === item.startTime || item.startTime === undefined)) {
     await tx.store.put({ ...item, order: existing.order })
   } else {
     const day = sortScheduleItems(await tx.store.index('by-trip-date').getAll([item.tripId, item.date])).filter((i) => i.id !== item.id)

@@ -593,6 +593,34 @@ button.timeline-main {
 .field input::-webkit-date-and-time-value {
   text-align: left;
 }
+/* S4 시간 칸 오른쪽 지우기(×). 아이폰 시간 고르기 창에는 칸을 비우는 길이 없다 (D-89) */
+.time-input {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.time-input input {
+  padding-right: var(--tap);
+}
+.time-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: 100%;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: 0 8px 8px 0;
+  background: transparent;
+  color: var(--ink-sub);
+}
+.time-clear:active {
+  color: var(--ink);
+}
 .field input:disabled {
   /* 꺼진 칸은 회색 바탕. 하늘색(--info-soft)은 모래색 머리와 어울리지 않았다 */
   background: var(--surface-muted);

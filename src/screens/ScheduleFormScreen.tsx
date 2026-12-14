@@ -7,7 +7,7 @@ import { deleteScheduleItem, listScheduleItems, saveScheduleItem } from '../db/t
 import { countryView } from '../map/route.ts'
 import { placeSearchUrl } from '../maps.ts'
 import { knownPlaces } from '../schedule/copy.ts'
-import { formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
+import { clearTime, formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
@@ -120,12 +120,26 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
         <div className="field-row">
           <label className="field">
             <span className="field-label">시작</span>
-            <input type="time" value={form.startTime} onChange={(e) => set('startTime', e.target.value)} {...described('startTime')} />
+            <span className="time-input">
+              <input type="time" value={form.startTime} onChange={(e) => set('startTime', e.target.value)} {...described('startTime')} />
+              {form.startTime !== '' && (
+                <button type="button" className="time-clear" aria-label="시작 시간 지우기" onClick={() => setForm((f) => clearTime(f, 'startTime'))}>
+                  <Icon name="close" size={18} />
+                </button>
+              )}
+            </span>
             <FieldError id="err-startTime" text={errors.startTime} />
           </label>
           <label className="field">
             <span className="field-label">끝</span>
-            <input type="time" value={form.endTime} onChange={(e) => set('endTime', e.target.value)} {...described('endTime')} />
+            <span className="time-input">
+              <input type="time" value={form.endTime} onChange={(e) => set('endTime', e.target.value)} {...described('endTime')} />
+              {form.endTime !== '' && (
+                <button type="button" className="time-clear" aria-label="끝 시간 지우기" onClick={() => setForm((f) => clearTime(f, 'endTime'))}>
+                  <Icon name="close" size={18} />
+                </button>
+              )}
+            </span>
             <FieldError id="err-endTime" text={errors.endTime} />
           </label>
         </div>
