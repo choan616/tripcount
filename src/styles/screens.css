@@ -418,6 +418,10 @@
   color: var(--ink-sub);
   font-size: var(--size-sub);
 }
+/* 날짜 없는 여행의 빈 칩 줄: 칩 높이만큼 자리만 차지한다 */
+.day-tab-spacer {
+  min-height: 36px;
+}
 .day-tab[aria-selected='true'] {
   background: var(--ink);
   color: var(--surface);

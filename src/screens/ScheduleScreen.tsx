@@ -234,6 +234,12 @@ export default function ScheduleScreen(): React.JSX.Element {
     <>
       <div className={`hero hero-schedule ${heroArtClass(trip)}`.trim()}>
         <TripHeader trip={trip} />
+        {/* 날짜가 없어 칩이 없어도 칩 줄 자리를 남겨 머리 높이가 다른 여행과 같다 */}
+        {tabs.length === 0 && (
+          <div className="day-tabs" aria-hidden="true">
+            <span className="day-tab-spacer" />
+          </div>
+        )}
         {tabs.length > 0 && (
           <div role="tablist" aria-label="날짜" className="day-tabs num">
             {tabs.map((tab) => (
