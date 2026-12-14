@@ -8,6 +8,7 @@ import { countryView } from '../map/route.ts'
 import { placeSearchUrl } from '../maps.ts'
 import { knownPlaces } from '../schedule/copy.ts'
 import { formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
+import { heroArtClass } from '../trip/theme.ts'
 import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
@@ -79,7 +80,7 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
 
   return (
     <form className="screen-fill" onSubmit={(e) => void save(e)} noValidate>
-      <div className="hero hero-entry">
+      <div className={`hero hero-entry ${heroArtClass(trip)}`.trim()}>
         <header className="hero-bar">
           <button type="button" className="icon-button" aria-label="뒤로" onClick={back}>
             <Icon name="back" />

@@ -5,6 +5,7 @@ import { openTripCountDB } from '../db/index.ts'
 import type { Trip } from '../db/schema.ts'
 import { deleteTripCascade, travelersInUse } from '../db/trips.ts'
 import { COUNTRIES, CURRENCIES, countryByCode } from '../trip/countries.ts'
+import { heroArtClass } from '../trip/theme.ts'
 import {
   emptyTripForm,
   formToTrip,
@@ -119,7 +120,7 @@ function Editor({ existing }: { existing: Trip | null }): React.JSX.Element {
 
   return (
     <form className="screen" onSubmit={(e) => void save(e)} noValidate>
-      <div className="hero hero-entry">
+      <div className={`hero hero-entry ${existing === null ? '' : heroArtClass(existing)}`.trim()}>
         <header className="hero-bar">
           <button type="button" className="icon-button" aria-label="뒤로" onClick={back}>
             <Icon name="back" />

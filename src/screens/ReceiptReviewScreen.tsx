@@ -15,6 +15,7 @@ import { cardStatus, type CardStatus, type DraftField } from '../receipt/draft.t
 import { readRegionValue, type RegionField, type RegionValue } from '../receipt/region.ts'
 import { saveReceiptCard } from '../receipt/save.ts'
 import { formatMonthDay, todayIso, weekdayKo } from '../trip/dates.ts'
+import { heroArtClass } from '../trip/theme.ts'
 import AmountField from '../ui/AmountField.tsx'
 import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
@@ -317,7 +318,7 @@ export default function ReceiptReviewScreen(): React.JSX.Element {
   const done = cards.length - reading
   return (
     <div className="screen-fill">
-      <div className="hero hero-receipt">
+      <div className={`hero hero-receipt ${heroArtClass(trip)}`.trim()}>
         <header className="hero-bar">
           <button type="button" className="icon-button" aria-label="닫기" onClick={() => void close()}>
             <Icon name="close" />

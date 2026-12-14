@@ -16,6 +16,7 @@ import { formatMoney } from '../money.ts'
 import { settle, settlementOn } from '../settle/settle.ts'
 import { averages, categoryShares, compactAmount, dailyTotals, METHOD_LABEL, percentText, totalsByMethod, totalsByPhase } from '../summary/summary.ts'
 import { formatMonthDay, todayIso } from '../trip/dates.ts'
+import { heroArtClass } from '../trip/theme.ts'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
 import { totalText } from './expenseParts.tsx'
@@ -39,7 +40,7 @@ export default function SummaryScreen(): React.JSX.Element {
 
   return (
     <>
-      <div className="hero hero-summary">
+      <div className={`hero hero-summary ${heroArtClass(trip)}`.trim()}>
         <TripHeader trip={trip} />
         {total !== null && total.count > 0 && <SummaryHead trip={trip} expenses={data!.expenses} total={total} />}
         {canSettle && (

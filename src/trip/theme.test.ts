@@ -42,12 +42,17 @@ describe('heroArtClass', () => {
     expect(heroArtClass({ id: 't1', countries: [] })).toBe('')
   })
 
-  it('모든 그림에 screens.css 클래스와 그림 파일이 있다', () => {
+  it('모든 그림에 낮·밤 screens.css 클래스와 그림 파일이 있다', () => {
     const css = readFileSync(resolve(import.meta.dirname, '../styles/screens.css'), 'utf8')
     for (const art of ['kobe', 'sydney', ...DEFAULT_ART]) {
-      expect(css).toContain(`.hero-art-${art} {`)
-      expect(css).toContain(`url('../assets/theme/${art}.webp')`)
-      expect(() => readFileSync(resolve(import.meta.dirname, `../assets/theme/${art}.webp`))).not.toThrow()
+      for (const [sel, file] of [
+        [`.hero.hero-art-${art} {`, art],
+        [`.night .hero.hero-art-${art} {`, `${art}-night`],
+      ] as const) {
+        expect(css).toContain(sel)
+        expect(css).toContain(`url('../assets/theme/${file}.webp')`)
+        expect(() => readFileSync(resolve(import.meta.dirname, `../assets/theme/${file}.webp`))).not.toThrow()
+      }
     }
   })
 })

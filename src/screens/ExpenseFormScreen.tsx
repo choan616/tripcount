@@ -26,6 +26,7 @@ import { getRate, loadRateProvider, saveManualRate, type FoundRate } from '../ra
 import { saveExpenseWithPhoto, type PhotoChange } from '../receipt/attach.ts'
 import { dayTabs } from '../schedule/days.ts'
 import { formatMonthDay, todayIso } from '../trip/dates.ts'
+import { heroArtClass } from '../trip/theme.ts'
 import AmountField from '../ui/AmountField.tsx'
 import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
@@ -207,7 +208,7 @@ function Editor({
 
   return (
     <form className="screen-fill" onSubmit={(e) => void save(e)} noValidate>
-      <div className="hero hero-entry">
+      <div className={`hero hero-entry ${heroArtClass(trip)}`.trim()}>
         <header className="hero-bar">
           <button type="button" className="icon-button" aria-label="닫기" onClick={back}>
             <Icon name="close" />

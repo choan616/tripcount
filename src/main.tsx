@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App.tsx'
 import { hideSplash } from './pwa/splash.ts'
 import { startUpdateWatch } from './pwa/updates.ts'
+import { startNightWatch } from './trip/night.ts'
 import ConfirmHost from './ui/ConfirmHost.tsx'
 import Toaster from './ui/Toaster.tsx'
 import UpdateBanner from './ui/UpdateBanner.tsx'
@@ -15,6 +16,7 @@ const root = document.getElementById('root')
 if (root === null) throw new Error('#root 요소가 없다')
 
 startUpdateWatch()
+startNightWatch()
 
 createRoot(root).render(
   <StrictMode>
