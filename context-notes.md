@@ -492,3 +492,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 확인 못 한 것: 아이폰 홈 화면 앱 맨 위 상태 표시줄 글자색(theme-color 는 모래색 그대로 둠). 남색 머리 위에서 시계·배터리가 어둡게 보이면 밤에 theme-color 를 바꾸거나 다른 방법을 찾는다.
 
 - 2026-12-14 20:50 choan '날짜가 정해지지 않은 여정의 헤더도 높이를 확보' → 일정 화면에서 날짜 칩이 없으면 빈 칩 줄(.day-tabs 안 36px 자리, aria-hidden)을 둬 날짜 있는 여행과 머리 높이가 같음. 브랜치 claude/no-date-hero, main 배포는 choan 말 뒤.
+- 2026-12-14 21:08 choan '배포'로 main 90d5e3a fast-forward. 그 배포는 바로 뒤 다른 작업의 cd7b540 푸시로 취소됐고, cd7b540 배포(D-88 포함)가 성공. 아이폰 확인 남음(checklist).
