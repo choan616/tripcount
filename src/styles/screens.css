@@ -1944,7 +1944,7 @@ button.notice-link {
 }
 
 /* S10 백업 — 지금 백업(주)·복원(보조)을 나란히. 설명 글 바로 아래 버튼은 4px 띄운다 */
-.backup-section .primary-button,
+.backup-section > .primary-button,
 .list-section > .secondary-button {
   margin-top: 4px;
 }
