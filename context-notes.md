@@ -502,3 +502,5 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 지도 핀치: 하루 지도는 cooperativeGestures 라 두 손가락으로 움직이는데, 사파리가 같은 벌리기를 화면 확대로도 받았다. MapView 상자에서 gesture* 를 막고, 일정 본문 touch-action: pan-y 로도 화면 확대를 막는다. 아이폰에서 확인 못 함(클라우드에 브라우저 없음).
 
 - 2026-12-17 22:26 choan '배포'로 날짜 밀어 넘기기·지도 핀치(D-91, 브랜치 claude/day-swipe) main ac5a404 fast-forward, Actions deploy 성공. 아이폰 확인 남음(checklist).
+- 2026-12-17 22:28 choan '안드로이드에서는 여전히 화면확대가 된다. 스와이프동안 다음 일정이 같이 붙어있는것으로' → D-92. 옆 날 내용은 ScheduleScreen 의 DayPeek(보기 전용, 지도 자리는 빈 상자), 줄(.day-track)을 통째로 옮긴다. 안드로이드 확대는 MapView 상자에서 두 손가락 touchstart·touchmove preventDefault. 안드로이드는 첫 배포 직후라 옛 버전으로 봤을 수도 있다(확인 못 함). 브랜치 claude/day-swipe-peek.
+

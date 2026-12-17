@@ -1,11 +1,10 @@
-// S3 일정 목록을 옆으로 밀어 앞날·다음 날로 넘긴다. 손가락을 따라 목록이 움직이고, 넘기면 밀려 나가고 새 날이 반대쪽에서 들어온다 (D-91)
+// S3 일정 목록을 옆으로 밀어 앞날·다음 날로 넘긴다. 앞뒤 날 내용이 옆에 붙은 채 손가락을 따라 움직이고, 넘기면 옆 날이 제자리까지 미끄러져 들어온다 (D-91·92)
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { swipeAxis, swipeOffset, swipeStep } from '../schedule/swipe.ts'
 
-/** 화면 가장자리에서 시작한 밀기는 받지 않는다(시스템 동작과 겹치지 않게) */
+/** 화면 가장자리에서 시작한 밀기는 받지 않는다(안드로이드 뒤로 가기 동작과 겹치지 않게) */
 const EDGE_PX = 12
-const OUT_MS = 160
-const IN_MS = 220
+const SLIDE_MS = 220
 const BACK_MS = 180
 /** 이 안에서 시작한 손가락은 밀기로 보지 않는다 — 지도는 지도대로 움직이고, 입력칸은 글자 고르기를 한다 */
 const IGNORE = '.day-map-box, input, textarea, select, [contenteditable]'
@@ -20,20 +19,32 @@ interface Options<K> {
 }
 
 /**
- * areaRef 는 손가락을 받는 곳(목록 아래 빈 곳까지), pageRef 는 움직일 날 하나의 내용.
- * areaRef 에는 CSS `touch-action: pan-y` 를 둬야 아이폰이 가로 움직임을 페이지에 넘겨준다
+ * areaRef 는 손가락을 받는 곳(목록 아래 빈 곳까지), trackRef 는 오늘 내용과 그 양옆에 붙은 앞뒤 날 내용을 담은 줄.
+ * 밀고 있는 동안 trackRef 에 data-swiping 이 붙는다(옆 날 내용은 그때만 보이게 CSS 로 둔다).
+ * 옆 날은 areaRef 폭(본문 좌우 여백 포함)만큼 떨어져 있어야 넘긴 뒤 제자리와 딱 맞는다.
+ * areaRef 에는 CSS `touch-action: pan-y` 를 둬야 가로 움직임이 페이지로 온다
  */
 export function useDaySwipe<K>(opts: Options<K>): {
   areaRef: React.RefObject<HTMLElement | null>
-  pageRef: React.RefObject<HTMLElement | null>
+  trackRef: React.RefObject<HTMLElement | null>
 } {
   const areaRef = useRef<HTMLElement | null>(null)
-  const pageRef = useRef<HTMLElement | null>(null)
+  const trackRef = useRef<HTMLElement | null>(null)
   const live = useRef(opts)
   live.current = opts
-  /** 넘긴 뒤 새 날이 들어올 쪽(1 이면 오른쪽에서), 너비 */
-  const entering = useRef<{ step: -1 | 1; width: number } | null>(null)
+  /** 옆 날이 제자리로 들어와 날짜를 바꾸는 중 */
+  const committing = useRef(false)
   const busy = useRef(false)
+
+  const reset = (): void => {
+    const el = trackRef.current
+    if (el !== null) {
+      el.style.transition = ''
+      el.style.transform = ''
+      delete el.dataset.swiping
+    }
+    busy.current = false
+  }
 
   useEffect(() => {
     const area = areaRef.current
@@ -43,18 +54,15 @@ export function useDaySwipe<K>(opts: Options<K>): {
     const reduceMotion = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
     const place = (x: number, ms: number): void => {
-      const el = pageRef.current
+      const el = trackRef.current
       if (el === null) return
       el.style.transition = ms > 0 ? `transform ${ms}ms ease-out` : 'none'
       el.style.transform = `translate3d(${x}px, 0, 0)`
     }
-    const clear = (): void => {
-      const el = pageRef.current
-      if (el !== null) {
-        el.style.transition = ''
-        el.style.transform = ''
-      }
-      busy.current = false
+    const back = (): void => {
+      busy.current = true
+      place(0, BACK_MS)
+      window.setTimeout(reset, BACK_MS)
     }
 
     const onDown = (e: PointerEvent): void => {
@@ -67,7 +75,7 @@ export function useDaySwipe<K>(opts: Options<K>): {
     const onMove = (e: PointerEvent): void => {
       if (g === null || e.pointerId !== g.id) return
       if (live.current.blocked()) {
-        if (g.axis === 'x') place(0, BACK_MS)
+        if (g.axis === 'x') back()
         g = null
         return
       }
@@ -79,6 +87,7 @@ export function useDaySwipe<K>(opts: Options<K>): {
           return
         }
         if (g.axis === null) return
+        if (trackRef.current !== null) trackRef.current.dataset.swiping = ''
       }
       const dt = e.timeStamp - g.lastT
       if (dt > 0) g.vel = (e.clientX - g.lastX) / dt
@@ -99,38 +108,32 @@ export function useDaySwipe<K>(opts: Options<K>): {
       const vel = e.timeStamp - gesture.lastT > 100 ? 0 : gesture.vel
       const step = swipeStep(e.clientX - gesture.x0, vel, width, prevKey !== null, nextKey !== null)
       const key = step === 1 ? nextKey : step === -1 ? prevKey : null
-      busy.current = true
       if (step === 0 || key === null) {
-        place(0, BACK_MS)
-        window.setTimeout(clear, BACK_MS)
+        back()
         return
       }
-      if (reduceMotion()) {
-        clear()
-        entering.current = { step, width: 0 }
-        onChange(key)
-        return
-      }
-      place(-step * width, OUT_MS)
-      window.setTimeout(() => {
-        entering.current = { step, width }
+      busy.current = true
+      const commit = (): void => {
+        committing.current = true
         onChange(key)
         // 날짜가 안 바뀌었으면(그사이 데이터가 바뀌는 등) 제자리로
         window.setTimeout(() => {
-          if (entering.current !== null) {
-            entering.current = null
-            clear()
+          if (committing.current) {
+            committing.current = false
+            reset()
           }
         }, 300)
-      }, OUT_MS)
+      }
+      if (reduceMotion()) {
+        commit()
+        return
+      }
+      place(-step * width, SLIDE_MS)
+      window.setTimeout(commit, SLIDE_MS)
     }
     const onCancel = (e: PointerEvent): void => {
       if (g === null || e.pointerId !== g.id) return
-      if (g.axis === 'x') {
-        busy.current = true
-        place(0, BACK_MS)
-        window.setTimeout(clear, BACK_MS)
-      }
+      if (g.axis === 'x') back()
       g = null
     }
     // 가로로 밀고 있는 동안은 화면이 세로로 따라 움직이지 않게 한다(iOS 는 touchstart 전에 등록해야 막힌다)
@@ -161,37 +164,16 @@ export function useDaySwipe<K>(opts: Options<K>): {
     }
   }, [])
 
-  // 새 날이 그려진 뒤 그리기 전에 반대쪽 밖에 두었다가 제자리로 들인다
+  // 날짜가 바뀌어 옆 날이 오늘 자리에 그려지면, 그리기 전에 줄을 제자리(0)로 되돌린다. 옆 날이 있던 자리와 같아 끊김 없이 이어진다
   useLayoutEffect(() => {
-    const enter = entering.current
-    if (enter === null) return
-    entering.current = null
-    const el = pageRef.current
-    // 앞날 목록을 아래까지 내려 봤어도 새 날은 처음부터 보이게, 날짜 칩이 보이는 맨 위로
-    const root = document.getElementById('root')
-    if (el !== null && root !== null && el.getBoundingClientRect().top < 0) root.scrollTop = 0
-    if (el === null || enter.width === 0) {
-      busy.current = false
-      return
-    }
-    el.style.transition = 'none'
-    el.style.transform = `translate3d(${enter.step * enter.width}px, 0, 0)`
-    void el.offsetWidth // 위치를 먼저 잡게 한다
-    el.style.transition = `transform ${IN_MS}ms ease-out`
-    el.style.transform = 'translate3d(0, 0, 0)'
-    const t = window.setTimeout(() => {
-      el.style.transition = ''
-      el.style.transform = ''
-      busy.current = false
-    }, IN_MS)
-    return () => {
-      // 들어오는 사이 칩을 또 누르면 여기서 끝낸다
-      window.clearTimeout(t)
-      el.style.transition = ''
-      el.style.transform = ''
-      busy.current = false
+    if (committing.current) {
+      committing.current = false
+      reset()
+    } else if (busy.current) {
+      // 미는 도중 칩을 누른 경우
+      reset()
     }
   }, [opts.activeKey])
 
-  return { areaRef, pageRef }
+  return { areaRef, trackRef }
 }

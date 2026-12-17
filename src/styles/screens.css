@@ -405,6 +405,27 @@
 .schedule-body {
   touch-action: pan-y;
 }
+/* 오늘 내용과 양옆에 붙은 앞뒤 날 내용(D-92). 옆 날은 본문 폭 + 좌우 여백만큼 떨어져 있어 넘긴 뒤 제자리와 맞는다.
+   밀고 있을 때(data-swiping)만 그린다 — 평소에도 두면 긴 옆 날 때문에 짧은 날 화면 아래로 빈 스크롤이 생긴다 */
+.day-track {
+  position: relative;
+}
+.day-peek {
+  position: absolute;
+  top: 0;
+  display: none;
+  width: 100%;
+  pointer-events: none;
+}
+.day-peek-prev {
+  right: calc(100% + 2 * var(--gutter));
+}
+.day-peek-next {
+  left: calc(100% + 2 * var(--gutter));
+}
+.day-track[data-swiping] .day-peek {
+  display: block;
+}
 
 /* S3 날짜 칩 */
 .day-tabs {
