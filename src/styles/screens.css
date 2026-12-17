@@ -400,6 +400,12 @@
   font-size: var(--size-sub);
 }
 
+/* S3 일정 목록 — 옆으로 밀어 날짜를 넘긴다(D-91). 가로 움직임은 앱이 받고 세로 스크롤만 브라우저에 맡긴다.
+   두 손가락 벌리기로 화면 전체가 확대되지 않게 하는 몫도 한다(하루 지도 확대는 지도가 받는다) */
+.schedule-body {
+  touch-action: pan-y;
+}
+
 /* S3 날짜 칩 */
 .day-tabs {
   display: flex;

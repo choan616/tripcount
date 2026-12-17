@@ -1,5 +1,5 @@
-// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, 일정 누르기(위치가 있으면 앱 안 하루 지도의 그 핀, 없으면 편집)와 편집 아이콘, 지도 머리줄의 '동선 열기'(구글 지도), 하루 지도(번호 핀·직선, 처음엔 펼침), 일행에게 알리기(공유 창) (F-03·04·12·27·30, D-54·55·82)
-import { useRef, useState } from 'react'
+// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, 일정 누르기(위치가 있으면 앱 안 하루 지도의 그 핀, 없으면 편집)와 편집 아이콘, 지도 머리줄의 '동선 열기'(구글 지도), 하루 지도(번호 핀·직선, 처음엔 펼침), 일행에게 알리기(공유 창), 목록을 옆으로 밀어 날짜 넘기기 (F-03·04·12·27·30, D-54·55·82·91)
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
 import { listExpenses } from '../db/expenses.ts'
@@ -12,12 +12,14 @@ import { mapStops, type MapFocus } from '../map/route.ts'
 import { routeStopCount, routeUrls } from '../maps.ts'
 import { dayTabs, initialTabKey, itemsForTab, type DayTab } from '../schedule/days.ts'
 import { outOfOrderTimes, slotAt } from '../schedule/order.ts'
+import { neighborTabKey } from '../schedule/swipe.ts'
 import { koreanDay, scheduleNotice } from '../schedule/notice.ts'
 import { daySpending } from '../schedule/spending.ts'
 import { dayOfTrip, formatMonthDay, todayIso, weekdayKo } from '../trip/dates.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { Icon } from '../ui/icons.tsx'
 import { LoadError, Loading } from '../ui/Status.tsx'
+import { useDaySwipe } from '../ui/useDaySwipe.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { useLongPressDrag } from '../ui/useLongPressDrag.ts'
 import { DayMap, useDayMapOpen } from './DayMap.tsx'
@@ -228,6 +230,27 @@ export default function ScheduleScreen(): React.JSX.Element {
     const single = active.dates.length === 1 && active.key !== 'prep' && active.key !== 'outside'
     setNoticeText(scheduleNotice({ tripName: trip.name, dayLabel: single ? koreanDay(active.dates[0]!) : heading.title, items: dayItems, showDate: !single }))
   }
+  // 목록을 옆으로 밀면 앞날·다음 날로 넘긴다(D-91). 끌기 중에는 받지 않는다
+  const { areaRef, pageRef } = useDaySwipe({
+    activeKey,
+    prevKey: neighborTabKey(tabs, activeKey, -1),
+    nextKey: neighborTabKey(tabs, activeKey, 1),
+    onChange: (key) => setParams({ day: key }, { replace: true }),
+    blocked: () => itemDrag !== null || drag !== null,
+  })
+  // 고른 날짜 칩이 칩 줄 가운데 오게 옆으로만 스크롤한다(밀어서 넘긴 날이 칩 줄 밖에 있을 때)
+  const tabsRef = useRef<HTMLDivElement>(null)
+  const firstTabScroll = useRef(true)
+  useEffect(() => {
+    const row = tabsRef.current
+    const chip = row?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (row == null || chip == null) return
+    const rowBox = row.getBoundingClientRect()
+    const chipBox = chip.getBoundingClientRect()
+    const left = row.scrollLeft + chipBox.left - rowBox.left - (row.clientWidth - chipBox.width) / 2
+    row.scrollTo({ left: Math.max(0, left), behavior: firstTabScroll.current ? 'auto' : 'smooth' })
+    firstTabScroll.current = false
+  }, [activeKey, tabs.length])
   const newDate = active !== null && active.dates.length > 0 ? (active.key === 'prep' ? active.dates.at(-1)! : active.dates[0]!) : trip.startDate
 
   return (
@@ -241,7 +264,7 @@ export default function ScheduleScreen(): React.JSX.Element {
           </div>
         )}
         {tabs.length > 0 && (
-          <div role="tablist" aria-label="날짜" className="day-tabs num">
+          <div role="tablist" aria-label="날짜" className="day-tabs num" ref={tabsRef}>
             {tabs.map((tab) => (
               <button
                 key={tab.key}
@@ -258,7 +281,7 @@ export default function ScheduleScreen(): React.JSX.Element {
         )}
       </div>
 
-      <main className="screen-body">
+      <main className="screen-body schedule-body" ref={areaRef as React.RefObject<HTMLElement>}>
         {state.status === 'loading' && <Loading />}
         {state.status === 'error' && <LoadError error={state.error} />}
 
@@ -272,7 +295,7 @@ export default function ScheduleScreen(): React.JSX.Element {
         )}
 
         {state.status === 'ready' && heading !== null && (
-          <section aria-label={heading.title}>
+          <section aria-label={heading.title} ref={pageRef as React.RefObject<HTMLElement>}>
             <div className="day-heading">
               <h2 className="day-title">
                 {heading.title} {heading.sub !== '' && <span className="day-sub">{heading.sub}</span>}
