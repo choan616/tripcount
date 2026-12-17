@@ -174,15 +174,24 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
     }
   }, [cooperative, attempt])
 
-  // 아이폰 사파리는 지도 위 두 손가락 벌리기를 화면 전체 확대로도 받는다(user-scalable 을 무시함).
-  // 지도 상자에서는 그 확대를 막아 손가락 동작이 지도에만 가게 한다. 지도는 터치 이벤트로 따로 확대한다
+  // 지도 위 두 손가락 벌리기를 브라우저가 화면 전체 확대로도 받는다. 지도 상자에서는 그 확대를 막아 손가락 동작이 지도에만 가게 한다.
+  // 아이폰 사파리는 gesture* 를 막아야 하고(user-scalable 을 무시함), 안드로이드 크롬은 두 손가락 터치의 기본 동작을 막아야 한다.
+  // 지도는 안쪽 캔버스 상자에서 같은 터치를 먼저 받아 따로 확대한다(기본 동작만 막고 전달은 막지 않는다)
   useEffect(() => {
     const el = box.current
     if (el === null) return
     const stop = (e: Event): void => e.preventDefault()
-    for (const type of ['gesturestart', 'gesturechange', 'gestureend']) el.addEventListener(type, stop, { passive: false })
+    const stopPinch = (e: TouchEvent): void => {
+      if (e.touches.length > 1 && e.cancelable) e.preventDefault()
+    }
+    const gestures = ['gesturestart', 'gesturechange', 'gestureend']
+    for (const type of gestures) el.addEventListener(type, stop, { passive: false })
+    el.addEventListener('touchstart', stopPinch, { passive: false })
+    el.addEventListener('touchmove', stopPinch, { passive: false })
     return () => {
-      for (const type of ['gesturestart', 'gesturechange', 'gestureend']) el.removeEventListener(type, stop)
+      for (const type of gestures) el.removeEventListener(type, stop)
+      el.removeEventListener('touchstart', stopPinch)
+      el.removeEventListener('touchmove', stopPinch)
     }
   }, [])
 
