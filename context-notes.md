@@ -501,3 +501,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 판단(방향·저항·넘기기·옆 칩)은 `src/schedule/swipe.ts`(테스트 있음), 손가락 따라 움직이기는 `src/ui/useDaySwipe.ts`. 앞뒤 날을 미리 그리지 않고 지금 날을 밀어 내보낸 뒤 새 날을 반대쪽에 두고 들인다.
 - 지도 핀치: 하루 지도는 cooperativeGestures 라 두 손가락으로 움직이는데, 사파리가 같은 벌리기를 화면 확대로도 받았다. MapView 상자에서 gesture* 를 막고, 일정 본문 touch-action: pan-y 로도 화면 확대를 막는다. 아이폰에서 확인 못 함(클라우드에 브라우저 없음).
 
+- 2026-12-17 22:26 choan '배포'로 날짜 밀어 넘기기·지도 핀치(D-91, 브랜치 claude/day-swipe) main ac5a404 fast-forward, Actions deploy 성공. 아이폰 확인 남음(checklist).
