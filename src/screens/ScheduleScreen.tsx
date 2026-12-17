@@ -341,6 +341,9 @@ export default function ScheduleScreen(): React.JSX.Element {
                   <Icon name="plus" size={18} /> 일정 추가
                 </Link>
               )}
+              <Link to={`/trips/${trip.id}/schedule/import`} className="text-button add-item">
+                <Icon name="list" size={18} /> 일정 가져오기
+              </Link>
               {canNotice && (
                 <button type="button" className="text-button add-item" onClick={openNotice}>
                   <Icon name="send" size={18} /> 일행에게 알리기

@@ -6,6 +6,7 @@ import ExpenseFormScreen from './screens/ExpenseFormScreen.tsx'
 import ExpenseListScreen from './screens/ExpenseListScreen.tsx'
 import ReceiptReviewScreen from './screens/ReceiptReviewScreen.tsx'
 import ScheduleFormScreen from './screens/ScheduleFormScreen.tsx'
+import ScheduleImportScreen from './screens/ScheduleImportScreen.tsx'
 import ScheduleScreen from './screens/ScheduleScreen.tsx'
 import SettingsScreen from './screens/SettingsScreen.tsx'
 import SummaryScreen from './screens/SummaryScreen.tsx'
@@ -34,6 +35,7 @@ export default function App(): React.JSX.Element {
         <Route index element={<Navigate to="schedule" replace />} />
         <Route path="schedule" element={<ScheduleScreen />} />
         <Route path="schedule/new" element={<ScheduleFormScreen />} />
+        <Route path="schedule/import" element={<ScheduleImportScreen />} />
         <Route path="schedule/:itemId" element={<ScheduleFormScreen />} />
         <Route path="expenses" element={<ExpenseListScreen />} />
         <Route path="expenses/new" element={<ExpenseFormScreen />} />

@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { closeTripCountDB, DB_NAME, openTripCountDB, type TripCountDatabase } from './index.ts'
 import type { Expense, Receipt, ScheduleItem, Trip } from './schema.ts'
-import { deleteScheduleItem, deleteTripCascade, listScheduleItems, saveScheduleItem, travelersInUse } from './trips.ts'
+import { deleteScheduleItem, deleteTripCascade, importScheduleItems, listScheduleItems, saveScheduleItem, travelersInUse } from './trips.ts'
 import {
   addCategory,
   CategoryInUseError,
@@ -120,6 +120,17 @@ describe('여행·일정', () => {
     const day = await listScheduleItems(db, 't1')
     expect(day.map((i) => i.id)).toEqual(['a', 'b', 'c'])
     expect(day[1]).toEqual({ id: 'b', tripId: 't1', date: '2026-12-18', title: 'b', order: 1 })
+  })
+
+  it('일정 가져오기는 이 여행 일정만 고치고 더하며 지우지 않는다 (D-90)', async () => {
+    await db.put('scheduleItems', { ...item('a', 't1', '2026-12-18', '09:00'), order: 0 })
+    await db.put('scheduleItems', { ...item('z', 't1', '2026-12-19'), order: 0 })
+    await db.put('scheduleItems', { ...item('o', 't2', '2026-12-18'), order: 0 })
+    const plan = await importScheduleItems(db, 't1', [{ date: '2026-12-18', title: '새' }, { id: 'a', date: '2026-12-18', title: 'a', startTime: '10:00' }], () => 'n1')
+    expect([plan.adds, plan.updates]).toEqual([1, 1])
+    const all = await listScheduleItems(db, 't1')
+    expect(all.map((i) => [i.id, i.order, i.startTime])).toEqual([['n1', 0, undefined], ['a', 1, '10:00'], ['z', 0, undefined]])
+    expect((await listScheduleItems(db, 't2')).map((i) => i.id)).toEqual(['o'])
   })
 
   it('지출에 걸린 동행자를 찾는다', async () => {

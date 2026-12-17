@@ -4,6 +4,7 @@ import { tripRange } from './index.ts'
 import type { ScheduleItem } from './schema.ts'
 import { sortScheduleItems } from '../schedule/days.ts'
 import { moveItem, placeItem } from '../schedule/order.ts'
+import { planImport, type ImportEntry, type ImportPlan } from '../schedule/import.ts'
 import { shareKey } from '../share/sync.ts'
 
 /** 여행 하나의 일정 전부, 날짜 → 순서 */
@@ -102,4 +103,17 @@ export async function moveScheduleItem(db: TripCountDatabase, tripId: string, fr
     if (moved !== null) await putChanged(tx.store, day, moved)
   }
   await tx.done
+}
+
+/**
+ * 일정 가져오기(D-90) — 한 트랜잭션 안에서 이 여행 일정을 다시 읽고 계획을 새로 세워 바뀐 것만 쓴다.
+ * 미리보기 뒤에 동행자 쪽 맞추기가 끼어들어도 그 사이 바뀐 일정 기준으로 더하거나 고친다. 지우는 일정은 없다
+ */
+export async function importScheduleItems(db: TripCountDatabase, tripId: string, entries: readonly ImportEntry[], newId: () => string): Promise<ImportPlan> {
+  const tx = db.transaction('scheduleItems', 'readwrite')
+  const existing = await tx.store.index('by-trip-date').getAll(tripRange(tripId))
+  const plan = planImport(existing, entries, tripId, newId)
+  for (const item of plan.writes) await tx.store.put(item)
+  await tx.done
+  return plan
 }

@@ -2548,3 +2548,50 @@ input[readonly][inputmode='none'] {
   font-size: 16px;
   cursor: pointer;
 }
+/* 일정 가져오기 미리보기 — 날짜별 묶음, 줄마다 새로·고침·그대로 표시 (D-90) */
+.import-day {
+  margin-top: 16px;
+}
+.import-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.import-row {
+  display: grid;
+  grid-template-columns: 44px 84px 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--size-sub);
+}
+.import-kind {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-sub);
+}
+.import-add .import-kind,
+.import-update .import-kind {
+  color: var(--ink);
+}
+.import-same {
+  color: var(--ink-sub);
+}
+.import-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-sub);
+}
+.import-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.import-place {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-sub);
+}
+.import-errors ul {
+  margin: 0;
+  padding-left: 18px;
+}
