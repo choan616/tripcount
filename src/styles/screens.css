@@ -2111,6 +2111,10 @@ button.notice-link {
 .day-map-head .chip-row {
   margin: 0;
 }
+/* 동선 칩이 둘 이상이면 아랫줄로 내려가 지도 위 선에 붙었다 — 지도와 띄운다 */
+.day-map-head + .day-map-box {
+  margin-top: 10px;
+}
 .day-map-toggle {
   display: inline-flex;
   align-items: center;
