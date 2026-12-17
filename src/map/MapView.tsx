@@ -174,6 +174,18 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
     }
   }, [cooperative, attempt])
 
+  // 아이폰 사파리는 지도 위 두 손가락 벌리기를 화면 전체 확대로도 받는다(user-scalable 을 무시함).
+  // 지도 상자에서는 그 확대를 막아 손가락 동작이 지도에만 가게 한다. 지도는 터치 이벤트로 따로 확대한다
+  useEffect(() => {
+    const el = box.current
+    if (el === null) return
+    const stop = (e: Event): void => e.preventDefault()
+    for (const type of ['gesturestart', 'gesturechange', 'gestureend']) el.addEventListener(type, stop, { passive: false })
+    return () => {
+      for (const type of ['gesturestart', 'gesturechange', 'gestureend']) el.removeEventListener(type, stop)
+    }
+  }, [])
+
   // 번호 핀과 직선 — 점이 바뀌면 다시 그린다
   const stopsKey = stops.map((s) => `${s.id}:${s.number}:${s.lat}:${s.lng}:${s.title}`).join('|')
   useEffect(() => {
