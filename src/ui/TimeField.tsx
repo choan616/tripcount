@@ -1,7 +1,8 @@
-// 시간 입력란 + 앱 안 시간 휠 — 누르면 브라우저마다 다른 시간 고르기 창 대신 아래에서 시·분 휠이 올라온다 (D-96)
+// 시간 입력란 + 앱 안 시간 휠 — 누르면 브라우저마다 다른 시간 고르기 창 대신 아래에서 시·분 휠이 올라온다 (D-96). 한 칸 넘어갈 때 손끝 진동 (D-100)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { fromMinutes, minuteOptions, toMinutes } from '../schedule/clock.ts'
+import { haptic } from './haptic.ts'
 
 type Props = Pick<React.InputHTMLAttributes<HTMLInputElement>, 'id' | 'aria-invalid' | 'aria-describedby'> & {
   /** 'HH:MM' 이거나 빈 문자열 */
@@ -50,6 +51,7 @@ function Wheel({ label, options, index, onPick }: { label: string; options: numb
         setShown(i)
         if (i !== last.current) {
           last.current = i
+          haptic(6)
           onPick(i)
         }
       }}

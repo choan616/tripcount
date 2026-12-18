@@ -528,3 +528,8 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - D-99 고침(같은 날 15:50): choan PC 에서 판은 보이는데 안 센다고 함. 배포 사이트를 이 컨테이너에서 열 수 없어 원인 확인 못 함. 가장 그럴듯한 원인(윈도우 애니메이션 효과 꺼짐 → prefers-reduced-motion)에 맞춰 움직임 줄이기여도 숫자만 바뀌며 세게 바꿈. 이걸로도 안 세면 옛 버전 캐시나 다른 버그를 본다.
 - 진짜 원인(같은 날 16:00): choan 이 폰에서도 안 센다고 해 짐작이 틀림. happy-dom 을 저장 없이(--no-save) 깔고 FlipCountdown 을 실제 DOM·가짜 타이머로 돌리니 main(760d7d5) 판은 33 에서 움직이지 않고 브랜치 판은 43→33 으로 셈. main 은 `startValue(days, key, reduceMotion())` 로, 움직임 줄이기가 꺼진 보통 기기에서 '셀 수 있음'이 false 가 되어 세기가 꺼져 있었다. 테스트는 startValue 를 직접만 불러 이 연결을 못 잡았다. 처음 값을 `firstValue` 로 빼고 window 를 흉내 내 '보통 기기 43, 움직임 줄이기 43, 서버 렌더 33'을 보는 테스트를 붙임(옛 연결로 돌리면 실패하는 것 확인). happy-dom 은 프로젝트 의존성에 넣지 않았다.
 - 고친 판 choan '배포해'로 main 1b98eab 배포(Actions run 50244493055 성공). 앱을 완전히 닫았다 열면 D-43 부터 세야 한다. choan 확인은 아직.
+
+## 손끝 진동 (D-100, 2026-12-18)
+- choan '햅틱 효과도 줄 수 있어?' → 안드로이드는 확실, 아이폰은 사파리에 진동 API 가 없어 iOS 18 스위치 칸 방식으로 시도한다고 설명 → choan '만들기'.
+- src/ui/haptic.ts 의 haptic(ms): navigator.vibrate 가 있으면 그것, 없고 아이폰·아이패드면 head 에 숨긴 `<label><input type=checkbox switch></label>` 를 붙여 label.click() 하고 바로 치운다. 이 방식은 공개된 웹 글·라이브러리에 알려진 요령이고 이 컨테이너엔 아이폰이 없어 촉감은 확인 못 함. 휠은 스크롤 중에 불려서 iOS 가 사용자 동작으로 쳐 주는지도 폰에서 봐야 한다.
+- 데스크톱 크롬도 navigator.vibrate 가 함수로 있어서 PC 는 첫 갈래로 가 조용히 아무 일 없음.

@@ -1,5 +1,6 @@
 // 길게 눌러 끌어 놓기 — S3 미배정 지출을 일정 카드 위에 놓는다. 누르는 동안 움직이면 스크롤로 보고, 0.5초 버티면 끌기로 바꾼다 (F-04)
 import { useEffect, useRef, useState } from 'react'
+import { haptic } from './haptic.ts'
 
 const HOLD_MS = 500
 const SLOP_PX = 8
@@ -65,7 +66,7 @@ export function useLongPressDrag<T>(onDrop: (item: T, targetId: string | null, p
           } catch {
             // 이미 손을 뗀 포인터
           }
-          navigator.vibrate?.(10)
+          haptic(10)
           set({ item, x, y, over: targetAt(x, y) })
         }, HOLD_MS)
         press.current = { item, x, y, timer, pointerId }
@@ -82,6 +83,7 @@ export function useLongPressDrag<T>(onDrop: (item: T, targetId: string | null, p
         if (d === null) return
         swallowClick.current = true
         set(null)
+        haptic(10)
         dropRef.current(d.item, targetAt(e.clientX, e.clientY), { x: e.clientX, y: e.clientY })
       },
       onPointerCancel: () => {
