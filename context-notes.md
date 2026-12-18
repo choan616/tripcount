@@ -524,3 +524,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 이 컨테이너엔 브라우저가 없어 넘김을 눈으로 못 봤다. 아이폰 사파리에서 반쪽 접힘(backface-visibility·perspective)이 어색하면 그때 고친다.
 - 2026-12-18 15:38 choan '배포' → main 0688a06 fast-forward, Actions deploy 성공. 폰 앱 완전히 닫았다 열고 확인 남음.
 - D-99(같은 날): 처음 뜰 때 남은 날 + 10 에서 하루씩 내려와 세기로 바꿈(choan 이 0부터 올라가기 → 9부터 자리별 → 10일 버퍼 순으로 고름). 칸마다 FlipTile key 에 step 을 넣어 넘기는 반쪽 애니메이션을 다시 돌리고, setTimeout 한 번에 한 칸(첫 칸만 0.35초 기다림). 다 닿은 뒤 한 번 더 돌아 반쪽을 뗀다. 이 컨테이너엔 jsdom 이 없어 상태 흐름은 startValue·nextValue 순수 함수로만 시험했다.
+- 2026-12-18 15:46 choan '배포' → main 760d7d5 fast-forward, Actions deploy 성공. 폰 앱 완전히 닫았다 열고 세기 확인 남음.
