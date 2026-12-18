@@ -1,0 +1,56 @@
+// D-day 플립 숫자판 테스트 — 출발 전 카드에만 판이 나오고, 처음 넘김을 언제 하는지(하루 앞 숫자에서, 한 실행에 한 번) 확인한다 (D-98)
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { Trip } from '../db/schema.ts'
+import { FeaturedTrip } from '../screens/TripListScreen.tsx'
+import { FlipCountdown, initialFrom, resetFlipMemory } from './FlipCountdown.tsx'
+
+const trip: Trip = {
+  id: 't', name: '고베', startDate: '2027-01-20', endDate: '2027-01-24', countries: ['JP'], baseCurrency: 'JPY', homeCurrency: 'KRW',
+  travelers: [{ id: 'a', name: '초안' }], createdAt: '2026-12-01T00:00',
+}
+
+const card = (today: string): string =>
+  renderToStaticMarkup(createElement(MemoryRouter, null, createElement(FeaturedTrip, { trip, today, expenses: [] })))
+
+describe('D-day 플립 숫자판', () => {
+  beforeEach(() => resetFlipMemory())
+
+  it('출발 전 카드는 D 판과 숫자 판을 보이고, 읽기 프로그램에는 출발까지 N일로 읽힌다', () => {
+    const html = card('2026-12-18')
+    expect(html).toContain('flip-countdown')
+    expect(html).toContain('<span class="visually-hidden">출발까지 33일</span>')
+    expect(html).toContain('flip-row" aria-hidden="true"')
+    // D 판 하나 + 숫자 판 둘
+    expect(html.match(/class="flip-tile[ "]/g)).toHaveLength(3)
+    expect(html).toContain('flip-tile is-accent')
+    // 서버 렌더(움직임 없음)에서는 넘기는 반쪽을 그리지 않는다
+    expect(html).not.toContain('flip-flap')
+    expect(html).not.toContain('featured-label')
+  })
+
+  it('진행 중 카드는 판 없이 전처럼 N일째 글자다', () => {
+    const html = card('2027-01-21')
+    expect(html).toContain('<div class="featured-label">진행 중 · 2일째</div>')
+    expect(html).not.toContain('flip-')
+  })
+
+  it('넘길 수 있으면 처음 보는 카드는 하루 앞 숫자에서 시작한다', () => {
+    expect(initialFrom(33, 't:33', true)).toBe('34')
+    expect(initialFrom(1, 't:1', true)).toBe('2')
+  })
+
+  it('움직임 줄이기·자리 수가 바뀔 때는 넘기지 않는다', () => {
+    expect(initialFrom(33, 't:33', false)).toBe('33')
+    expect(initialFrom(9, 't:9', true)).toBe('9')
+    expect(initialFrom(99, 't:99', true)).toBe('99')
+  })
+
+  it('앞자리 0 없이 숫자 판 수는 남은 날 자리 수와 같다', () => {
+    expect(renderToStaticMarkup(createElement(FlipCountdown, { days: 5, flipKey: 'x' })).match(/class="flip-tile"/g)).toHaveLength(1)
+    const html = renderToStaticMarkup(createElement(FlipCountdown, { days: 40, flipKey: 'x' }))
+    expect(html.match(/class="flip-tile"/g)).toHaveLength(2)
+  })
+})

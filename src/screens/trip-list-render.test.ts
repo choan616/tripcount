@@ -86,7 +86,7 @@ describe('S1 여행 목록 묶음 (D-67)', () => {
 
   it('여행이 하나여도 대표 여행이 \'다가오는 여행\' 제목 아래 첫 줄로 보인다', () => {
     const text = sections([trip], '2026-12-13')
-    expect(text).toMatch(/다가오는 여행 출발까지 38일 고베/)
+    expect(text).toMatch(/다가오는 여행 출발까지 38일 .*고베/)
   })
 
   it('대표 여행은 목록에 한 번만 나오고 다른 여행은 제 묶음에 한 줄씩 나온다', () => {
@@ -113,7 +113,7 @@ describe('S1 여행 목록 묶음 (D-67)', () => {
       createElement(MemoryRouter, null, createElement(TripSections, { groups: groupTrips([later, trip], '2027-01-21'), today: '2027-01-21', expenses: {} })),
     )
     const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-    expect(text).toMatch(/진행 중 · 다가오는 여행 진행 중 · 2일째 고베 .* 출발까지 39일 타이베이/)
+    expect(text).toMatch(/진행 중 · 다가오는 여행 진행 중 · 2일째 고베 .* 출발까지 39일 .*타이베이/)
     expect(html.match(/class="featured[ "]/g)).toHaveLength(2)
     expect(html.match(/carousel-dot/g)).toHaveLength(3)
     expect(html).toContain('featured is-dim')

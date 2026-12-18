@@ -1,4 +1,4 @@
-// S1 여행 목록 — 진행 중·다가올 여행은 옆으로 넘기는 흰 카드(예산 진행·오늘 쓴 돈, F-13, D-94), 계획 중·지난 여행은 한 줄씩 나눠 보여 준다 (F-02, D-67)
+// S1 여행 목록 — 진행 중·다가올 여행은 옆으로 넘기는 흰 카드(예산 진행·오늘 쓴 돈, F-13, D-94, 출발 전 D-day 플립 숫자판 D-98), 계획 중·지난 여행은 한 줄씩 나눠 보여 준다 (F-02, D-67)
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listExpenses } from '../db/expenses.ts'
@@ -13,6 +13,7 @@ import { formatMoney } from '../money.ts'
 import { backupOverdue, lastBackupAt, lastProtectedAt } from '../backup/backup.ts'
 import { hasGoogleClientId } from '../backup/drive.ts'
 import { JoinShareNotice } from './JoinShare.tsx'
+import { FlipCountdown } from '../ui/FlipCountdown.tsx'
 import { Icon } from '../ui/icons.tsx'
 import { LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
@@ -92,11 +93,13 @@ export function FeaturedTrip({
   const status = tripStatus(trip, today)
   const day = dayOfTrip(trip, today)
   const length = tripLengthDays(trip)
-  const label =
-    status === 'ongoing' ? `진행 중 · ${day}일째` : `출발까지 ${diffDays(today, trip.startDate!)}일`
   return (
     <Link to={`/trips/${trip.id}`} className={active ? 'featured' : 'featured is-dim'}>
-      <div className="featured-label">{label}</div>
+      {status === 'ongoing' ? (
+        <div className="featured-label">{`진행 중 · ${day}일째`}</div>
+      ) : (
+        <FlipCountdown days={diffDays(today, trip.startDate!)} flipKey={trip.id} />
+      )}
       <div className="featured-name">{trip.name}</div>
       <div className="featured-meta num">
         {formatTripRange(trip)}

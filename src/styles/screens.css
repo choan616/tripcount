@@ -251,6 +251,119 @@
   font-weight: 600;
   color: var(--accent-ink);
 }
+/* 출발 전 카드의 D-day 플립 숫자판 (D-98). 카드 맨 위 '출발까지 N일' 자리. D 는 코럴 판(흰 글자 4.61:1), 숫자는 먹색 판에 크림 글자.
+   판은 위·아래 반쪽 두 장이고, 넘길 때만 옛 숫자 위 반쪽이 아래로 접히고(.flip-flap-top) 새 숫자 아래 반쪽이 펴진다(.flip-flap-bottom).
+   시간은 FlipCountdown.tsx 의 FLIP_DELAY_MS·FLIP_MS 와 같게 */
+.flip-countdown {
+  margin-bottom: 10px;
+}
+.flip-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.flip-tile {
+  position: relative;
+  display: inline-block;
+  width: 30px;
+  height: 42px;
+  border-radius: 6px;
+  background-color: var(--ink);
+  color: #f4ecde;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 42px;
+  text-align: center;
+  perspective: 240px;
+  box-shadow:
+    0 1px 2px rgba(19, 34, 56, 0.18),
+    0 4px 10px rgba(19, 34, 56, 0.1);
+}
+.flip-tile.is-accent {
+  background-color: var(--accent-strong);
+  color: var(--on-accent);
+}
+/* 가운데 접힘 선 */
+.flip-tile::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  top: calc(50% - 0.5px);
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.35);
+}
+.flip-half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  background-color: inherit;
+}
+.flip-half > span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 42px;
+}
+.flip-top {
+  top: 0;
+  border-radius: 6px 6px 0 0;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.07));
+}
+.flip-top > span {
+  top: 0;
+}
+.flip-bottom {
+  bottom: 0;
+  border-radius: 0 0 6px 6px;
+}
+.flip-bottom > span {
+  bottom: 0;
+}
+.flip-dash {
+  margin: 0 1px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.flip-flap {
+  z-index: 2;
+  backface-visibility: hidden;
+}
+.flip-flap-top {
+  transform-origin: bottom center;
+  animation: flip-fold 300ms ease-in 350ms both;
+}
+.flip-flap-bottom {
+  transform-origin: top center;
+  transform: rotateX(90deg);
+  animation: flip-unfold 300ms ease-out 650ms both;
+}
+@keyframes flip-fold {
+  from {
+    transform: rotateX(0deg);
+  }
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+@keyframes flip-unfold {
+  from {
+    transform: rotateX(90deg);
+  }
+  to {
+    transform: rotateX(0deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* 넘김은 처음부터 안 그린다(FlipCountdown). 혹시 그려져도 기다림 없이 바로 끝낸다 */
+  .flip-flap {
+    animation-delay: 0ms !important;
+  }
+}
 .featured-name {
   margin-top: 4px;
   font-size: 24px;
