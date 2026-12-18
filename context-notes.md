@@ -541,3 +541,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 10일 안쪽 여행은 판 수가 바뀌지 않게 9 에서 시작해 버퍼가 10보다 짧다(D-5 는 9→5). D-99 그대로.
 - D-day 지난 뒤: 출발 날(startDate)부터 tripStatus 가 ongoing 이라 판 대신 '진행 중 · N일째' 글자, 끝난 다음 날부터 past 로 '지난 여행' 줄. D-0 판은 없다.
 - 다듬기(16:15): active 는 넘기는 도중 절반을 지나면 바뀌어 넘김 중에 세기가 시작됐다. TripCarousel 에 settled(스크롤이 150ms 조용하면 정함)를 두고 FlipCountdown run 에 넘김. happy-dom 시험: 둘째 카드(D-54) 넘기는 동안 64 고정, 멈춘 뒤 64→54.
+- D-101 choan '배포'로 main 89d9671 배포(Actions run 50246155444 성공). 폰 확인은 아직.
