@@ -533,3 +533,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - choan '햅틱 효과도 줄 수 있어?' → 안드로이드는 확실, 아이폰은 사파리에 진동 API 가 없어 iOS 18 스위치 칸 방식으로 시도한다고 설명 → choan '만들기'.
 - src/ui/haptic.ts 의 haptic(ms): navigator.vibrate 가 있으면 그것, 없고 아이폰·아이패드면 head 에 숨긴 `<label><input type=checkbox switch></label>` 를 붙여 label.click() 하고 바로 치운다. 이 방식은 공개된 웹 글·라이브러리에 알려진 요령이고 이 컨테이너엔 아이폰이 없어 촉감은 확인 못 함. 휠은 스크롤 중에 불려서 iOS 가 사용자 동작으로 쳐 주는지도 폰에서 봐야 한다.
 - 데스크톱 크롬도 navigator.vibrate 가 함수로 있어서 PC 는 첫 갈래로 가 조용히 아무 일 없음.
+- 2026-12-18 16:06 choan '배포' → main 79df180 fast-forward, 테스트 496개·빌드 다시 통과, Actions run 50245204022 성공. 두 폰에서 진동 확인 남음(아이폰은 iOS 18 이상).
