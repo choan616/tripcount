@@ -1281,40 +1281,88 @@ body:has(.has-fab):has(.update-banner) .toast-region {
   margin: 8px 0 0;
 }
 
-/* 지출 추가 메뉴 — 추가 버튼 위로 펼친다. 바깥(scrim)을 누르면 닫힌다 */
+/* 지출 추가 메뉴 — 추가 버튼 둘레 사분원(왼쪽·왼쪽 위·위)에 흰 동그라미 셋이 펼쳐진다 (D-93).
+   이름표 띠를 따로 달지 않고 동그라미 안 아이콘 밑에 작은 글자로만 둔다. 튀지 않고 차례로 미끄러진다 */
 .fab-scrim {
   position: fixed;
   inset: 0;
   z-index: 4;
-  background: rgba(19, 34, 56, 0.25);
+  background: rgba(19, 34, 56, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease);
 }
-.fab-menu {
+.fab-scrim.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.fab-fan {
+  --fan-r: 96px;
+}
+.fan-item {
   position: fixed;
   right: 20px;
-  bottom: calc(152px + var(--safe-bottom));
+  bottom: calc(84px + var(--safe-bottom));
   z-index: 5;
   display: flex;
   flex-direction: column;
-  min-width: 200px;
-  padding: 6px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: 0 8px 24px rgba(19, 34, 56, 0.18);
-}
-.fab-menu-item {
-  display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: var(--tap);
-  padding: 0 12px;
-  border-radius: 8px;
+  justify-content: center;
+  gap: 1px;
+  width: 56px;
+  height: 56px;
+  border: 1px solid rgba(19, 34, 56, 0.06);
+  border-radius: 50%;
+  background: var(--surface);
   color: var(--ink);
-  font-size: var(--size-body);
   text-decoration: none;
   cursor: pointer;
+  box-shadow:
+    0 1px 2px rgba(19, 34, 56, 0.05),
+    0 6px 16px rgba(19, 34, 56, 0.1);
+  opacity: 0;
+  transform: translate(0, 0) scale(0.4);
+  transition:
+    transform var(--dur) var(--ease),
+    opacity var(--dur) var(--ease);
 }
-.fab-menu-item:active {
+.fan-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink-sub);
+  letter-spacing: -0.01em;
+}
+.fan-item:active {
   background: var(--surface-muted);
+}
+.fab-fan.is-open .fan-item {
+  opacity: 1;
+}
+/* 반지름 96px 위의 180°·135°·90°. 닫힐 때는 거꾸로(위 → 왼쪽) 접힌다 */
+.fab-fan.is-open .fan-1 {
+  transform: translate(calc(var(--fan-r) * -1), 0) scale(1);
+}
+.fab-fan.is-open .fan-2 {
+  transform: translate(calc(var(--fan-r) * -0.7071), calc(var(--fan-r) * -0.7071)) scale(1);
+  transition-delay: 40ms;
+}
+.fab-fan.is-open .fan-3 {
+  transform: translate(0, calc(var(--fan-r) * -1)) scale(1);
+  transition-delay: 80ms;
+}
+.fab-fan:not(.is-open) .fan-1 {
+  transition-delay: 80ms;
+}
+.fab-fan:not(.is-open) .fan-2 {
+  transition-delay: 40ms;
+}
+/* + 를 45° 돌려 × 로 */
+.fab svg {
+  transition: transform var(--dur) var(--ease);
+}
+.fab[aria-expanded='true'] svg {
+  transform: rotate(45deg);
 }
 button.fab {
   border: 0;

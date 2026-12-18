@@ -152,25 +152,29 @@ export default function TripShell(): React.JSX.Element {
   return (
     <div className={editing ? 'screen' : 'screen has-fab'}>
       <Outlet context={context} />
-      {!editing && menuOpen && <div className="fab-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
-      {!editing && menuOpen && (
-        <div className="fab-menu" role="menu" aria-label="지출 추가">
-          <label className="fab-menu-item" role="menuitem">
-            <Icon name="camera" /> 영수증 찍기
+      {!editing && <div className={menuOpen ? 'fab-scrim is-open' : 'fab-scrim'} onClick={() => setMenuOpen(false)} aria-hidden="true" />}
+      {/* 부채꼴 메뉴 — 추가 버튼 둘레 사분원에 동그라미 셋이 차례로 펼쳐진다. 이름은 동그라미 안 작은 글자로만 (D-93) */}
+      {!editing && (
+        <div className={menuOpen ? 'fab-fan is-open' : 'fab-fan'} role="menu" aria-label="지출 추가" inert={!menuOpen}>
+          <label className="fan-item fan-1" role="menuitem" aria-label="영수증 찍기">
+            <Icon name="camera" />
+            <span className="fan-label" aria-hidden="true">촬영</span>
             <input type="file" accept="image/*" capture="environment" hidden onChange={pickFiles} />
           </label>
-          <label className="fab-menu-item" role="menuitem">
-            <Icon name="image" /> 앨범에서 여러 장
+          <label className="fan-item fan-2" role="menuitem" aria-label="앨범에서 여러 장">
+            <Icon name="image" />
+            <span className="fan-label" aria-hidden="true">앨범</span>
             <input type="file" accept="image/*" multiple hidden onChange={pickFiles} />
           </label>
-          <Link to={addHref} className="fab-menu-item" role="menuitem" onClick={() => setMenuOpen(false)}>
-            <Icon name="pen" /> 직접 입력
+          <Link to={addHref} className="fan-item fan-3" role="menuitem" aria-label="직접 입력" onClick={() => setMenuOpen(false)}>
+            <Icon name="pen" />
+            <span className="fan-label" aria-hidden="true">입력</span>
           </Link>
         </div>
       )}
       {!editing && (
         <button type="button" className="fab" aria-label={menuOpen ? '메뉴 닫기' : '지출 추가'} aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
-          <Icon name={menuOpen ? 'close' : 'plus'} size={24} />
+          <Icon name="plus" size={24} />
         </button>
       )}
       {!editing && (
