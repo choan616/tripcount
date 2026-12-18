@@ -24,6 +24,12 @@ export function startValue(days: number, key: string, canCount: boolean): number
   return Math.min(days + COUNT_FROM_ABOVE, 10 ** String(days).length - 1)
 }
 
+/** 카드가 처음 그려질 때의 숫자. 브라우저에서는 센다(남은 날 + 10), 서버 렌더에서는 바로 남은 날.
+ *  760d7d5 는 여기에 '움직임 줄이기 켜짐'을 넘겨, 보통 기기에서 세기가 꺼져 있었다 */
+export function firstValue(days: number, key: string): number {
+  return startValue(days, key, typeof window !== 'undefined')
+}
+
 /** 한 칸 넘긴 숫자 — 남은 날 쪽으로 하루. 닿으면 그대로 */
 export function nextValue(current: number, days: number): number {
   return current > days ? current - 1 : current < days ? current + 1 : current
@@ -72,7 +78,7 @@ export function FlipCountdown({ days, flipKey }: { days: number; flipKey: string
   const key = `${flipKey}:${days}`
   const [still] = useState(reduceMotion)
   const [state, setState] = useState<CountState>(() => {
-    const start = startValue(days, key, typeof window !== 'undefined')
+    const start = firstValue(days, key)
     return { prev: start, cur: start, step: 0 }
   })
   // 자리 수가 다르면(자정을 넘겨 10→9) 세지 않고 바로 보인다

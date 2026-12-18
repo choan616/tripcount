@@ -2,10 +2,10 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Trip } from '../db/schema.ts'
 import { FeaturedTrip } from '../screens/TripListScreen.tsx'
-import { FlipCountdown, nextValue, resetFlipMemory, startValue } from './FlipCountdown.tsx'
+import { firstValue, FlipCountdown, nextValue, resetFlipMemory, startValue } from './FlipCountdown.tsx'
 
 const trip: Trip = {
   id: 't', name: '고베', startDate: '2027-01-20', endDate: '2027-01-24', countries: ['JP'], baseCurrency: 'JPY', homeCurrency: 'KRW',
@@ -48,6 +48,25 @@ describe('D-day 플립 숫자판', () => {
     expect(startValue(33, 't:33', false)).toBe(33)
     // 한 번 그려 effect 가 돌아야 기록되므로 서버 렌더로는 기록되지 않는다 → 여전히 처음
     expect(startValue(33, 't:33', true)).toBe(43)
+  })
+
+  describe('카드가 처음 그려질 때', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    // 760d7d5 는 '움직임 줄이기 켜짐'을 '셀 수 있음' 자리에 넘겨, 보통 기기에서 세기가 아예 돌지 않았다
+    it('브라우저(움직임 줄이기 꺼짐)에서는 남은 날 + 10 에서 시작한다', () => {
+      vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) })
+      expect(firstValue(33, 't:33')).toBe(43)
+    })
+
+    it('움직임 줄이기가 켜져 있어도 센다', () => {
+      vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
+      expect(firstValue(33, 't:33')).toBe(43)
+    })
+
+    it('서버 렌더(window 없음)에서는 바로 남은 날', () => {
+      expect(firstValue(33, 't:33')).toBe(33)
+    })
   })
 
   it('하루씩 남은 날까지 내려오고 닿으면 멈춘다', () => {
