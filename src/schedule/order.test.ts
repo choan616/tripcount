@@ -1,7 +1,7 @@
 // 같은 날 일정 순서 고정 — 끌어 옮기기, 시간 있는 일정의 자리, 어긋난 시간, 옛 순서 옮기기 (D-55)
 import { describe, expect, it } from 'vitest'
 import type { ScheduleItem } from '../db/schema.ts'
-import { legacyRenumber, moveItem, outOfOrderTimes, placeItem, slotAt } from './order.ts'
+import { legacyRenumber, moveItem, outOfOrderTimes, placeItem, retimeMoved, slotAt } from './order.ts'
 
 function item(id: string, startTime?: string, order = 0, date = '2026-12-18', tripId = 't1'): ScheduleItem {
   return { id, tripId, date, title: id, order, ...(startTime !== undefined && { startTime }) }
@@ -27,6 +27,45 @@ describe('moveItem', () => {
   })
   it('없는 일정이면 null', () => {
     expect(moveItem(day, 'zz', 0)).toBeNull()
+  })
+})
+
+describe('retimeMoved', () => {
+  const timed = (id: string, startTime: string, endTime?: string): ScheduleItem => ({ ...item(id, startTime), ...(endTime !== undefined && { endTime }) })
+  const show = (list: readonly ScheduleItem[]): string[] => list.map((i) => `${i.id}@${i.startTime ?? '-'}${i.endTime !== undefined ? `-${i.endTime}` : ''}`)
+  const run = (day: ScheduleItem[], id: string, slot: number): ScheduleItem[] => retimeMoved(day, moveItem(day, id, slot)!, id)
+
+  it('14시 일정을 맨 위로 옮기면 9시가 되고 나머지가 한 칸씩 밀린다', () => {
+    const day = [timed('a', '09:00'), timed('b', '11:00'), timed('c', '14:00')]
+    expect(show(run(day, 'c', 0))).toEqual(['c@09:00', 'a@11:00', 'b@14:00'])
+  })
+  it('아래로 옮겨도 같은 규칙', () => {
+    const day = [timed('a', '09:00'), timed('b', '11:00'), timed('c', '14:00')]
+    expect(show(run(day, 'a', 2))).toEqual(['b@09:00', 'c@11:00', 'a@14:00'])
+  })
+  it('끝 시간은 원래 길이를 지키고 23:59 에서 멈춘다', () => {
+    const day = [timed('a', '09:00', '10:30'), timed('b', '22:00', '23:00')]
+    expect(show(run(day, 'a', 1))).toEqual(['b@09:00-10:00', 'a@22:00-23:30'])
+    const late = [timed('a', '09:00', '12:00'), timed('b', '23:00')]
+    expect(show(run(late, 'a', 1))).toEqual(['b@09:00', 'a@23:00-23:59'])
+  })
+  it('시간 없는 일정은 시간 없이 그대로, 시간 있는 일정끼리 차례로 받는다', () => {
+    const day = [timed('a', '09:00'), item('x'), timed('c', '14:00')]
+    expect(show(run(day, 'c', 0))).toEqual(['c@09:00', 'a@14:00', 'x@-'])
+  })
+  it('시간 없는 일정을 옮기면 시간은 그대로', () => {
+    const day = [timed('a', '09:00'), timed('b', '11:00'), item('x')]
+    expect(show(run(day, 'x', 0))).toEqual(['x@-', 'a@09:00', 'b@11:00'])
+  })
+  it('제자리에 놓으면 어긋난 시간도 건드리지 않는다', () => {
+    const day = [timed('a', '14:00'), timed('b', '09:00')]
+    expect(show(run(day, 'a', 0))).toEqual(['a@14:00', 'b@09:00'])
+  })
+  it('바뀌지 않은 일정은 같은 객체를 돌려준다', () => {
+    const day = [timed('a', '09:00'), item('x'), timed('c', '14:00')]
+    const moved = moveItem(day, 'x', 0)!
+    const out = retimeMoved(day, moved, 'x')
+    expect(out[1]).toBe(moved[1])
   })
 })
 

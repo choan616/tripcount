@@ -322,6 +322,24 @@ describe('일정 순서 (D-55)', () => {
     expect(await order(b2)).toEqual(['s3', 's1', 's2'])
   })
 
+  it('끌어 바뀐 시간도 동행자 폰에 맞춰진다 (D-97)', async () => {
+    const drive = new MemoryShareDrive()
+    const a = await phone('A')
+    await a.put('trips', trip)
+    for (const [i, it] of legacy.entries()) await a.put('scheduleItems', { ...it, order: i })
+    const { fileId } = await startSharing(a, drive, 't1', opts('A'))
+    const b = await phone('B')
+    await joinSharedTrip(b, drive, fileId, opts('B'))
+
+    const a2 = await phone('A')
+    await moveScheduleItem(a2, 't1', 's2', 0)
+    await syncSharedTrip(a2, drive, 't1', opts('A'))
+    const b2 = await phone('B')
+    await syncSharedTrip(b2, drive, 't1', opts('B'))
+    const times = (await listScheduleItems(b2, 't1')).map((i) => `${i.id}@${i.startTime ?? '-'}`)
+    expect(times).toEqual(['s2@09:00', 's1@15:00', 's3@-'])
+  })
+
   it('가져온 일정(더하기·고치기)이 동행자 폰에도 맞춰진다 (D-90)', async () => {
     const drive = new MemoryShareDrive()
     const a = await phone('A')

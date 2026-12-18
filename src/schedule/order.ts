@@ -1,5 +1,6 @@
-// 같은 날 일정의 순서 — 끌어 옮기기, 시간 있는 일정의 자리 찾기, 순서와 어긋난 시간 찾기, 옛 순서 옮기기 (D-55)
+// 같은 날 일정의 순서 — 끌어 옮기기(시간 따라 바꾸기), 시간 있는 일정의 자리 찾기, 순서와 어긋난 시간 찾기, 옛 순서 옮기기 (D-55, D-97)
 import type { ClockTime, ScheduleItem } from '../db/schema.ts'
+import { fromMinutes, toMinutes } from './clock.ts'
 
 /**
  * 옛 정렬(시작 시간 → order, 시간 없는 일정은 끝)로 보이던 순서를 order 0, 1, 2 … 로 굳힌다.
@@ -44,6 +45,31 @@ export function moveItem(day: readonly ScheduleItem[], fromId: string, slot: num
   const [moved] = list.splice(from, 1)
   list.splice(Math.max(0, Math.min(slot, list.length)), 0, moved!)
   return renumber(list)
+}
+
+/**
+ * 끌어 놓은 뒤 시간을 순서에 맞춘다 (D-97). 그날 시작 시간들은 자리에 그대로 두고 일정만 그 자리로 들어간다 —
+ * 9·11·14시 중 14시 일정을 맨 위로 옮기면 그 일정이 9시, 나머지가 11·14시로 한 칸씩 밀린다.
+ * 시간 있는 일정들의 시작 시간을 이른 순으로 늘어놓고, 옮긴 뒤 순서대로 시간 있는 일정에 하나씩 준다. 끝 시간은 원래 길이를 지킨다(23:59 에서 멈춤).
+ * 시간 없는 일정은 그대로 시간 없이 두고, 시간 없는 일정을 옮겼거나 자리가 안 바뀌었으면 시간을 건드리지 않는다
+ */
+export function retimeMoved(before: readonly ScheduleItem[], after: readonly ScheduleItem[], movedId: string): ScheduleItem[] {
+  const moved = before.find((i) => i.id === movedId)
+  const samePlace = before.findIndex((i) => i.id === movedId) === after.findIndex((i) => i.id === movedId)
+  if (moved?.startTime === undefined || samePlace) return [...after]
+  const starts = before.flatMap((i) => (i.startTime === undefined ? [] : [i.startTime])).sort()
+  let next = 0
+  return after.map((item) => {
+    if (item.startTime === undefined) return item
+    const start = starts[next++]!
+    if (start === item.startTime) return item
+    const changed: ScheduleItem = { ...item, startTime: start }
+    const from = toMinutes(item.startTime)
+    const to = item.endTime === undefined ? null : toMinutes(item.endTime)
+    const begin = toMinutes(start)
+    if (from !== null && to !== null && begin !== null) changed.endTime = fromMinutes(begin + (to - from))
+    return changed
+  })
 }
 
 /**

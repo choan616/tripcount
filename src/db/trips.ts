@@ -3,7 +3,7 @@ import type { TripCountDatabase } from './index.ts'
 import { tripRange } from './index.ts'
 import type { ScheduleItem } from './schema.ts'
 import { sortScheduleItems } from '../schedule/days.ts'
-import { moveItem, placeItem } from '../schedule/order.ts'
+import { moveItem, placeItem, retimeMoved } from '../schedule/order.ts'
 import { planImport, type ImportEntry, type ImportPlan } from '../schedule/import.ts'
 import { shareKey } from '../share/sync.ts'
 
@@ -63,15 +63,18 @@ export async function deleteScheduleItem(db: TripCountDatabase, item: Pick<Sched
   await tx.done
 }
 
-/** 하루 일정 중 order 가 바뀐 것만 쓴다. 공유 여행에서는 쓴 일정마다 고친 시각이 붙어 동행자 폰에 맞춰진다 (D-47) */
+/** 하루 일정 중 order·시간이 바뀐 것만 쓴다. 공유 여행에서는 쓴 일정마다 고친 시각이 붙어 동행자 폰에 맞춰진다 (D-47) */
 async function putChanged(
   store: { put(item: ScheduleItem): Promise<unknown> },
   before: readonly ScheduleItem[],
   after: readonly ScheduleItem[],
   always?: string,
 ): Promise<void> {
-  const prev = new Map(before.map((i) => [i.id, i.order] as const))
-  for (const item of after) if (item.id === always || prev.get(item.id) !== item.order) await store.put(item)
+  const prev = new Map(before.map((i) => [i.id, i] as const))
+  for (const item of after) {
+    const old = prev.get(item.id)
+    if (item.id === always || old?.order !== item.order || old.startTime !== item.startTime || old.endTime !== item.endTime) await store.put(item)
+  }
 }
 
 /**
@@ -91,8 +94,8 @@ export async function saveScheduleItem(db: TripCountDatabase, item: ScheduleItem
 }
 
 /**
- * S3 끌어 놓기. 그날 일정을 다시 읽어 fromId 를 빼고 남은 일정 사이 slot 번째 자리에 넣은 뒤 그날 order 를 한 트랜잭션에 쓴다.
- * 날짜는 바꾸지 않는다(다른 날로 옮기기는 S4 에서)
+ * S3 끌어 놓기. 그날 일정을 다시 읽어 fromId 를 빼고 남은 일정 사이 slot 번째 자리에 넣고, 시작 시간을 새 순서에 맞춘 뒤(D-97)
+ * 그날 order·시간을 한 트랜잭션에 쓴다. 날짜는 바꾸지 않는다(다른 날로 옮기기는 S4 에서)
  */
 export async function moveScheduleItem(db: TripCountDatabase, tripId: string, fromId: string, slot: number): Promise<void> {
   const tx = db.transaction('scheduleItems', 'readwrite')
@@ -100,7 +103,7 @@ export async function moveScheduleItem(db: TripCountDatabase, tripId: string, fr
   if (from !== undefined && from.tripId === tripId) {
     const day = sortScheduleItems(await tx.store.index('by-trip-date').getAll([tripId, from.date]))
     const moved = moveItem(day, fromId, slot)
-    if (moved !== null) await putChanged(tx.store, day, moved)
+    if (moved !== null) await putChanged(tx.store, day, retimeMoved(day, moved, fromId))
   }
   await tx.done
 }
