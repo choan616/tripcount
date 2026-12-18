@@ -534,3 +534,9 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - src/ui/haptic.ts 의 haptic(ms): navigator.vibrate 가 있으면 그것, 없고 아이폰·아이패드면 head 에 숨긴 `<label><input type=checkbox switch></label>` 를 붙여 label.click() 하고 바로 치운다. 이 방식은 공개된 웹 글·라이브러리에 알려진 요령이고 이 컨테이너엔 아이폰이 없어 촉감은 확인 못 함. 휠은 스크롤 중에 불려서 iOS 가 사용자 동작으로 쳐 주는지도 폰에서 봐야 한다.
 - 데스크톱 크롬도 navigator.vibrate 가 함수로 있어서 PC 는 첫 갈래로 가 조용히 아무 일 없음.
 - 2026-12-18 16:06 choan '배포' → main 79df180 fast-forward, 테스트 496개·빌드 다시 통과, Actions run 50245204022 성공. 두 폰에서 진동 확인 남음(아이폰은 iOS 18 이상).
+
+## D-day 세기를 보일 때 시작 (D-101, 2026-12-18 16:20)
+- choan: 여행이 여럿이면 카드마다 버퍼를 두고 세지 않는 것 같다. 원인: 카드 줄의 모든 카드가 한꺼번에 그려지며 세기를 시작해, 옆에 숨은 카드는 밀어 넘겼을 때 이미 끝나 있었다.
+- FlipCountdown 에 run(=FeaturedTrip 의 active)을 넘겨, step 0 에서 run 이 거짓이면 기다린다. happy-dom(--no-save) 시험: 숨은 동안 43 고정 → 보이면 43→33 → 도중에 밀려 나가도 끝까지 → 다시 그려도 안 셈.
+- 10일 안쪽 여행은 판 수가 바뀌지 않게 9 에서 시작해 버퍼가 10보다 짧다(D-5 는 9→5). D-99 그대로.
+- D-day 지난 뒤: 출발 날(startDate)부터 tripStatus 가 ongoing 이라 판 대신 '진행 중 · N일째' 글자, 끝난 다음 날부터 past 로 '지난 여행' 줄. D-0 판은 없다.

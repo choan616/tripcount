@@ -98,7 +98,7 @@ export function FeaturedTrip({
       {status === 'ongoing' ? (
         <div className="featured-label">{`진행 중 · ${day}일째`}</div>
       ) : (
-        <FlipCountdown days={diffDays(today, trip.startDate!)} flipKey={trip.id} />
+        <FlipCountdown days={diffDays(today, trip.startDate!)} flipKey={trip.id} run={active} />
       )}
       <div className="featured-name">{trip.name}</div>
       <div className="featured-meta num">
