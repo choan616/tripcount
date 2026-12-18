@@ -1,4 +1,4 @@
-// 출발 전 여행 카드의 D-day 플립 숫자판 — 처음 뜰 때 자리마다 9에서 한 칸씩 내려오며 남은 날까지 센다 (D-98, D-99)
+// 출발 전 여행 카드의 D-day 플립 숫자판 — 처음 뜰 때 남은 날보다 10 많은 숫자에서 하루씩 내려오며 센다 (D-98, D-99)
 import { useEffect, useState } from 'react'
 
 /** 한 칸 넘김 길이(위 반 접기 + 아래 반 펴기). screens.css 의 .flip-flap 애니메이션(반쪽 90ms)과 같게 */
@@ -13,22 +13,20 @@ function reduceMotion(): boolean {
   return typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
 }
 
-/** 처음 보이는 숫자. 이 실행에서 처음 보는 카드면 자리마다 9 에서 시작해 내려온다(D-33 → 99).
+/** 처음 셀 때 남은 날보다 얼마나 위에서 시작하는지 */
+export const COUNT_FROM_ABOVE = 10
+
+/** 처음 보이는 숫자. 이 실행에서 처음 보는 카드면 남은 날 + 10 에서 시작한다(D-33 → 43).
+ *  판 수가 바뀌지 않게 같은 자리 수의 가장 큰 수에서 멈춘다(D-5 → 9, D-95 → 99).
  *  움직임 줄이기·서버 렌더·이미 본 카드는 바로 남은 날을 보인다 */
-export function startDigits(target: string, key: string, canAnimate: boolean): string {
-  return !canAnimate || shown.has(key) ? target : '9'.repeat(target.length)
+export function startValue(days: number, key: string, canAnimate: boolean): number {
+  if (!canAnimate || shown.has(key)) return days
+  return Math.min(days + COUNT_FROM_ABOVE, 10 ** String(days).length - 1)
 }
 
-/** 한 칸 넘긴 숫자 — 자리마다 목표 숫자 쪽으로 1 씩. 다 닿으면 그대로 */
-export function nextDigits(current: string, target: string): string {
-  return target
-    .split('')
-    .map((digit, i) => {
-      const now = Number(current[i] ?? digit)
-      const goal = Number(digit)
-      return String(now < goal ? now + 1 : now > goal ? now - 1 : now)
-    })
-    .join('')
+/** 한 칸 넘긴 숫자 — 남은 날 쪽으로 하루. 닿으면 그대로 */
+export function nextValue(current: number, days: number): number {
+  return current > days ? current - 1 : current < days ? current + 1 : current
 }
 
 /** 테스트용 — 이 실행에서 세기를 본 기록을 지운다 */
@@ -62,8 +60,8 @@ function FlipTile({ from, to, accent = false }: { from: string; to: string; acce
 }
 
 interface CountState {
-  prev: string
-  cur: string
+  prev: number
+  cur: number
   step: number
 }
 
@@ -72,24 +70,27 @@ export function FlipCountdown({ days, flipKey }: { days: number; flipKey: string
   const to = String(days)
   const key = `${flipKey}:${days}`
   const [state, setState] = useState<CountState>(() => {
-    const start = startDigits(to, key, reduceMotion())
+    const start = startValue(days, key, reduceMotion())
     return { prev: start, cur: start, step: 0 }
   })
-  // 남은 날 자리 수가 바뀌면(자정을 넘겨 10→9) 세지 않고 바로 보인다
-  const fits = state.cur.length === to.length
-  const prev = fits ? state.prev : to
-  const cur = fits ? state.cur : to
+  // 자리 수가 다르면(자정을 넘겨 10→9) 세지 않고 바로 보인다
+  const fits = String(state.prev).length === to.length && String(state.cur).length === to.length
+  const prev = fits ? String(state.prev) : to
+  const cur = fits ? String(state.cur) : to
 
   useEffect(() => {
     shown.add(key)
     if (prev === to && cur === to) return
     // 한 칸씩: 지금 숫자를 옛 숫자로 두고 다음 숫자로. 다 닿은 뒤 한 번 더 돌아 넘기는 반쪽을 뗀다
     const timer = setTimeout(
-      () => setState((s) => (s.cur.length === to.length ? { prev: s.cur, cur: nextDigits(s.cur, to), step: s.step + 1 } : { prev: to, cur: to, step: s.step + 1 })),
+      () =>
+        setState((s) =>
+          String(s.cur).length === to.length ? { prev: s.cur, cur: nextValue(s.cur, days), step: s.step + 1 } : { prev: days, cur: days, step: s.step + 1 },
+        ),
       state.step === 0 ? START_DELAY_MS : STEP_MS,
     )
     return () => clearTimeout(timer)
-  }, [key, prev, cur, to, state.step])
+  }, [key, prev, cur, to, days, state.step])
 
   return (
     <div className="flip-countdown num">
@@ -98,8 +99,8 @@ export function FlipCountdown({ days, flipKey }: { days: number; flipKey: string
         <FlipTile from="D" to="D" accent />
         <span className="flip-dash">-</span>
         {to.split('').map((digit, i) => (
-          // 칸마다 key 에 step 을 넣어 넘기는 반쪽 애니메이션을 처음부터 다시 돌린다
-          <FlipTile key={`${i}-${state.step}`} from={prev[i]!} to={cur[i] ?? digit} />
+          // 칸마다 key 에 step 을 넣어 넘기는 반쪽 애니메이션을 처음부터 다시 돌린다. 바뀌지 않는 자리는 넘기지 않는다
+          <FlipTile key={`${i}-${state.step}`} from={prev[i] ?? digit} to={cur[i] ?? digit} />
         ))}
       </span>
     </div>

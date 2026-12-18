@@ -1,11 +1,11 @@
-// D-day 플립 숫자판 테스트 — 출발 전 카드에만 판이 나오고, 처음 뜰 때 9에서 한 칸씩 내려오며 세는지(한 실행에 한 번) 확인한다 (D-98, D-99)
+// D-day 플립 숫자판 테스트 — 출발 전 카드에만 판이 나오고, 처음 뜰 때 남은 날 + 10 에서 하루씩 내려오며 세는지(한 실행에 한 번) 확인한다 (D-98, D-99)
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Trip } from '../db/schema.ts'
 import { FeaturedTrip } from '../screens/TripListScreen.tsx'
-import { FlipCountdown, nextDigits, resetFlipMemory, startDigits } from './FlipCountdown.tsx'
+import { FlipCountdown, nextValue, resetFlipMemory, startValue } from './FlipCountdown.tsx'
 
 const trip: Trip = {
   id: 't', name: '고베', startDate: '2027-01-20', endDate: '2027-01-24', countries: ['JP'], baseCurrency: 'JPY', homeCurrency: 'KRW',
@@ -37,28 +37,28 @@ describe('D-day 플립 숫자판', () => {
     expect(html).not.toContain('flip-')
   })
 
-  it('넘길 수 있으면 처음 보는 카드는 자리마다 9 에서 시작한다', () => {
-    expect(startDigits('33', 't:33', true)).toBe('99')
-    expect(startDigits('120', 't:120', true)).toBe('999')
+  it('넘길 수 있으면 처음 보는 카드는 남은 날 + 10 에서 시작하고, 판 수가 바뀌지 않게 멈춘다', () => {
+    expect(startValue(33, 't:33', true)).toBe(43)
+    expect(startValue(5, 't:5', true)).toBe(9)
+    expect(startValue(95, 't:95', true)).toBe(99)
+    expect(startValue(120, 't:120', true)).toBe(130)
   })
 
   it('움직임 줄이기면 세지 않고 바로 남은 날을 보인다', () => {
-    expect(startDigits('33', 't:33', false)).toBe('33')
+    expect(startValue(33, 't:33', false)).toBe(33)
   })
 
-  it('한 칸씩 자리마다 목표 숫자까지 내려오고, 닿은 자리는 멈춘다', () => {
-    const steps: string[] = []
-    let cur = '99'
-    while (cur !== '38') {
-      cur = nextDigits(cur, '38')
+  it('하루씩 남은 날까지 내려오고 닿으면 멈춘다', () => {
+    const steps: number[] = []
+    let cur = 43
+    while (cur !== 33) {
+      cur = nextValue(cur, 33)
       steps.push(cur)
     }
-    // 둘째 자리는 8 에 닿으면 멈추고, 첫째 자리는 3 까지 계속 내려온다
-    expect(steps).toEqual(['88', '78', '68', '58', '48', '38'])
-    expect(nextDigits('38', '38')).toBe('38')
-    // 자정을 넘겨 남은 날이 늘거나 줄면 그쪽으로 한 칸씩
-    expect(nextDigits('33', '32')).toBe('32')
-    expect(nextDigits('31', '33')).toBe('32')
+    expect(steps).toEqual([42, 41, 40, 39, 38, 37, 36, 35, 34, 33])
+    expect(nextValue(33, 33)).toBe(33)
+    // 자정을 넘겨 남은 날이 줄면 그쪽으로
+    expect(nextValue(33, 32)).toBe(32)
   })
 
   it('앞자리 0 없이 숫자 판 수는 남은 날 자리 수와 같다', () => {

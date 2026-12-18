@@ -253,7 +253,7 @@
 }
 /* 출발 전 카드의 D-day 플립 숫자판 (D-98). 카드 맨 위 '출발까지 N일' 자리. D 는 코럴 판(흰 글자 4.61:1), 숫자는 먹색 판에 크림 글자.
    판은 위·아래 반쪽 두 장이고, 넘길 때만 옛 숫자 위 반쪽이 아래로 접히고(.flip-flap-top) 새 숫자 아래 반쪽이 펴진다(.flip-flap-bottom).
-   처음 뜰 때 자리마다 9에서 한 칸씩 내려온다(D-99). 반쪽 90ms 두 번 = FlipCountdown.tsx 의 STEP_MS */
+   처음 뜰 때 남은 날 + 10 에서 하루씩 내려온다(D-99). 반쪽 90ms 두 번 = FlipCountdown.tsx 의 STEP_MS */
 .flip-countdown {
   margin-bottom: 10px;
 }
