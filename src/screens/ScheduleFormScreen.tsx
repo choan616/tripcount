@@ -1,4 +1,4 @@
-// S4 일정 편집 — 날짜, 시작·종료 시간, 이름, 장소, 위치(좌표), 메모. 장소가 있으면 '지도에서 보기'로 구글 지도를 연다. 이 여행에서 쓴 위치를 불러올 수 있다 (F-03·27, v1-2, D-80)
+// S4 일정 편집 — 날짜, 시작·종료 시간(앱 안 휠, D-96), 이름, 장소, 위치(좌표), 메모. 장소가 있으면 '지도에서 보기'로 구글 지도를 연다. 이 여행에서 쓴 위치를 불러올 수 있다 (F-03·27, v1-2, D-80)
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { openTripCountDB } from '../db/index.ts'
@@ -6,11 +6,13 @@ import type { ScheduleItem } from '../db/schema.ts'
 import { deleteScheduleItem, listScheduleItems, saveScheduleItem } from '../db/trips.ts'
 import { countryView } from '../map/route.ts'
 import { placeSearchUrl } from '../maps.ts'
+import { defaultClock } from '../schedule/clock.ts'
 import { knownPlaces } from '../schedule/copy.ts'
 import { clearTime, formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
+import TimeField from '../ui/TimeField.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
@@ -34,8 +36,6 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
   const [errors, setErrors] = useState<ScheduleFormErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  /** 시간 지우기를 누른 횟수. 시간 칸의 key 로 써서 지울 때마다 칸을 새로 만든다 (D-89) */
-  const [cleared, setCleared] = useState(0)
 
   const set = <K extends keyof ScheduleForm>(key: K, value: ScheduleForm[K]): void => setForm((f) => ({ ...f, [key]: value }))
   const backToDay = (date: string): void => {
@@ -120,20 +120,19 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
         </label>
 
         <div className="field-row">
-          {/* label 로 감싸지 않는다. ×가 label 안에 있으면 아이폰이 누르기를 시간 칸으로 넘겨 고르기 창이 뜬다.
-              지우면 key 를 바꿔 칸을 새로 만든다 — 아이폰은 열린 시간 칸의 값을 비워도 화면에 옛 시간을 남긴다 (D-89) */}
+          {/* 시간은 앱 안 휠로 고른다 — 브라우저마다 시간 고르기 창이 달랐다 (D-96). ×는 label 밖에 둔다 (D-89) */}
           {(['startTime', 'endTime'] as const).map((key) => (
             <div className="field" key={key}>
               <label className="field-label" htmlFor={`schedule-${key}`}>
                 {key === 'startTime' ? '시작' : '끝'}
               </label>
               <span className="time-input">
-                <input
-                  key={`${key}-${cleared}`}
+                <TimeField
                   id={`schedule-${key}`}
-                  type="time"
+                  label={key === 'startTime' ? '시작 시간' : '끝 시간'}
                   value={form[key]}
-                  onChange={(e) => set(key, e.target.value)}
+                  fallback={defaultClock(key, form.startTime)}
+                  onChange={(v) => set(key, v)}
                   {...described(key)}
                 />
                 {form[key] !== '' && (
@@ -141,11 +140,7 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
                     type="button"
                     className="time-clear"
                     aria-label={key === 'startTime' ? '시작 시간 지우기' : '끝 시간 지우기'}
-                    onClick={() => {
-                      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-                      setForm((f) => clearTime(f, key))
-                      setCleared((n) => n + 1)
-                    }}
+                    onClick={() => setForm((f) => clearTime(f, key))}
                   >
                     <Icon name="close" size={18} />
                   </button>
