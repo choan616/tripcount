@@ -73,7 +73,7 @@ interface CountState {
 }
 
 /** 'D-33' 을 판으로 보인다. D 는 코럴 판, 숫자는 먹색 판. 읽기 프로그램에는 '출발까지 33일'로 읽힌다.
- *  run: 카드가 지금 보이는지. 카드 줄에서 옆에 숨은 카드는 보일 때까지 남은 날 + 10 에 머물다가, 밀어 넘겨 보이면 그때 센다.
+ *  run: 카드가 자리 잡았는지. 카드 줄에서 옆에 숨은 카드는 남은 날 + 10 에 머물다가, 밀어 넘겨 넘김이 멈추면 그때 센다.
  *  한 번 세기 시작하면 다시 밀려 나가도 끝까지 센다 */
 export function FlipCountdown({ days, flipKey, run = true }: { days: number; flipKey: string; run?: boolean }): React.JSX.Element {
   const to = String(days)

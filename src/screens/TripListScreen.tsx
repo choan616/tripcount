@@ -1,5 +1,5 @@
 // S1 여행 목록 — 진행 중·다가올 여행은 옆으로 넘기는 흰 카드(예산 진행·오늘 쓴 돈, F-13, D-94, 출발 전 D-day 플립 숫자판 D-98), 계획 중·지난 여행은 한 줄씩 나눠 보여 준다 (F-02, D-67)
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listExpenses } from '../db/expenses.ts'
 import type { Expense, Trip } from '../db/schema.ts'
@@ -83,12 +83,15 @@ export function FeaturedTrip({
   today,
   expenses,
   active = true,
+  settled = active,
 }: {
   trip: Trip
   today: string
   expenses: readonly Expense[] | null
   /** 카드 줄에서 지금 보이는 카드. 아닌 카드는 조금 작고 옅게 */
   active?: boolean
+  /** 넘김이 멈춘 뒤 자리 잡은 카드. D-day 세기는 이때 시작한다 (D-101) */
+  settled?: boolean
 }): React.JSX.Element {
   const status = tripStatus(trip, today)
   const day = dayOfTrip(trip, today)
@@ -98,7 +101,7 @@ export function FeaturedTrip({
       {status === 'ongoing' ? (
         <div className="featured-label">{`진행 중 · ${day}일째`}</div>
       ) : (
-        <FlipCountdown days={diffDays(today, trip.startDate!)} flipKey={trip.id} run={active} />
+        <FlipCountdown days={diffDays(today, trip.startDate!)} flipKey={trip.id} run={settled} />
       )}
       <div className="featured-name">{trip.name}</div>
       <div className="featured-meta num">
@@ -156,23 +159,39 @@ function Section({ title, trips, today }: { title: string; trips: Trip[]; today:
   )
 }
 
+/** 카드 줄 스크롤이 이만큼 조용하면 넘김이 멈춘 것으로 본다 */
+const SETTLE_MS = 150
+
 /** 진행 중·다가올 여행 카드 줄. 옆으로 밀어 넘기고 다음 카드가 살짝 보인다. 둘 이상이면 아래 점으로 몇 번째인지 보인다 (D-94) */
 function TripCarousel({ trips, today, expenses }: { trips: Trip[]; today: string; expenses: ExpensesByTrip | null }): React.JSX.Element {
   const [active, setActive] = useState(0)
+  // 넘김이 멈춘 카드. 손가락을 떼고 붙는 움직임까지 끝나 스크롤이 SETTLE_MS 동안 조용하면 정한다
+  const [settled, setSettled] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
-  const onScroll = (): void => {
+  const settleTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(settleTimer.current), [])
+  const indexNow = (): number | null => {
     const box = ref.current
     const first = box?.firstElementChild as HTMLElement | null | undefined
-    if (box == null || first == null) return
+    if (box == null || first == null) return null
     const step = first.offsetWidth + parseFloat(getComputedStyle(box).columnGap || '0')
-    setActive(Math.min(trips.length - 1, Math.max(0, Math.round(box.scrollLeft / step))))
+    return Math.min(trips.length - 1, Math.max(0, Math.round(box.scrollLeft / step)))
+  }
+  const onScroll = (): void => {
+    const i = indexNow()
+    if (i !== null) setActive(i)
+    window.clearTimeout(settleTimer.current)
+    settleTimer.current = window.setTimeout(() => {
+      const j = indexNow()
+      if (j !== null) setSettled(j)
+    }, SETTLE_MS)
   }
   const single = trips.length === 1
   return (
     <>
       <div ref={ref} className={single ? 'trip-carousel is-single' : 'trip-carousel'} onScroll={single ? undefined : onScroll}>
         {trips.map((trip, i) => (
-          <FeaturedTrip key={trip.id} trip={trip} today={today} expenses={expenses === null ? null : (expenses[trip.id] ?? [])} active={i === active} />
+          <FeaturedTrip key={trip.id} trip={trip} today={today} expenses={expenses === null ? null : (expenses[trip.id] ?? [])} active={i === active} settled={i === settled} />
         ))}
       </div>
       {!single && (
