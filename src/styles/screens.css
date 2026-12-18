@@ -1373,6 +1373,8 @@ body:has(.has-fab):has(.update-banner) .toast-region {
   border-radius: 50%;
   background: var(--surface);
   color: var(--ink);
+  padding: 0;
+  font: inherit;
   text-decoration: none;
   cursor: pointer;
   box-shadow:
@@ -1424,6 +1426,142 @@ body:has(.has-fab):has(.update-banner) .toast-region {
 }
 button.fab {
   border: 0;
+}
+
+/* 아래에서 올라오는 두 단계 시트 (D-95). 처음엔 기본 입력만큼 낮게, 펼치면 화면 위 가까이까지.
+   계산기 자판(z 40)이 열리면 그 높이(--keypad-h)만큼 올라가 금액 칸이 가려지지 않는다 */
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(19, 34, 56, 0.28);
+  touch-action: none;
+  animation: backdrop-in var(--dur) var(--ease);
+}
+.bottom-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--keypad-h, 0px);
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  max-height: calc(100dvh - var(--keypad-h, 0px) - var(--safe-top) - 12px);
+  border-radius: 20px 20px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -8px 32px rgba(19, 34, 56, 0.14);
+  animation: sheet-in var(--dur) var(--ease);
+  interpolate-size: allow-keywords;
+  transition:
+    bottom var(--dur) var(--ease),
+    height var(--dur) var(--ease),
+    max-height var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+.bottom-sheet.is-expanded {
+  height: calc(100dvh - var(--safe-top) - 12px);
+}
+.bottom-sheet.is-dragging {
+  transition: none;
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+.sheet-grab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+.sheet-grab::before {
+  content: '';
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(19, 34, 56, 0.18);
+}
+.entry-sheet {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.entry-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 var(--gutter);
+}
+.entry-sheet-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.entry-sheet-trip {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entry-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.entry-sheet-body .amount-block {
+  padding: 4px var(--gutter) 0;
+}
+.entry-sheet-body .currency-select {
+  background: var(--surface-muted);
+}
+.entry-sheet-fields {
+  padding: 0 var(--gutter) 8px;
+}
+/* 접힌 시트의 '세부 입력' 줄 — 누르거나 손잡이를 위로 밀면 펼쳐진다 */
+.sheet-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--tap);
+  margin-top: 4px;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--size-body);
+  font-weight: 600;
+  text-align: left;
+}
+.sheet-more-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sheet-more-text .sub {
+  font-size: var(--size-sub);
+  font-weight: 400;
+  color: var(--ink-sub);
+}
+.entry-sheet-foot {
+  flex: none;
+  padding: 10px var(--gutter) calc(12px + var(--safe-bottom));
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
 }
 
 /* S5 지출 목록 */

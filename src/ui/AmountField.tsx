@@ -101,12 +101,23 @@ export default function AmountField({ value, currency, onChange, autoOpen = fals
     const input = inputRef.current
     if (root === null || sheet === null || input === null) return
     const height = sheet.getBoundingClientRect().height
+    // 아래 시트(D-95) 안의 칸이면 시트가 자판 높이(--keypad-h)만큼 올라가고, 칸은 시트 안에서 보이게 굴린다
+    const html = document.documentElement
+    html.style.setProperty('--keypad-h', `${height}px`)
+    if (input.closest('.bottom-sheet') !== null) {
+      const timer = window.setTimeout(() => input.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 320)
+      return () => {
+        window.clearTimeout(timer)
+        html.style.removeProperty('--keypad-h')
+      }
+    }
     const before = root.style.paddingBottom
     root.style.paddingBottom = `${height}px`
     const overlap = input.getBoundingClientRect().bottom + 16 - (window.innerHeight - height)
     if (overlap > 0) root.scrollBy({ top: overlap, behavior: 'smooth' })
     return () => {
       root.style.paddingBottom = before
+      html.style.removeProperty('--keypad-h')
     }
   }, [open])
 

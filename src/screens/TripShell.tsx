@@ -1,6 +1,6 @@
 // 여행 안 화면의 틀 — 여행을 읽어 하위 탭(일정·지출·결산·준비물)에 넘기고, 아래 탭 막대와 지출 추가 메뉴(영수증 찍기·앨범·직접 입력)를 그린다
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useMatch, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { isConnected } from '../backup/drive.ts'
 import type { Trip } from '../db/schema.ts'
 import { addReceipts } from '../receipt/batch.ts'
@@ -8,6 +8,7 @@ import { syncTrip } from '../share/google.ts'
 import { getShareLink } from '../share/sync.ts'
 import { formatTripRange } from '../trip/dates.ts'
 import { Icon } from '../ui/icons.tsx'
+import { entryDate, ExpenseEntry } from './ExpenseFormScreen.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
 
@@ -80,8 +81,14 @@ export default function TripShell(): React.JSX.Element {
   // S7 영수증 확인도 아래에 저장 버튼이 있다
   const reviewing = useMatch('/trips/:tripId/receipts') !== null
   const editing = editingSchedule || editingExpense || reviewing
-  const editingRef = useRef(editing)
-  editingRef.current = editing
+  // + 메뉴 '직접 입력'은 지금 화면 위에 시트로 연다. 같은 주소에 기록(state)만 하나 쌓아 뒤로 가기로 닫힌다 (D-95)
+  const location = useLocation()
+  const entrySheet = (location.state as { entrySheet?: { date?: string } } | null)?.entrySheet
+  const sheetOpen = entrySheet !== undefined && !editing
+  // 입력 중에는 자동 맞추기로 다시 읽지 않는다. 다시 읽으면 폼이 날아간다
+  const busy = editing || sheetOpen
+  const editingRef = useRef(busy)
+  editingRef.current = busy
 
   const runSync = useCallback(
     (interactive: boolean) => {
@@ -112,8 +119,8 @@ export default function TripShell(): React.JSX.Element {
 
   // 자동 맞추기 — 여행을 열 때, 입력 화면에서 돌아올 때, 앱이 앞으로 올 때. 구글 토큰이 살아 있을 때만(구글 화면을 불쑥 띄우지 않는다, D-50)
   useEffect(() => {
-    if (shared && !editing && isConnected()) runSync(false)
-  }, [shared, editing, runSync])
+    if (shared && !busy && isConnected()) runSync(false)
+  }, [shared, busy, runSync])
   useEffect(() => {
     if (!shared) return
     const onVisible = (): void => {
@@ -126,7 +133,15 @@ export default function TripShell(): React.JSX.Element {
   const navigate = useNavigate()
   // S3 에서 보던 날짜 칩이 날짜면 새 지출의 기본 날짜로 넘긴다. 준비·기간 밖 칩이나 다른 탭은 오늘
   const day = params.get('day')
-  const addHref = day !== null && /^\d{4}-\d{2}-\d{2}$/.test(day) ? `expenses/new?date=${day}` : 'expenses/new'
+  const openEntry = (): void => {
+    setMenuOpen(false)
+    void navigate({ pathname: location.pathname, search: location.search }, { state: { entrySheet: { date: day ?? undefined } } })
+  }
+  const closeEntry = useCallback(() => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (idx > 0) void navigate(-1)
+    else void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })
+  }, [navigate, location.pathname, location.search])
 
   if (state.status === 'loading') return <Loading />
   if (state.status === 'error') return <LoadError error={state.error} />
@@ -166,10 +181,10 @@ export default function TripShell(): React.JSX.Element {
             <span className="fan-label" aria-hidden="true">앨범</span>
             <input type="file" accept="image/*" multiple hidden onChange={pickFiles} />
           </label>
-          <Link to={addHref} className="fan-item fan-3" role="menuitem" aria-label="직접 입력" onClick={() => setMenuOpen(false)}>
+          <button type="button" className="fan-item fan-3" role="menuitem" aria-label="직접 입력" onClick={openEntry}>
             <Icon name="pen" />
             <span className="fan-label" aria-hidden="true">입력</span>
-          </Link>
+          </button>
         </div>
       )}
       {!editing && (
@@ -177,6 +192,7 @@ export default function TripShell(): React.JSX.Element {
           <Icon name="plus" size={24} />
         </button>
       )}
+      {sheetOpen && <ExpenseEntry trip={trip} defaultDate={entryDate(entrySheet.date)} variant="sheet" onClose={closeEntry} />}
       {!editing && (
       <nav className="tab-bar" aria-label="여행 탭">
         <NavLink to="schedule" className="tab">
