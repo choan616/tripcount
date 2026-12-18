@@ -253,7 +253,7 @@
 }
 /* 출발 전 카드의 D-day 플립 숫자판 (D-98). 카드 맨 위 '출발까지 N일' 자리. D 는 코럴 판(흰 글자 4.61:1), 숫자는 먹색 판에 크림 글자.
    판은 위·아래 반쪽 두 장이고, 넘길 때만 옛 숫자 위 반쪽이 아래로 접히고(.flip-flap-top) 새 숫자 아래 반쪽이 펴진다(.flip-flap-bottom).
-   시간은 FlipCountdown.tsx 의 FLIP_DELAY_MS·FLIP_MS 와 같게 */
+   처음 뜰 때 자리마다 9에서 한 칸씩 내려온다(D-99). 반쪽 90ms 두 번 = FlipCountdown.tsx 의 STEP_MS */
 .flip-countdown {
   margin-bottom: 10px;
 }
@@ -335,12 +335,12 @@
 }
 .flip-flap-top {
   transform-origin: bottom center;
-  animation: flip-fold 300ms ease-in 350ms both;
+  animation: flip-fold 90ms ease-in both;
 }
 .flip-flap-bottom {
   transform-origin: top center;
   transform: rotateX(90deg);
-  animation: flip-unfold 300ms ease-out 650ms both;
+  animation: flip-unfold 90ms ease-out 90ms both;
 }
 @keyframes flip-fold {
   from {
@@ -359,7 +359,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  /* 넘김은 처음부터 안 그린다(FlipCountdown). 혹시 그려져도 기다림 없이 바로 끝낸다 */
+  /* 세기는 처음부터 안 한다(FlipCountdown). 혹시 그려져도 기다림 없이 바로 끝낸다 */
   .flip-flap {
     animation-delay: 0ms !important;
   }
