@@ -44,8 +44,10 @@ describe('D-day 플립 숫자판', () => {
     expect(startValue(120, 't:120', true)).toBe(130)
   })
 
-  it('움직임 줄이기면 세지 않고 바로 남은 날을 보인다', () => {
+  it('셀 수 없을 때(서버 렌더)나 이 실행에서 이미 본 카드는 바로 남은 날을 보인다', () => {
     expect(startValue(33, 't:33', false)).toBe(33)
+    // 한 번 그려 effect 가 돌아야 기록되므로 서버 렌더로는 기록되지 않는다 → 여전히 처음
+    expect(startValue(33, 't:33', true)).toBe(43)
   })
 
   it('하루씩 남은 날까지 내려오고 닿으면 멈춘다', () => {

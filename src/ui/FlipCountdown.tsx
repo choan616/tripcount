@@ -18,9 +18,9 @@ export const COUNT_FROM_ABOVE = 10
 
 /** 처음 보이는 숫자. 이 실행에서 처음 보는 카드면 남은 날 + 10 에서 시작한다(D-33 → 43).
  *  판 수가 바뀌지 않게 같은 자리 수의 가장 큰 수에서 멈춘다(D-5 → 9, D-95 → 99).
- *  움직임 줄이기·서버 렌더·이미 본 카드는 바로 남은 날을 보인다 */
-export function startValue(days: number, key: string, canAnimate: boolean): number {
-  if (!canAnimate || shown.has(key)) return days
+ *  서버 렌더·이미 본 카드는 바로 남은 날을 보인다. 움직임 줄이기여도 센다(판을 넘기지 않고 숫자만 바뀜) */
+export function startValue(days: number, key: string, canCount: boolean): number {
+  if (!canCount || shown.has(key)) return days
   return Math.min(days + COUNT_FROM_ABOVE, 10 ** String(days).length - 1)
 }
 
@@ -34,8 +34,9 @@ export function resetFlipMemory(): void {
   shown.clear()
 }
 
-function FlipTile({ from, to, accent = false }: { from: string; to: string; accent?: boolean }): React.JSX.Element {
-  const flipping = from !== to
+function FlipTile({ from, to, accent = false, still = false }: { from: string; to: string; accent?: boolean; still?: boolean }): React.JSX.Element {
+  // still: 움직임 줄이기 — 넘기는 반쪽 없이 숫자만 바꾼다
+  const flipping = !still && from !== to
   return (
     <span className={accent ? 'flip-tile is-accent' : 'flip-tile'}>
       {/* 고정 반쪽: 위는 새 숫자, 아래는 넘김이 끝날 때까지 옛 숫자 */}
@@ -69,8 +70,9 @@ interface CountState {
 export function FlipCountdown({ days, flipKey }: { days: number; flipKey: string }): React.JSX.Element {
   const to = String(days)
   const key = `${flipKey}:${days}`
+  const [still] = useState(reduceMotion)
   const [state, setState] = useState<CountState>(() => {
-    const start = startValue(days, key, reduceMotion())
+    const start = startValue(days, key, typeof window !== 'undefined')
     return { prev: start, cur: start, step: 0 }
   })
   // 자리 수가 다르면(자정을 넘겨 10→9) 세지 않고 바로 보인다
@@ -100,7 +102,7 @@ export function FlipCountdown({ days, flipKey }: { days: number; flipKey: string
         <span className="flip-dash">-</span>
         {to.split('').map((digit, i) => (
           // 칸마다 key 에 step 을 넣어 넘기는 반쪽 애니메이션을 처음부터 다시 돌린다. 바뀌지 않는 자리는 넘기지 않는다
-          <FlipTile key={`${i}-${state.step}`} from={prev[i] ?? digit} to={cur[i] ?? digit} />
+          <FlipTile key={`${i}-${state.step}`} from={prev[i] ?? digit} to={cur[i] ?? digit} still={still} />
         ))}
       </span>
     </div>

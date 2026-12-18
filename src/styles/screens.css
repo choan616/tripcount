@@ -359,7 +359,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  /* 세기는 처음부터 안 한다(FlipCountdown). 혹시 그려져도 기다림 없이 바로 끝낸다 */
+  /* 움직임 줄이기면 넘기는 반쪽을 안 그리고 숫자만 바뀌며 센다(FlipCountdown). 혹시 그려져도 기다림 없이 바로 끝낸다 */
   .flip-flap {
     animation-delay: 0ms !important;
   }
