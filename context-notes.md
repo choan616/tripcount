@@ -522,3 +522,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - `src/ui/FlipCountdown.tsx`. 판은 위·아래 반쪽 고정 두 장 + 넘길 때만 붙는 반쪽 두 장(옛 숫자 위 반쪽이 접히고 새 숫자 아래 반쪽이 펴짐). 넘김이 끝나면 setTimeout 으로 상태를 맞춰 붙은 반쪽을 뗀다(움직임 줄이기에서 animationend 가 안 올 수 있어 타이머로).
 - 한 실행에 한 번은 모듈 안 Set(여행 id:남은 날)으로 센다. StrictMode 두 번 실행에 걸리지 않게 Set 기록은 effect 에서 한다.
 - 이 컨테이너엔 브라우저가 없어 넘김을 눈으로 못 봤다. 아이폰 사파리에서 반쪽 접힘(backface-visibility·perspective)이 어색하면 그때 고친다.
+- 2026-12-18 15:38 choan '배포' → main 0688a06 fast-forward, Actions deploy 성공. 폰 앱 완전히 닫았다 열고 확인 남음.
