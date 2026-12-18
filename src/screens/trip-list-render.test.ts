@@ -80,7 +80,7 @@ describe('S1 대표 카드', () => {
 
 describe('S1 여행 목록 묶음 (D-67)', () => {
   const sections = (trips: Trip[], today: string): string => {
-    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TripSections, { groups: groupTrips(trips, today), today, expenses: [] })))
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TripSections, { groups: groupTrips(trips, today), today, expenses: {} })))
     return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
   }
 
@@ -106,5 +106,22 @@ describe('S1 여행 목록 묶음 (D-67)', () => {
     const text = sections([trip], '2027-01-21')
     expect(text).toMatch(/진행 중 진행 중 · 2일째 고베/)
     expect(text).not.toContain('다가오는 여행')
+  })
+  it('진행 중·다가올 여행은 모두 카드 줄에 오르고, 둘 이상이면 점이 붙는다 (D-94)', () => {
+    const later: Trip = { ...trip, id: 'l', name: '타이베이', startDate: '2027-03-01', endDate: '2027-03-03' }
+    const html = renderToStaticMarkup(
+      createElement(MemoryRouter, null, createElement(TripSections, { groups: groupTrips([later, trip], '2027-01-21'), today: '2027-01-21', expenses: {} })),
+    )
+    const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    expect(text).toMatch(/진행 중 · 다가오는 여행 진행 중 · 2일째 고베 .* 출발까지 39일 타이베이/)
+    expect(html.match(/class="featured[ "]/g)).toHaveLength(2)
+    expect(html.match(/carousel-dot/g)).toHaveLength(3)
+    expect(html).toContain('featured is-dim')
+  })
+
+  it('카드가 하나면 점 없이 한 장이 폭을 채운다', () => {
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TripSections, { groups: groupTrips([trip], '2026-12-13'), today: '2026-12-13', expenses: {} })))
+    expect(html).toContain('trip-carousel is-single')
+    expect(html).not.toContain('carousel-dot')
   })
 })

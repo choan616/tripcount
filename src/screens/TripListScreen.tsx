@@ -1,4 +1,5 @@
-// S1 여행 목록 — 진행 중(없으면 다가올) 여행을 제 묶음 첫 줄에 크게(예산 진행·오늘 쓴 돈, F-13), 나머지는 한 줄씩 진행 중·다가올·계획 중·지난 여행으로 나눠 보여 준다 (F-02, D-67)
+// S1 여행 목록 — 진행 중·다가올 여행은 옆으로 넘기는 흰 카드(예산 진행·오늘 쓴 돈, F-13, D-94), 계획 중·지난 여행은 한 줄씩 나눠 보여 준다 (F-02, D-67)
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listExpenses } from '../db/expenses.ts'
 import type { Expense, Trip } from '../db/schema.ts'
@@ -7,7 +8,7 @@ import { budgetBarWidth, budgetProgress, expensesOn, percentText } from '../summ
 import { totalText } from './expenseParts.tsx'
 import { countryName } from '../trip/countries.ts'
 import { dayOfTrip, diffDays, formatTripRange, todayIso, tripLengthDays, tripStatus } from '../trip/dates.ts'
-import { featuredTrip, groupTrips, type TripGroups } from '../trip/order.ts'
+import { groupTrips, type TripGroups } from '../trip/order.ts'
 import { formatMoney } from '../money.ts'
 import { backupOverdue, lastBackupAt, lastProtectedAt } from '../backup/backup.ts'
 import { hasGoogleClientId } from '../backup/drive.ts'
@@ -76,14 +77,25 @@ function FeaturedMoney({ trip, today, expenses }: { trip: Trip; today: string; e
   )
 }
 
-export function FeaturedTrip({ trip, today, expenses }: { trip: Trip; today: string; expenses: readonly Expense[] | null }): React.JSX.Element {
+export function FeaturedTrip({
+  trip,
+  today,
+  expenses,
+  active = true,
+}: {
+  trip: Trip
+  today: string
+  expenses: readonly Expense[] | null
+  /** 카드 줄에서 지금 보이는 카드. 아닌 카드는 조금 작고 옅게 */
+  active?: boolean
+}): React.JSX.Element {
   const status = tripStatus(trip, today)
   const day = dayOfTrip(trip, today)
   const length = tripLengthDays(trip)
   const label =
     status === 'ongoing' ? `진행 중 · ${day}일째` : `출발까지 ${diffDays(today, trip.startDate!)}일`
   return (
-    <Link to={`/trips/${trip.id}`} className="featured">
+    <Link to={`/trips/${trip.id}`} className={active ? 'featured' : 'featured is-dim'}>
       <div className="featured-label">{label}</div>
       <div className="featured-name">{trip.name}</div>
       <div className="featured-meta num">
@@ -129,12 +141,11 @@ function BackupReminder({ hasData }: { hasData: boolean }): React.JSX.Element | 
   )
 }
 
-function Section({ title, trips, today, lead }: { title: string; trips: Trip[]; today: string; lead?: React.ReactNode }): React.JSX.Element | null {
-  if (trips.length === 0 && lead == null) return null
+function Section({ title, trips, today }: { title: string; trips: Trip[]; today: string }): React.JSX.Element | null {
+  if (trips.length === 0) return null
   return (
     <section className="list-section">
       <h2 className="section-title">{title}</h2>
-      {lead}
       {trips.map((trip) => (
         <TripRow key={trip.id} trip={trip} today={today} />
       ))}
@@ -142,17 +153,58 @@ function Section({ title, trips, today, lead }: { title: string; trips: Trip[]; 
   )
 }
 
-/** 여행 묶음 목록. 대표 여행은 위 색 영역이 아니라 제 묶음(진행 중·다가오는 여행) 첫 줄에 크게 둔다.
- *  여행이 하나뿐이어도 '다가오는 여행' 제목 아래 줄로 보여 목록으로 읽힌다 (D-67) */
-export function TripSections({ groups, today, expenses }: { groups: TripGroups; today: string; expenses: readonly Expense[] | null }): React.JSX.Element {
-  const featured = featuredTrip(groups)
-  const lead = (list: Trip[]): React.ReactNode =>
-    featured !== null && list.some((t) => t.id === featured.id) ? <FeaturedTrip trip={featured} today={today} expenses={expenses} /> : null
-  const rest = (list: Trip[]): Trip[] => list.filter((t) => t.id !== featured?.id)
+/** 진행 중·다가올 여행 카드 줄. 옆으로 밀어 넘기고 다음 카드가 살짝 보인다. 둘 이상이면 아래 점으로 몇 번째인지 보인다 (D-94) */
+function TripCarousel({ trips, today, expenses }: { trips: Trip[]; today: string; expenses: ExpensesByTrip | null }): React.JSX.Element {
+  const [active, setActive] = useState(0)
+  const ref = useRef<HTMLDivElement>(null)
+  const onScroll = (): void => {
+    const box = ref.current
+    const first = box?.firstElementChild as HTMLElement | null | undefined
+    if (box == null || first == null) return
+    const step = first.offsetWidth + parseFloat(getComputedStyle(box).columnGap || '0')
+    setActive(Math.min(trips.length - 1, Math.max(0, Math.round(box.scrollLeft / step))))
+  }
+  const single = trips.length === 1
   return (
     <>
-      <Section title="진행 중" trips={rest(groups.ongoing)} today={today} lead={lead(groups.ongoing)} />
-      <Section title="다가오는 여행" trips={rest(groups.upcoming)} today={today} lead={lead(groups.upcoming)} />
+      <div ref={ref} className={single ? 'trip-carousel is-single' : 'trip-carousel'} onScroll={single ? undefined : onScroll}>
+        {trips.map((trip, i) => (
+          <FeaturedTrip key={trip.id} trip={trip} today={today} expenses={expenses === null ? null : (expenses[trip.id] ?? [])} active={i === active} />
+        ))}
+      </div>
+      {!single && (
+        <div className="carousel-dots" aria-hidden="true">
+          {trips.map((trip, i) => (
+            <span key={trip.id} className={i === active ? 'carousel-dot is-active' : 'carousel-dot'} />
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
+/** 여행 id → 그 여행 지출. 카드의 돈 줄에 쓴다 */
+export type ExpensesByTrip = Readonly<Record<string, readonly Expense[]>>
+
+/** 카드에 올릴 여행 — 진행 중 먼저, 그다음 다가올 여행 */
+function cardTrips(groups: TripGroups): Trip[] {
+  return [...groups.ongoing, ...groups.upcoming]
+}
+
+/** 여행 묶음 목록. 진행 중·다가올 여행은 위쪽 카드 줄로, 나머지는 묶음마다 한 줄씩.
+ *  여행이 하나뿐이어도 '다가오는 여행' 제목 아래 카드로 보여 목록으로 읽힌다 (D-67, D-94) */
+export function TripSections({ groups, today, expenses }: { groups: TripGroups; today: string; expenses: ExpensesByTrip | null }): React.JSX.Element {
+  const cards = cardTrips(groups)
+  const title =
+    groups.ongoing.length > 0 && groups.upcoming.length > 0 ? '진행 중 · 다가오는 여행' : groups.ongoing.length > 0 ? '진행 중' : '다가오는 여행'
+  return (
+    <>
+      {cards.length > 0 && (
+        <section className="list-section">
+          <h2 className="section-title">{title}</h2>
+          <TripCarousel trips={cards} today={today} expenses={expenses} />
+        </section>
+      )}
       <Section title="계획 중" trips={groups.planning} today={today} />
       <Section title="지난 여행" trips={groups.past} today={today} />
     </>
@@ -164,9 +216,12 @@ export default function TripListScreen(): React.JSX.Element {
   const [state] = useLoad((db) => db.getAll('trips'), [])
 
   const groups = state.status === 'ready' ? groupTrips(state.data, today) : null
-  const featured = groups === null ? null : featuredTrip(groups)
-  // 대표 여행의 지출만 읽는다. 못 읽으면 돈 줄 없이 보인다
-  const [spent] = useLoad(async (db) => (featured === null ? [] : listExpenses(db, featured.id)), [featured?.id ?? null])
+  const ids = groups === null ? [] : cardTrips(groups).map((t) => t.id)
+  // 카드에 오른 여행들의 지출만 읽는다. 못 읽으면 돈 줄 없이 보인다
+  const [spent] = useLoad(
+    async (db) => Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await listExpenses(db, id)] as const))) as ExpensesByTrip,
+    [ids.join(',')],
+  )
 
   return (
     <div className="screen">
