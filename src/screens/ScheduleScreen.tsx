@@ -359,7 +359,7 @@ export default function ScheduleScreen(): React.JSX.Element {
 
   return (
     <>
-      <PinnedHero className={`hero hero-schedule ${heroArtClass(trip)}`.trim()}>
+      <PinnedHero className={`hero hero-schedule hero-tab ${heroArtClass(trip)}`.trim()}>
         <TripHeader trip={trip} />
         {/* 날짜가 없어 칩이 없어도 칩 줄 자리를 남겨 머리 높이가 다른 여행과 같다 */}
         {tabs.length === 0 && (

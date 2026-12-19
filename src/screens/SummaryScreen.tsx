@@ -42,9 +42,10 @@ export default function SummaryScreen(): React.JSX.Element {
 
   return (
     <>
-      <TallHero className={`hero hero-summary ${heroArtClass(trip)}`.trim()} artClass={heroArtClass(trip)} bar={<TripBar trip={trip} />}>
+      <TallHero className={`hero hero-summary hero-tab ${heroArtClass(trip)}`.trim()} artClass={heroArtClass(trip)} bar={<TripBar trip={trip} />}>
         <TripHeader trip={trip} />
-        {/* 지출이 없어도 0 으로, 읽는 중엔 보이지 않는 자리로 둬 머리 높이가 늘 같다 — 준비물 머리처럼 (D-106) */}
+        {/* 지출이 없어도 0 으로, 읽는 중엔 보이지 않는 자리로 둬 머리 높이가 늘 같다 — 준비물 머리처럼 (D-106).
+            네 탭 머리 높이를 맞추려 큰 숫자 + 한 줄만 두고, 결산·정산 고르기는 아래 본문 맨 위로 옮겼다 (D-116) */}
         {total === null ? (
           <div className="summary-head-placeholder" aria-hidden="true">
             <SummaryHead trip={trip} expenses={[]} total={sumSpending([])} />
@@ -52,18 +53,18 @@ export default function SummaryScreen(): React.JSX.Element {
         ) : (
           <SummaryHead trip={trip} expenses={data!.expenses} total={total} />
         )}
+      </TallHero>
+
+      <main className="screen-body">
         {canSettle && (
-          <div className="summary-tabs" role="tablist" aria-label="결산 보기">
+          <div className="segmented" role="radiogroup" aria-label="결산 보기">
             {(['summary', 'settle'] as const).map((v) => (
-              <button key={v} type="button" role="tab" aria-selected={v === view} onClick={() => setParams(v === 'settle' ? { view: v } : {}, { replace: true })}>
+              <button key={v} type="button" role="radio" aria-checked={v === view} onClick={() => setParams(v === 'settle' ? { view: v } : {}, { replace: true })}>
                 {v === 'summary' ? '결산' : '정산'}
               </button>
             ))}
           </div>
         )}
-      </TallHero>
-
-      <main className="screen-body">
         {state.status === 'loading' && <Loading />}
         {state.status === 'error' && <LoadError error={state.error} />}
         {data !== null && data.expenses.length === 0 && (
@@ -91,22 +92,16 @@ export default function SummaryScreen(): React.JSX.Element {
   )
 }
 
-/** 시안의 위쪽 큰 숫자 — 확정 합계, 미확정 통화별, 현금·카드 확정분 */
+/** 머리의 큰 숫자 — 확정 합계와 현금·카드 확정분 한 줄. 미확정 통화별 금액은 본문 알림에 둔다 (D-116) */
 function SummaryHead({ trip, expenses, total }: { trip: Trip; expenses: Expense[]; total: SpendingTotal }): React.JSX.Element {
   const byMethod = totalsByMethod(expenses)
-  const unconfirmed = [...total.unconfirmed].map(([c, a]) => formatMoney(a, c)).join(' · ')
+  const methods = (['cash', 'card'] as const).map((m) => `${METHOD_LABEL[m]} ${formatMoney(byMethod[m].home, trip.homeCurrency)}`).join(' · ')
   return (
-    <div className="summary-head num">
-      <div className="summary-head-label">총 지출{total.unconfirmedCount > 0 && ' · 확정분'}</div>
-      <div className="summary-head-total">{formatMoney(total.home, trip.homeCurrency)}</div>
-      <div className="summary-head-sub">
-        {unconfirmed !== '' && (
-          <>
-            미확정 {unconfirmed}
-            <br />
-          </>
-        )}
-        {(['cash', 'card'] as const).map((m) => `${METHOD_LABEL[m]} ${formatMoney(byMethod[m].home, trip.homeCurrency)}`).join(' · ')}
+    <div className="list-summary num">
+      <div className="list-summary-total">{formatMoney(total.home, trip.homeCurrency)}</div>
+      <div className="list-summary-sub">
+        {total.unconfirmedCount > 0 && '확정분 · '}
+        {methods}
       </div>
     </div>
   )
@@ -221,7 +216,8 @@ export function CsvExport({
 function UnconfirmedNotice({ trip, expenses, total, view }: { trip: Trip; expenses: Expense[]; total: SpendingTotal; view: View }): React.JSX.Element | null {
   if (total.unconfirmedCount === 0) return null
   const allCard = expenses.every((e) => e.amountHome !== undefined || e.paymentMethod === 'card')
-  const what = `${allCard ? '카드 ' : ''}지출 ${total.unconfirmedCount}건의 원화가 비어 있어요`
+  const amounts = [...total.unconfirmed].map(([c, a]) => formatMoney(a, c)).join(' · ')
+  const what = `${allCard ? '카드 ' : ''}지출 ${total.unconfirmedCount}건(${amounts})의 원화가 비어 있어요`
   return (
     <div className="notice" role="status">
       <span className="notice-text">{view === 'settle' ? `${what}. 정산에는 넣지 않았어요` : what}</span>

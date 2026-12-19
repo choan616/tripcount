@@ -246,10 +246,6 @@
     .list-summary-total,
     .list-summary-sub,
     .day-tab:not([aria-selected='true']),
-    .summary-head-label,
-    .summary-head-total,
-    .summary-head-sub,
-    .summary-tabs button,
     .field-label,
     .amount-input,
     .amount-approx
@@ -2045,6 +2041,28 @@ button.fab {
   font-size: var(--size-sub);
   color: var(--ink-sub);
 }
+/* 여행 안 네 탭(일정·지출·결산·준비물) 머리는 높이가 같다 (D-116). 탭을 오가도 머리 아래 선이 그 자리에 있다.
+   가장 큰 내용(준비물: 제목 줄 + 큰 숫자 + 한 줄 + 진행 막대, 약 137px)에 맞춘 높이를 넷이 같이 쓴다.
+   일정은 날짜 칩을 머리 아래쪽에 붙이고, 남는 위쪽은 머리 그림이 보이는 자리다.
+   공유 맞추기 실패 알림이 뜰 때만 그만큼 늘어난다(min-height) */
+.hero-tab {
+  --tab-hero-h: 138px;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(var(--safe-top) + 12px + var(--tab-hero-h));
+}
+.hero-tab > .day-tabs {
+  margin-top: auto;
+}
+/* 큰 숫자 아래는 한 줄. 좁은 폰에서 넘치면 끝을 줄임표로 줄여 머리가 늘지 않는다 */
+.hero-tab .list-summary-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.checklist-summary {
+  padding-bottom: 4px;
+}
 /* 읽는 중 머리 높이만 잡는 자리 (D-106) */
 .list-summary.is-placeholder,
 .summary-head-placeholder {
@@ -2471,46 +2489,6 @@ button.fab {
 }
 .hero-summary .screen-sub {
   color: var(--theme-summary-sub);
-}
-.summary-head {
-  padding: 8px 12px 0;
-}
-.summary-head-label,
-.summary-head-sub {
-  font-size: var(--size-sub);
-  color: var(--theme-summary-sub);
-}
-.summary-head-total {
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-}
-.summary-head-sub {
-  margin-top: 2px;
-  line-height: 1.45;
-}
-.summary-tabs {
-  display: flex;
-  gap: 24px;
-  padding: 12px 12px 0;
-}
-.summary-tabs button {
-  min-height: var(--tap);
-  padding: 0;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: transparent;
-  color: var(--theme-summary-sub);
-  font-size: var(--size-body);
-}
-.summary-tabs button[aria-selected='true'] {
-  border-bottom-color: var(--accent);
-  color: var(--theme-summary-ink);
-  font-weight: 700;
-}
-.hero-summary:not(:has(.summary-tabs)) {
-  padding-bottom: 18px;
 }
 .notice-text {
   flex: 1;
@@ -3223,7 +3201,7 @@ input[readonly][inputmode='none'] {
 }
 .checklist-track {
   height: 6px;
-  margin-top: 12px;
+  margin-top: 8px;
   overflow: hidden;
   border-radius: 3px;
   background: color-mix(in srgb, var(--ink) 10%, transparent);

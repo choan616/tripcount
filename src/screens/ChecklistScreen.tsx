@@ -390,11 +390,11 @@ export default function ChecklistScreen(): React.JSX.Element {
 
   return (
     <>
-      <TallHero className={`hero hero-schedule ${heroArtClass(trip)}`.trim()} artClass={heroArtClass(trip)} bar={<TripBar trip={trip} />}>
+      <TallHero className={`hero hero-schedule hero-tab ${heroArtClass(trip)}`.trim()} artClass={heroArtClass(trip)} bar={<TripBar trip={trip} />}>
         <TripHeader trip={trip} />
         {/* 비어 있어도 '0 / 0'과 빈 막대를 둬 머리 높이가 다른 때와 같다 */}
         {items !== null && (
-          <div className="list-summary">
+          <div className="list-summary checklist-summary">
             <div className="list-summary-total num">
               {doneCount} <span className="checklist-of">/ {total}</span>
             </div>

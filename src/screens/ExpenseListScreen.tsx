@@ -44,7 +44,7 @@ export default function ExpenseListScreen(): React.JSX.Element {
 
   return (
     <>
-      <TallHero className={`hero hero-schedule ${heroArtClass(trip)}`.trim()} artClass={heroArtClass(trip)} bar={<TripBar trip={trip} />}>
+      <TallHero className={`hero hero-schedule hero-tab ${heroArtClass(trip)}`.trim()} artClass={heroArtClass(trip)} bar={<TripBar trip={trip} />}>
         <TripHeader trip={trip} />
         {/* 지출이 없거나 읽는 중이어도 합계 줄 자리를 둬 머리 높이가 늘 같다 — 준비물 머리처럼 (D-106) */}
         {total === null ? (
