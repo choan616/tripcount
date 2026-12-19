@@ -581,3 +581,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 얇은 줄이 보이는 조건: 머리 안 .hero-bar 아래가 얇은 줄 .hero-bar 아래보다 1px 넘게 위(miniShown). 둘 다 위 여백이 같아 스크롤을 시작하면 바로 나타난다. 숨었을 땐 inert + aria-hidden.
 - 화면 미리보기 없음(컨테이너에 브라우저 없음, playwright 크롬 받기 막힘). 아이폰 확인 필요.
 
+- 2026-12-19 11:56 choan '배포' → D-110 붙는 머리 main e487c34 fast-forward, 테스트 509개·빌드 통과, Actions run 50434586971 성공. 아이폰 확인 남음.
