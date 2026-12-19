@@ -353,6 +353,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 여행 이름 옆 토핑 조각(D-113). 이름이 길면 이름만 줄임표로 줄고 조각은 남는다 */
+.title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.title-line .screen-title {
+  flex: 0 1 auto;
+}
+.garnish {
+  flex: none;
+  width: 40px;
+  height: 18px;
+}
 .screen-sub {
   font-size: 12px;
   color: var(--ink-sub);
@@ -775,6 +790,47 @@
 .empty-block {
   padding-top: 20px;
 }
+/* 빈 화면 안내를 테마별 친구가 말풍선으로 한다(D-113). 친구는 <html data-theme> 로 하나만 보인다 */
+.friend-say {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0;
+}
+.mascot {
+  flex: none;
+  width: 60px;
+  height: 62px;
+}
+.mascot .friend {
+  display: none;
+}
+:root:not([data-theme]) .mascot .friend-lime,
+[data-theme='forest'] .mascot .friend-avocado,
+[data-theme='berry'] .mascot .friend-radish {
+  display: inline;
+}
+.friend-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-muted);
+}
+.friend-bubble::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -7px;
+  margin-top: -7px;
+  border-width: 7px 8px 7px 0;
+  border-style: solid;
+  border-color: transparent var(--surface-muted) transparent transparent;
+}
+.friend-bubble .empty-text {
+  margin: 0;
+}
 
 .notice {
   display: flex;
@@ -940,14 +996,25 @@ button.timeline-main {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 6px 0;
+  /* 아이콘 위아래 2px 알약 여백만큼 줄여 탭 막대 높이는 그대로 (D-113) */
+  padding: 4px 0;
   color: var(--ink-sub);
   font-size: 12px;
   text-decoration: none;
 }
+/* 고른 탭 아이콘 뒤에 테마 장식색 알약 (D-113) */
+.tab svg {
+  box-sizing: content-box;
+  padding: 2px 14px;
+  border-radius: 14px;
+  transition: background-color var(--dur) var(--ease);
+}
 .tab[aria-current='page'] {
   color: var(--ink);
   font-weight: 700;
+}
+.tab[aria-current='page'] svg {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
 }
 
 /* 폼 */
@@ -1402,6 +1469,18 @@ body:has(.has-fab):has(.update-banner) .toast-region {
     0 4px 0 var(--accent-shade),
     0 6px 14px rgba(var(--shadow-rgb), 0.2);
   transition: transform 80ms var(--ease), box-shadow 80ms var(--ease);
+}
+/* + 버튼 위 오른쪽에 얹은 잎 한 장 (D-113). 버튼과 같이 눌려 들어가고 × 로 돌 때는 그대로 */
+.fab::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: -3px;
+  width: 20px;
+  height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 14'%3E%3Cg transform='translate(10 7) rotate(-32)'%3E%3Cpath d='M-8 0C-4-5.5 4-5.5 8 0C4 5.5-4 5.5-8 0Z' fill='%235FAE48'/%3E%3Cpath d='M-6 0H6' stroke='%233F8A30' stroke-width='1' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
 }
 .fab:active {
   transform: translateY(3px);

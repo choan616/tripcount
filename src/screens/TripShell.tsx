@@ -11,6 +11,7 @@ import { Icon } from '../ui/icons.tsx'
 import { entryDate, ExpenseEntry } from './ExpenseFormScreen.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
+import { Garnish } from '../ui/Salad.tsx'
 
 /** 동행자와 공유 중인 여행의 맞추기 상태. 공유하지 않는 여행은 null */
 export interface ShareState {
@@ -38,7 +39,10 @@ export function TripBar({ trip }: { trip: Trip }): React.JSX.Element {
         <Icon name="back" />
       </Link>
       <div className="hero-bar-text">
-        <h1 className="screen-title">{trip.name}</h1>
+        <div className="title-line">
+          <h1 className="screen-title">{trip.name}</h1>
+          <Garnish />
+        </div>
         <div className="screen-sub num">
           {formatTripRange(trip)}
           {trip.travelers.length > 1 && ` · 동행 ${trip.travelers.length}명`}

@@ -22,6 +22,7 @@ import { showToast } from '../ui/toast.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { TallHero } from '../ui/stickyHero.tsx'
 import { TripBar, TripHeader, useTrip } from './TripShell.tsx'
+import { FriendSay } from '../ui/Salad.tsx'
 
 const newId = (): string => crypto.randomUUID()
 /** 그룹 없는 항목, 지워진 그룹의 항목이 모이는 자리 */
@@ -421,7 +422,9 @@ export default function ChecklistScreen(): React.JSX.Element {
 
             {total === 0 && groups.length === 0 && (
               <div className="empty-block">
-                <p className="empty-text">아직 준비물이 없어요. 자주 챙기는 것을 그룹별로 넣은 뒤 필요 없는 건 지우거나, 아래에 바로 적어 보세요.</p>
+                <FriendSay>
+                  <p className="empty-text">아직 준비물이 없어요. 자주 챙기는 것을 그룹별로 넣은 뒤 필요 없는 건 지우거나, 아래에 바로 적어 보세요.</p>
+                </FriendSay>
                 <button type="button" className="text-button" onClick={addCommon}>
                   자주 챙기는 것 {COMMON_ITEM_COUNT}개 넣기
                 </button>

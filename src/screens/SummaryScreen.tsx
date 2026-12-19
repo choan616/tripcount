@@ -22,6 +22,7 @@ import { useLoad } from '../ui/useLoad.ts'
 import { TallHero } from '../ui/stickyHero.tsx'
 import { totalText } from './expenseParts.tsx'
 import { TripBar, TripHeader, useTrip } from './TripShell.tsx'
+import { FriendSay } from '../ui/Salad.tsx'
 
 type View = 'summary' | 'settle'
 
@@ -67,7 +68,9 @@ export default function SummaryScreen(): React.JSX.Element {
         {state.status === 'error' && <LoadError error={state.error} />}
         {data !== null && data.expenses.length === 0 && (
           <div className="empty-block">
-            <p className="empty-text">아직 지출이 없어요. 지출이 생기면 분류별·날짜별로 정리해 보여 드려요.</p>
+            <FriendSay>
+              <p className="empty-text">아직 지출이 없어요. 지출이 생기면 분류별·날짜별로 정리해 보여 드려요.</p>
+            </FriendSay>
           </div>
         )}
         {data !== null && data.expenses.length > 0 && total !== null && (

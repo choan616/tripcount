@@ -26,6 +26,7 @@ import { useLoad } from '../ui/useLoad.ts'
 import { PinnedHero } from '../ui/stickyHero.tsx'
 import RegionPicker from './RegionPicker.tsx'
 import { useTrip } from './TripShell.tsx'
+import { FriendSay } from '../ui/Salad.tsx'
 
 const STATUS_LABEL: Record<Exclude<CardStatus, 'reading'>, string> = { review: '확인 필요', ok: '확인됨', manual: '금액을 찾지 못했어요' }
 
@@ -347,7 +348,9 @@ export default function ReceiptReviewScreen(): React.JSX.Element {
       <main className="screen-body">
         {cards.length === 0 ? (
           <div className="empty-block">
-            <p className="empty-text">확인할 영수증이 없어요.</p>
+            <FriendSay>
+              <p className="empty-text">확인할 영수증이 없어요.</p>
+            </FriendSay>
             <label className="primary-button">
               앨범에서 고르기
               <input type="file" accept="image/*" multiple hidden onChange={(e) => pick(e.target.files)} />

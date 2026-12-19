@@ -12,6 +12,7 @@ import { useLoad } from '../ui/useLoad.ts'
 import { TallHero } from '../ui/stickyHero.tsx'
 import { ExpenseRow, totalText } from './expenseParts.tsx'
 import { TripBar, TripHeader, useTrip } from './TripShell.tsx'
+import { FriendSay } from '../ui/Salad.tsx'
 
 const GROUP_BYS: readonly GroupBy[] = ['category', 'schedule', 'date']
 
@@ -72,7 +73,9 @@ export default function ExpenseListScreen(): React.JSX.Element {
 
         {data !== null && data.expenses.length === 0 && (
           <div className="empty-block">
-            <p className="empty-text">아직 지출이 없어요. 아래 + 버튼으로 영수증을 찍거나 직접 넣어 보세요.</p>
+            <FriendSay>
+              <p className="empty-text">아직 지출이 없어요. 아래 + 버튼으로 영수증을 찍거나 직접 넣어 보세요.</p>
+            </FriendSay>
           </div>
         )}
 

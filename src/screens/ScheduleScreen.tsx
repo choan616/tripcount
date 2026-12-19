@@ -27,6 +27,7 @@ import { DayMap, useDayMapOpen } from './DayMap.tsx'
 import { expenseLabel, ExpenseRow, totalText } from './expenseParts.tsx'
 import NoticeDialog from './NoticeDialog.tsx'
 import { TripHeader, useTrip } from './TripShell.tsx'
+import { FriendSay } from '../ui/Salad.tsx'
 
 function dayHeading(tab: DayTab, trip: Parameters<typeof dayOfTrip>[0]): { title: string; sub: string } {
   if (tab.key === 'prep') return { title: '준비 기간', sub: `${formatMonthDay(tab.dates[0]!)} – ${formatMonthDay(tab.dates.at(-1)!)}` }
@@ -204,7 +205,9 @@ export function DayPeek({
       )}
       {dayItems.length > 1 && <p className="timeline-hint">길게 눌러 끌면 순서를 바꿀 수 있어요</p>}
       {dayItems.length === 0 ? (
-        <p className="empty-text">이날 일정이 없어요.</p>
+        <FriendSay>
+          <p className="empty-text">이날 일정이 없어요.</p>
+        </FriendSay>
       ) : (
         <ul className="timeline">
           {dayItems.map((item) => (
@@ -388,7 +391,9 @@ export default function ScheduleScreen(): React.JSX.Element {
 
         {trip.startDate === undefined && (
           <div className="empty-block">
-            <p className="empty-text">여행 날짜가 아직 없어요. 날짜를 정하면 날마다 일정을 넣을 수 있어요.</p>
+            <FriendSay>
+              <p className="empty-text">여행 날짜가 아직 없어요. 날짜를 정하면 날마다 일정을 넣을 수 있어요.</p>
+            </FriendSay>
             <Link to={`/trips/${trip.id}/edit`} className="text-button">
               날짜 정하기
             </Link>
@@ -420,7 +425,9 @@ export default function ScheduleScreen(): React.JSX.Element {
             )}
             {dayItems.length > 1 && <p className="timeline-hint">길게 눌러 끌면 순서를 바꿀 수 있어요</p>}
             {dayItems.length === 0 ? (
-              <p className="empty-text">이날 일정이 없어요.</p>
+              <FriendSay>
+                <p className="empty-text">이날 일정이 없어요.</p>
+              </FriendSay>
             ) : (
               <ul className="timeline" ref={timelineRef}>
                 {dayItems.map((item) => (
