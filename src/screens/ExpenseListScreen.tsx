@@ -9,9 +9,9 @@ import { formatMoney } from '../money.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
-import { TallHero } from '../ui/stickyHero.tsx'
+import { PinnedHero } from '../ui/stickyHero.tsx'
 import { ExpenseRow, totalText } from './expenseParts.tsx'
-import { TripBar, TripHeader, useTrip } from './TripShell.tsx'
+import { TripHeader, useTrip } from './TripShell.tsx'
 import { FriendSay } from '../ui/Salad.tsx'
 
 const GROUP_BYS: readonly GroupBy[] = ['category', 'schedule', 'date']
@@ -44,7 +44,7 @@ export default function ExpenseListScreen(): React.JSX.Element {
 
   return (
     <>
-      <TallHero className={`hero hero-schedule hero-tab ${heroArtClass(trip)}`.trim()} artClass={heroArtClass(trip)} bar={<TripBar trip={trip} />}>
+      <PinnedHero className={`hero hero-schedule hero-tab ${heroArtClass(trip)}`.trim()}>
         <TripHeader trip={trip} />
         {/* 지출이 없거나 읽는 중이어도 합계 줄 자리를 둬 머리 높이가 늘 같다 — 준비물 머리처럼 (D-106) */}
         {total === null ? (
@@ -65,7 +65,7 @@ export default function ExpenseListScreen(): React.JSX.Element {
             </div>
           </div>
         )}
-      </TallHero>
+      </PinnedHero>
 
       <main className="screen-body">
         {state.status === 'loading' && <Loading />}

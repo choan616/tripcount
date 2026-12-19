@@ -19,9 +19,9 @@ import { formatMonthDay, todayIso } from '../trip/dates.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
-import { TallHero } from '../ui/stickyHero.tsx'
+import { PinnedHero } from '../ui/stickyHero.tsx'
 import { totalText } from './expenseParts.tsx'
-import { TripBar, TripHeader, useTrip } from './TripShell.tsx'
+import { TripHeader, useTrip } from './TripShell.tsx'
 import { FriendSay } from '../ui/Salad.tsx'
 
 type View = 'summary' | 'settle'
@@ -42,7 +42,7 @@ export default function SummaryScreen(): React.JSX.Element {
 
   return (
     <>
-      <TallHero className={`hero hero-summary hero-tab ${heroArtClass(trip)}`.trim()} artClass={heroArtClass(trip)} bar={<TripBar trip={trip} />}>
+      <PinnedHero className={`hero hero-summary hero-tab ${heroArtClass(trip)}`.trim()}>
         <TripHeader trip={trip} />
         {/* 지출이 없어도 0 으로, 읽는 중엔 보이지 않는 자리로 둬 머리 높이가 늘 같다 — 준비물 머리처럼 (D-106).
             네 탭 머리 높이를 맞추려 큰 숫자 + 한 줄만 두고, 결산·정산 고르기는 아래 본문 맨 위로 옮겼다 (D-116) */}
@@ -53,7 +53,7 @@ export default function SummaryScreen(): React.JSX.Element {
         ) : (
           <SummaryHead trip={trip} expenses={data!.expenses} total={total} />
         )}
-      </TallHero>
+      </PinnedHero>
 
       <main className="screen-body">
         {canSettle && (
