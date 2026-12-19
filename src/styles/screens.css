@@ -53,6 +53,66 @@
 .hero.hero-art-new-york {
   background-image: url('../assets/theme/new-york.webp');
 }
+.hero.hero-art-amsterdam {
+  background-image: url('../assets/theme/amsterdam.webp');
+}
+.hero.hero-art-athens {
+  background-image: url('../assets/theme/athens.webp');
+}
+.hero.hero-art-bangkok {
+  background-image: url('../assets/theme/bangkok.webp');
+}
+.hero.hero-art-berlin {
+  background-image: url('../assets/theme/berlin.webp');
+}
+.hero.hero-art-budapest {
+  background-image: url('../assets/theme/budapest.webp');
+}
+.hero.hero-art-cairo {
+  background-image: url('../assets/theme/cairo.webp');
+}
+.hero.hero-art-dubai {
+  background-image: url('../assets/theme/dubai.webp');
+}
+.hero.hero-art-hong-kong {
+  background-image: url('../assets/theme/hong-kong.webp');
+}
+.hero.hero-art-istanbul {
+  background-image: url('../assets/theme/istanbul.webp');
+}
+.hero.hero-art-london {
+  background-image: url('../assets/theme/london.webp');
+}
+.hero.hero-art-marrakech {
+  background-image: url('../assets/theme/marrakech.webp');
+}
+.hero.hero-art-mexico-city {
+  background-image: url('../assets/theme/mexico-city.webp');
+}
+.hero.hero-art-paris {
+  background-image: url('../assets/theme/paris.webp');
+}
+.hero.hero-art-prague {
+  background-image: url('../assets/theme/prague.webp');
+}
+.hero.hero-art-rio-de-janeiro {
+  background-image: url('../assets/theme/rio-de-janeiro.webp');
+}
+.hero.hero-art-rome {
+  background-image: url('../assets/theme/rome.webp');
+}
+.hero.hero-art-seoul {
+  background-image: url('../assets/theme/seoul.webp');
+}
+.hero.hero-art-singapore {
+  background-image: url('../assets/theme/singapore.webp');
+}
+.hero.hero-art-tokyo {
+  background-image: url('../assets/theme/tokyo.webp');
+}
+.hero.hero-art-vienna {
+  background-image: url('../assets/theme/vienna.webp');
+}
 .hero.hero-art-default-map {
   background-image: url('../assets/theme/default-map.webp');
 }
@@ -95,6 +155,66 @@
 }
 .night .hero.hero-art-new-york {
   background-image: url('../assets/theme/new-york-night.webp');
+}
+.night .hero.hero-art-amsterdam {
+  background-image: url('../assets/theme/amsterdam-night.webp');
+}
+.night .hero.hero-art-athens {
+  background-image: url('../assets/theme/athens-night.webp');
+}
+.night .hero.hero-art-bangkok {
+  background-image: url('../assets/theme/bangkok-night.webp');
+}
+.night .hero.hero-art-berlin {
+  background-image: url('../assets/theme/berlin-night.webp');
+}
+.night .hero.hero-art-budapest {
+  background-image: url('../assets/theme/budapest-night.webp');
+}
+.night .hero.hero-art-cairo {
+  background-image: url('../assets/theme/cairo-night.webp');
+}
+.night .hero.hero-art-dubai {
+  background-image: url('../assets/theme/dubai-night.webp');
+}
+.night .hero.hero-art-hong-kong {
+  background-image: url('../assets/theme/hong-kong-night.webp');
+}
+.night .hero.hero-art-istanbul {
+  background-image: url('../assets/theme/istanbul-night.webp');
+}
+.night .hero.hero-art-london {
+  background-image: url('../assets/theme/london-night.webp');
+}
+.night .hero.hero-art-marrakech {
+  background-image: url('../assets/theme/marrakech-night.webp');
+}
+.night .hero.hero-art-mexico-city {
+  background-image: url('../assets/theme/mexico-city-night.webp');
+}
+.night .hero.hero-art-paris {
+  background-image: url('../assets/theme/paris-night.webp');
+}
+.night .hero.hero-art-prague {
+  background-image: url('../assets/theme/prague-night.webp');
+}
+.night .hero.hero-art-rio-de-janeiro {
+  background-image: url('../assets/theme/rio-de-janeiro-night.webp');
+}
+.night .hero.hero-art-rome {
+  background-image: url('../assets/theme/rome-night.webp');
+}
+.night .hero.hero-art-seoul {
+  background-image: url('../assets/theme/seoul-night.webp');
+}
+.night .hero.hero-art-singapore {
+  background-image: url('../assets/theme/singapore-night.webp');
+}
+.night .hero.hero-art-tokyo {
+  background-image: url('../assets/theme/tokyo-night.webp');
+}
+.night .hero.hero-art-vienna {
+  background-image: url('../assets/theme/vienna-night.webp');
 }
 .night .hero.hero-art-default-map {
   background-image: url('../assets/theme/default-map-night.webp');

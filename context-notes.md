@@ -566,3 +566,9 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 공유 파일·DB 버전 그대로라 옛 앱과 맞추기 됨. 나만 항목은 백업으로만 지켜진다(D-81 맞추기에 안 실림).
 - 화면 미리보기 없음(컨테이너에 브라우저·한글 글꼴 없음).
 - 2026-12-19 choan '배포' → main ca69fd4(0780cc9 위로 rebase), 테스트 503개·빌드 통과, Actions 성공. 두 폰 확인 남음.
+
+## 20개 나라 머리 그림 (D-108, 2026-12-19)
+- choan zip 40장(도시_day.png RGBA 투명, 도시_night.png RGB 바탕 #1A263D), 1290x690. 프로젝트 파일 tripcount-theme/landmark-20/. 파일 이름은 밑줄을 하이픈으로(hong-kong, mexico-city, rio-de-janeiro).
+- 머리 미리보기(브라우저 렌더 아님): tripcount-theme/landmark-20/p20-1~4.png. 싱가포르 지붕·서울 탑·빈 첨탑 끝이 맞추기 버튼 원 근처까지 올라오지만 원 바탕이 가린다.
+- theme.test '랜드마크 없는 나라' 예시를 VN·PH 로, 그림·css 확인은 LANDMARK_NAMES 로.
+
