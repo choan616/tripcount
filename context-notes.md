@@ -590,3 +590,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 아이콘 PNG(180)는 maskable SVG 핀을 100% 로 되돌려 resvg 로, 시작 그림 13장은 splash.py 색만 바꿔 다시 그림(프로젝트 파일 tripcount-splash/splash.py 갱신).
 - 브라우저가 없어 실제 화면은 못 봤다(playwright 브라우저 받기 막힘). 토큰·CSS 만 바꿨고 테스트·빌드로만 확인.
 - 분류 색(--cat-*)에 파랑(항공 #2D7DD2)이 남아 있다. 이번에 손대지 않음.
+- 2026-12-19 12:30 choan '일단 배포해' → D-111 먹·라임 테마 main 3d1edb2 fast-forward, 테스트 512개·빌드 통과, Actions run 50438018581 성공. 이름(TripPouch 후보)은 아직, 아이폰 확인 남음.
