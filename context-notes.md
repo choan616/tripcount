@@ -572,3 +572,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 머리 미리보기(브라우저 렌더 아님): tripcount-theme/landmark-20/p20-1~4.png. 싱가포르 지붕·서울 탑·빈 첨탑 끝이 맞추기 버튼 원 근처까지 올라오지만 원 바탕이 가린다.
 - theme.test '랜드마크 없는 나라' 예시를 VN·PH 로, 그림·css 확인은 LANDMARK_NAMES 로.
 
+- 2026-12-19 11:27 choan '배포' → main b9ac849 fast-forward, 테스트 505개·빌드 다시 통과, Actions run 50431771726 성공. 아이폰 확인 남음.
