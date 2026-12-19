@@ -42,7 +42,14 @@ export default function SummaryScreen(): React.JSX.Element {
     <>
       <div className={`hero hero-summary ${heroArtClass(trip)}`.trim()}>
         <TripHeader trip={trip} />
-        {total !== null && total.count > 0 && <SummaryHead trip={trip} expenses={data!.expenses} total={total} />}
+        {/* 지출이 없어도 0 으로, 읽는 중엔 보이지 않는 자리로 둬 머리 높이가 늘 같다 — 준비물 머리처럼 (D-106) */}
+        {total === null ? (
+          <div className="summary-head-placeholder" aria-hidden="true">
+            <SummaryHead trip={trip} expenses={[]} total={sumSpending([])} />
+          </div>
+        ) : (
+          <SummaryHead trip={trip} expenses={data!.expenses} total={total} />
+        )}
         {canSettle && (
           <div className="summary-tabs" role="tablist" aria-label="결산 보기">
             {(['summary', 'settle'] as const).map((v) => (

@@ -21,4 +21,12 @@ describe('시간 입력란', () => {
     expect(html).toContain('aria-expanded="false"')
     expect(html).not.toContain('time-sheet')
   })
+  it('영수증 칸 모양 클래스와 이름을 받는다 (D-104)', () => {
+    const html = renderToStaticMarkup(
+      createElement(TimeField, { className: 'receipt-input is-low', 'aria-label': '시간', label: '시간', value: '14:37', fallback: '12:00', onChange: () => {} }),
+    )
+    expect(html).toContain('class="time-field num receipt-input is-low"')
+    expect(html).toContain('aria-label="시간"')
+    expect(html).toContain('value="14:37"')
+  })
 })

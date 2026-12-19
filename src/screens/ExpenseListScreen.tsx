@@ -44,11 +44,17 @@ export default function ExpenseListScreen(): React.JSX.Element {
     <>
       <div className={`hero hero-schedule ${heroArtClass(trip)}`.trim()}>
         <TripHeader trip={trip} />
-        {total !== null && total.count > 0 && (
+        {/* 지출이 없거나 읽는 중이어도 합계 줄 자리를 둬 머리 높이가 늘 같다 — 준비물 머리처럼 (D-106) */}
+        {total === null ? (
+          <div className="list-summary is-placeholder" aria-hidden="true">
+            <div className="list-summary-total num">0</div>
+            <div className="list-summary-sub">지출</div>
+          </div>
+        ) : (
           <div className="list-summary">
             <div className="list-summary-total num">{totalText(total, trip.homeCurrency)}</div>
             <div className="list-summary-sub num">
-              지출 {total.count}건
+              {total.count === 0 ? '아직 지출이 없어요' : `지출 ${total.count}건`}
               {remaining !== null &&
                 (remaining >= 0
                   ? ` · 예산 ${formatMoney(remaining, trip.homeCurrency)} 남음`
