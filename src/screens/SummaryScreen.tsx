@@ -19,8 +19,9 @@ import { formatMonthDay, todayIso } from '../trip/dates.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
+import { TallHero } from '../ui/stickyHero.tsx'
 import { totalText } from './expenseParts.tsx'
-import { TripHeader, useTrip } from './TripShell.tsx'
+import { TripBar, TripHeader, useTrip } from './TripShell.tsx'
 
 type View = 'summary' | 'settle'
 
@@ -40,7 +41,7 @@ export default function SummaryScreen(): React.JSX.Element {
 
   return (
     <>
-      <div className={`hero hero-summary ${heroArtClass(trip)}`.trim()}>
+      <TallHero className={`hero hero-summary ${heroArtClass(trip)}`.trim()} artClass={heroArtClass(trip)} bar={<TripBar trip={trip} />}>
         <TripHeader trip={trip} />
         {/* 지출이 없어도 0 으로, 읽는 중엔 보이지 않는 자리로 둬 머리 높이가 늘 같다 — 준비물 머리처럼 (D-106) */}
         {total === null ? (
@@ -59,7 +60,7 @@ export default function SummaryScreen(): React.JSX.Element {
             ))}
           </div>
         )}
-      </div>
+      </TallHero>
 
       <main className="screen-body">
         {state.status === 'loading' && <Loading />}

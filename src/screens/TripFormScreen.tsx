@@ -20,6 +20,7 @@ import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
+import { PinnedHero } from '../ui/stickyHero.tsx'
 import ShareSection from './ShareSection.tsx'
 
 const newId = (): string => crypto.randomUUID()
@@ -120,7 +121,7 @@ function Editor({ existing }: { existing: Trip | null }): React.JSX.Element {
 
   return (
     <form className="screen" onSubmit={(e) => void save(e)} noValidate>
-      <div className={`hero hero-entry ${existing === null ? '' : heroArtClass(existing)}`.trim()}>
+      <PinnedHero className={`hero hero-entry ${existing === null ? '' : heroArtClass(existing)}`.trim()}>
         <header className="hero-bar">
           <button type="button" className="icon-button" aria-label="뒤로" onClick={back}>
             <Icon name="back" />
@@ -128,7 +129,7 @@ function Editor({ existing }: { existing: Trip | null }): React.JSX.Element {
           <h1 className="screen-title">{existing === null ? '새 여행' : '여행 편집'}</h1>
           <span className="icon-button-spacer" />
         </header>
-      </div>
+      </PinnedHero>
 
       <main className="screen-body form">
         <label className="field">

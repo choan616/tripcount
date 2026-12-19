@@ -37,6 +37,7 @@ import TimeField from '../ui/TimeField.tsx'
 import { BottomSheet } from '../ui/BottomSheet.tsx'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
+import { TallHero } from '../ui/stickyHero.tsx'
 import { useTrip } from './TripShell.tsx'
 import { settlementOn } from '../settle/settle.ts'
 
@@ -552,18 +553,21 @@ function Editor({
     )
   }
 
+  const bar = (
+    <header className="hero-bar">
+      <button type="button" className="icon-button" aria-label="닫기" onClick={back}>
+        <Icon name="close" />
+      </button>
+      <h1 className="screen-title">{title}</h1>
+      <span className="screen-sub hero-trip-name">{trip.name}</span>
+    </header>
+  )
   return (
     <form className="screen-fill" onSubmit={(e) => void save(e)} noValidate>
-      <div className={`hero hero-entry ${heroArtClass(trip)}`.trim()}>
-        <header className="hero-bar">
-          <button type="button" className="icon-button" aria-label="닫기" onClick={back}>
-            <Icon name="close" />
-          </button>
-          <h1 className="screen-title">{title}</h1>
-          <span className="screen-sub hero-trip-name">{trip.name}</span>
-        </header>
+      <TallHero className={`hero hero-entry ${heroArtClass(trip)}`.trim()} artClass={heroArtClass(trip)} bar={bar}>
+        {bar}
         {amountBlock}
-      </div>
+      </TallHero>
 
       <main className="screen-body entry-body">
         {basics}

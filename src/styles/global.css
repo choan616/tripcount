@@ -34,6 +34,8 @@ body {
   overflow-x: hidden;
   /* 끝에서 튕기며 바깥으로 스크롤이 번지지 않게 한다 */
   overscroll-behavior-y: contain;
+  /* 화면 위에 붙은 머리 높이(stickyHero.tsx 가 잰다, D-110). scrollIntoView·입력칸 초점 이동이 머리 밑에 숨지 않게 */
+  scroll-padding-top: var(--sticky-h, 0px);
 }
 
 /* 금액은 고정폭 숫자로 오른쪽 정렬한다 (디자인 원칙 1) */

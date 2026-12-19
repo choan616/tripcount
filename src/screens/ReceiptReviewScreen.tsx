@@ -23,6 +23,7 @@ import { showToast } from '../ui/toast.ts'
 import TimeField from '../ui/TimeField.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
+import { PinnedHero } from '../ui/stickyHero.tsx'
 import RegionPicker from './RegionPicker.tsx'
 import { useTrip } from './TripShell.tsx'
 
@@ -324,7 +325,7 @@ export default function ReceiptReviewScreen(): React.JSX.Element {
   const done = cards.length - reading
   return (
     <div className="screen-fill">
-      <div className={`hero hero-receipt ${heroArtClass(trip)}`.trim()}>
+      <PinnedHero className={`hero hero-receipt ${heroArtClass(trip)}`.trim()}>
         <header className="hero-bar">
           <button type="button" className="icon-button" aria-label="닫기" onClick={() => void close()}>
             <Icon name="close" />
@@ -341,7 +342,7 @@ export default function ReceiptReviewScreen(): React.JSX.Element {
             <input type="file" accept="image/*" multiple hidden onChange={(e) => pick(e.target.files)} />
           </label>
         </header>
-      </div>
+      </PinnedHero>
 
       <main className="screen-body">
         {cards.length === 0 ? (

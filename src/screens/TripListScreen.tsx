@@ -17,6 +17,7 @@ import { FlipCountdown } from '../ui/FlipCountdown.tsx'
 import { Icon } from '../ui/icons.tsx'
 import { LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
+import { PinnedHero } from '../ui/stickyHero.tsx'
 
 function companions(trip: Trip): string {
   return trip.travelers.length > 1 ? ` · 동행 ${trip.travelers.length}명` : ''
@@ -247,14 +248,14 @@ export default function TripListScreen(): React.JSX.Element {
 
   return (
     <div className="screen">
-      <div className="hero hero-list">
+      <PinnedHero className="hero hero-list">
         <header className="hero-bar">
           <h1 className="app-title">TripCount</h1>
           <Link to="/settings" className="icon-button" aria-label="설정">
             <Icon name="settings" />
           </Link>
         </header>
-      </div>
+      </PinnedHero>
 
       <main className="screen-body">
         {state.status === 'loading' && <Loading />}

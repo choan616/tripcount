@@ -11,6 +11,7 @@ import { Icon } from '../ui/icons.tsx'
 import { errorMessage } from '../ui/Status.tsx'
 import { showToast } from '../ui/toast.ts'
 import { useBack } from '../ui/useBack.ts'
+import { PinnedHero } from '../ui/stickyHero.tsx'
 import { useTrip } from './TripShell.tsx'
 
 const KIND_LABEL: Record<PlanKind, string> = { add: '새로', update: '고침', same: '그대로' }
@@ -95,7 +96,7 @@ export default function ScheduleImportScreen(): React.JSX.Element {
 
   return (
     <div className="screen-fill">
-      <div className={`hero hero-entry ${heroArtClass(trip)}`.trim()}>
+      <PinnedHero className={`hero hero-entry ${heroArtClass(trip)}`.trim()}>
         <header className="hero-bar">
           <button type="button" className="icon-button" aria-label="뒤로" onClick={ready === null ? back : () => setReady(null)}>
             <Icon name="back" />
@@ -103,7 +104,7 @@ export default function ScheduleImportScreen(): React.JSX.Element {
           <h1 className="screen-title">일정 가져오기</h1>
           <span className="icon-button-spacer" />
         </header>
-      </div>
+      </PinnedHero>
 
       <main className="screen-body form">
         {ready === null ? (

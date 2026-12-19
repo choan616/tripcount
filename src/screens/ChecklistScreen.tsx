@@ -20,7 +20,8 @@ import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { showToast } from '../ui/toast.ts'
 import { useLoad } from '../ui/useLoad.ts'
-import { TripHeader, useTrip } from './TripShell.tsx'
+import { TallHero } from '../ui/stickyHero.tsx'
+import { TripBar, TripHeader, useTrip } from './TripShell.tsx'
 
 const newId = (): string => crypto.randomUUID()
 /** 그룹 없는 항목, 지워진 그룹의 항목이 모이는 자리 */
@@ -388,7 +389,7 @@ export default function ChecklistScreen(): React.JSX.Element {
 
   return (
     <>
-      <div className={`hero hero-schedule ${heroArtClass(trip)}`.trim()}>
+      <TallHero className={`hero hero-schedule ${heroArtClass(trip)}`.trim()} artClass={heroArtClass(trip)} bar={<TripBar trip={trip} />}>
         <TripHeader trip={trip} />
         {/* 비어 있어도 '0 / 0'과 빈 막대를 둬 머리 높이가 다른 때와 같다 */}
         {items !== null && (
@@ -404,7 +405,7 @@ export default function ChecklistScreen(): React.JSX.Element {
             </div>
           </div>
         )}
-      </div>
+      </TallHero>
 
       <main className="screen-body">
         {state.status === 'loading' && <Loading />}

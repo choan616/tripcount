@@ -30,31 +30,39 @@ export function useTrip(): TripContext {
 }
 
 /** 여행 안 화면 위쪽 막대 — 뒤로(여행 목록), 여행 이름·기간, (공유 중이면) 맞추기, 편집 */
+export function TripBar({ trip }: { trip: Trip }): React.JSX.Element {
+  const { share } = useTrip()
+  return (
+    <header className="hero-bar">
+      <Link to="/" className="icon-button" aria-label="여행 목록으로">
+        <Icon name="back" />
+      </Link>
+      <div className="hero-bar-text">
+        <h1 className="screen-title">{trip.name}</h1>
+        <div className="screen-sub num">
+          {formatTripRange(trip)}
+          {trip.travelers.length > 1 && ` · 동행 ${trip.travelers.length}명`}
+          {share !== null && (share.syncing ? ' · 맞추는 중…' : ' · 공유 중')}
+        </div>
+      </div>
+      {share !== null && (
+        <button type="button" className="icon-button" aria-label="동행자와 맞추기" disabled={share.syncing} onClick={share.sync}>
+          <Icon name="sync" />
+        </button>
+      )}
+      <Link to={`/trips/${trip.id}/edit`} className="icon-button" aria-label="여행 편집">
+        <Icon name="edit" />
+      </Link>
+    </header>
+  )
+}
+
+/** 머리 안 위쪽 막대와 맞추기 실패 알림 */
 export function TripHeader({ trip }: { trip: Trip }): React.JSX.Element {
   const { share } = useTrip()
   return (
     <>
-      <header className="hero-bar">
-        <Link to="/" className="icon-button" aria-label="여행 목록으로">
-          <Icon name="back" />
-        </Link>
-        <div className="hero-bar-text">
-          <h1 className="screen-title">{trip.name}</h1>
-          <div className="screen-sub num">
-            {formatTripRange(trip)}
-            {trip.travelers.length > 1 && ` · 동행 ${trip.travelers.length}명`}
-            {share !== null && (share.syncing ? ' · 맞추는 중…' : ' · 공유 중')}
-          </div>
-        </div>
-        {share !== null && (
-          <button type="button" className="icon-button" aria-label="동행자와 맞추기" disabled={share.syncing} onClick={share.sync}>
-            <Icon name="sync" />
-          </button>
-        )}
-        <Link to={`/trips/${trip.id}/edit`} className="icon-button" aria-label="여행 편집">
-          <Icon name="edit" />
-        </Link>
-      </header>
+      <TripBar trip={trip} />
       {share !== null && share.error !== null && (
         <div className="notice" role="alert">
           {share.error}

@@ -22,6 +22,7 @@ import { LoadError, Loading } from '../ui/Status.tsx'
 import { useDaySwipe } from '../ui/useDaySwipe.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { useLongPressDrag } from '../ui/useLongPressDrag.ts'
+import { PinnedHero } from '../ui/stickyHero.tsx'
 import { DayMap, useDayMapOpen } from './DayMap.tsx'
 import { expenseLabel, ExpenseRow, totalText } from './expenseParts.tsx'
 import NoticeDialog from './NoticeDialog.tsx'
@@ -355,7 +356,7 @@ export default function ScheduleScreen(): React.JSX.Element {
 
   return (
     <>
-      <div className={`hero hero-schedule ${heroArtClass(trip)}`.trim()}>
+      <PinnedHero className={`hero hero-schedule ${heroArtClass(trip)}`.trim()}>
         <TripHeader trip={trip} />
         {/* 날짜가 없어 칩이 없어도 칩 줄 자리를 남겨 머리 높이가 다른 여행과 같다 */}
         {tabs.length === 0 && (
@@ -379,7 +380,7 @@ export default function ScheduleScreen(): React.JSX.Element {
             ))}
           </div>
         )}
-      </div>
+      </PinnedHero>
 
       <main className="screen-body schedule-body" ref={areaRef as React.RefObject<HTMLElement>}>
         {state.status === 'loading' && <Loading />}

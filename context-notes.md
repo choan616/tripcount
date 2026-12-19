@@ -575,3 +575,9 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 2026-12-19 11:27 choan '배포' → main b9ac849 fast-forward, 테스트 505개·빌드 다시 통과, Actions run 50431771726 성공. 아이폰 확인 남음.
 
 - 2026-12-19 11:31 choan '배포' → D-109 지출 입력 시간 휠 main 8104183 fast-forward, 테스트 505개·빌드 통과, Actions run 50432174245 성공. 아이폰 확인 남음.
+
+## 붙는 머리 (D-110, 2026-12-19)
+- PinnedHero(통째 sticky)와 TallHero(얇은 줄) 둘. 화면들은 hero div 를 이 컴포넌트로 바꿨고 TripShell 은 TripBar(막대만)를 내보내 얇은 줄에 쓴다. 지출 편집은 bar 를 변수로 두 번 그린다.
+- 얇은 줄이 보이는 조건: 머리 안 .hero-bar 아래가 얇은 줄 .hero-bar 아래보다 1px 넘게 위(miniShown). 둘 다 위 여백이 같아 스크롤을 시작하면 바로 나타난다. 숨었을 땐 inert + aria-hidden.
+- 화면 미리보기 없음(컨테이너에 브라우저 없음, playwright 크롬 받기 막힘). 아이폰 확인 필요.
+

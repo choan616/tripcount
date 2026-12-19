@@ -18,6 +18,7 @@ import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
+import { PinnedHero } from '../ui/stickyHero.tsx'
 import { CURRENT, shortBuild } from '../pwa/version.ts'
 import BackupSection from './BackupSection.tsx'
 import { JoinShareSection } from './JoinShare.tsx'
@@ -203,7 +204,7 @@ export default function SettingsScreen(): React.JSX.Element {
 
   return (
     <div className="screen">
-      <div className="hero hero-entry">
+      <PinnedHero className="hero hero-entry">
         <header className="hero-bar">
           <button type="button" className="icon-button" aria-label="뒤로" onClick={back}>
             <Icon name="back" />
@@ -211,7 +212,7 @@ export default function SettingsScreen(): React.JSX.Element {
           <h1 className="screen-title">설정</h1>
           <span className="icon-button-spacer" />
         </header>
-      </div>
+      </PinnedHero>
 
       <main className="screen-body settings-body">
         <BackupSection />
