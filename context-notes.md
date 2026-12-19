@@ -544,3 +544,10 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - D-101 choan '배포'로 main 89d9671 배포(Actions run 50246155444 성공). 폰 확인은 아직.
 - 2026-12-18 16:16 choan 아이폰(iOS 27.2.1)에서 시스템 햅틱을 켜도 진동이 안 옴. ios-haptics README 3.1.1 에 switch 요령은 iOS 17.4~26.4 에서만, 26.5 에서 막혔다고 적혀 있어 그 탓으로 봄(애플·WebKit 쪽 글로는 확인 못 함). choan '빼기'로 아이폰 갈래를 빼고 vibrate 만 남김(D-102).
 - 2026-12-18 16:23 choan '배포' → main 2f32693 fast-forward, 테스트 495개·빌드 다시 통과, Actions run 50247666617 성공. 안드로이드 진동 확인 남음.
+
+## 리스본·타이베이·바르셀로나·뉴욕 머리 그림 (D-103, 2026-12-19)
+- choan 이 zip 으로 보낸 낮(RGBA 투명)·밤(RGB, 바탕 #1A263D, 별 있음) 8장, 1290x690. 프로젝트 파일 tripcount-theme/landmark-v2/.
+- 낮: #F5EEE4 위에 alpha_composite → webp q80 method 6. 밤: 그대로 webp q80 method 6. 파일 이름은 lisbon·taipei·barcelona·new-york.
+- 머리 미리보기(브라우저 렌더 아님, cover·오른쪽 가운데 흉내): 프로젝트 파일 tripcount-theme/landmark-v2-hero-preview.png. 랜드마크가 오른쪽 맞추기·편집 원 왼쪽에 서고 날짜 칩 줄 위에서 끝난다.
+- theme.test 의 '랜드마크 없는 나라' 예시를 PT·TW 에서 FR·TH 로 바꿨다.
+

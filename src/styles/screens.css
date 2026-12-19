@@ -41,6 +41,18 @@
 .hero.hero-art-sydney {
   background-image: url('../assets/theme/sydney.webp');
 }
+.hero.hero-art-lisbon {
+  background-image: url('../assets/theme/lisbon.webp');
+}
+.hero.hero-art-taipei {
+  background-image: url('../assets/theme/taipei.webp');
+}
+.hero.hero-art-barcelona {
+  background-image: url('../assets/theme/barcelona.webp');
+}
+.hero.hero-art-new-york {
+  background-image: url('../assets/theme/new-york.webp');
+}
 .hero.hero-art-default-map {
   background-image: url('../assets/theme/default-map.webp');
 }
@@ -71,6 +83,18 @@
 }
 .night .hero.hero-art-sydney {
   background-image: url('../assets/theme/sydney-night.webp');
+}
+.night .hero.hero-art-lisbon {
+  background-image: url('../assets/theme/lisbon-night.webp');
+}
+.night .hero.hero-art-taipei {
+  background-image: url('../assets/theme/taipei-night.webp');
+}
+.night .hero.hero-art-barcelona {
+  background-image: url('../assets/theme/barcelona-night.webp');
+}
+.night .hero.hero-art-new-york {
+  background-image: url('../assets/theme/new-york-night.webp');
 }
 .night .hero.hero-art-default-map {
   background-image: url('../assets/theme/default-map-night.webp');

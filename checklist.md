@@ -7,7 +7,7 @@
 ## 사용자가 할 일
 
 - [ ] 영수증이 더 생기면 `bench/receipts/`에 넣고 `bench/truth.csv`에 정답을 더한다. 단계 0 은 12장으로 쟀다(목표 20장). 교통 영수증이 하나도 없다
-- [ ] 여행지 랜드마크 그림(리스본·타이베이 등)을 1290x690 으로 만든다. 오른쪽 가운데 높이에 그리고 왼쪽·위아래는 비운다(D-83·84). 받으면 `src/assets/theme/` 에 webp 로 넣고 `src/trip/theme.ts` 표에 나라를 잇는다. 밤 판도 프로젝트 파일 tripcount-theme/night.py 로 만들어 `<이름>-night.webp` 로 넣고 screens.css 에 낮·밤 줄을 단다(D-88)
+- [ ] 랜드마크 그림을 더 만들면(1290x690, 오른쪽 가운데 높이, 왼쪽·위아래 비움, D-83·84) `src/assets/theme/` 에 webp 로 넣고 `src/trip/theme.ts` 표에 나라를 잇는다. 밤 판이 없으면 프로젝트 파일 tripcount-theme/night.py 로 만들어 `<이름>-night.webp` 로 넣고 screens.css 에 낮·밤 줄을 단다(D-88). 지금 있는 나라: JP·AU·PT·TW·ES·US(D-103)
 - [ ] 동행자가 로그인할 수 있게 OAuth 게시 상태를 프로덕션으로 바꾸거나 동행자 구글 계정을 테스트 사용자로 넣는다. 테스트 상태면 동의가 7일 뒤 풀린다
 - [ ] ExchangeRate-API 키는 배포에 넣지 않는다(choan 2026-12-12). 쓰려면 로컬 `.env.local`의 `VITE_EXCHANGERATE_API_KEY=`에만 적는다. Vite 는 이 값을 빌드 JS 에 그대로 넣으므로, 키가 든 로컬 빌드(dist)는 배포하지 않는다. Actions 배포에는 이 변수를 넘기지 않는다
 

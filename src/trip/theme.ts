@@ -5,6 +5,10 @@ import type { Trip } from '../db/schema.ts'
 const LANDMARK_ART: Readonly<Record<string, string>> = {
   JP: 'kobe',
   AU: 'sydney',
+  PT: 'lisbon',
+  TW: 'taipei',
+  ES: 'barcelona',
+  US: 'new-york',
 }
 
 /** 랜드마크 그림이 없는 나라에 쓰는 기본 그림. 순서를 바꾸면 이미 있는 여행의 그림이 바뀐다 */
