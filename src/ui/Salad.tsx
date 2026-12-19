@@ -35,7 +35,7 @@ const LIME_RAYS = [0, 60, 120, 180, 240, 300].map((a) => {
 
 /**
  * 테마별 친구. 셋을 다 그려 두고 tokens 의 <html data-theme> 에 따라 CSS 가 하나만 보인다
- * (먹·라임 라임이, 숲 아보카도, 와인 래디시). 테마를 바꾸면 다시 그리지 않아도 바로 바뀐다.
+ * (라임 라임이, 숲 아보카도, 와인 래디시). 테마를 바꾸면 다시 그리지 않아도 바로 바뀐다.
  * 캐릭터 색은 랜드마크처럼 제 색이라 테마 토큰을 쓰지 않는다
  */
 export function Mascot({ className = '' }: { className?: string }): React.JSX.Element {

@@ -1801,6 +1801,10 @@ body:has(.has-fab):has(.update-banner) .toast-region {
 .field-hint.rate-hint {
   margin: 8px 0 0;
 }
+/* 테마 칸 아래 설명 — 공통 .field-hint 의 -8px 이 칸 테두리에 글자를 붙여서 띄운다 (D-114) */
+.field-hint.theme-hint {
+  margin: 10px 0 0;
+}
 
 /* 지출 추가 메뉴 — 추가 버튼 둘레 사분원(왼쪽·왼쪽 위·위)에 흰 동그라미 셋이 펼쳐진다 (D-93).
    이름표 띠를 따로 달지 않고 동그라미 안 아이콘 밑에 작은 글자로만 둔다. 튀지 않고 차례로 미끄러진다 */

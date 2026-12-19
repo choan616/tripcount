@@ -173,7 +173,7 @@ function ThemeSection(): React.JSX.Element {
           </button>
         ))}
       </div>
-      <p className="field-hint">이 폰에서만 바뀌어요. 동행자 폰은 각자 고를 수 있어요.</p>
+      <p className="field-hint theme-hint">이 폰에서만 바뀌어요. 동행자 폰은 각자 고를 수 있어요.</p>
     </section>
   )
 }

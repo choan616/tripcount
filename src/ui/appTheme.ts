@@ -1,4 +1,4 @@
-// 앱 테마(먹·라임 / 숲 / 와인) 고르기와 저장 — <html data-theme> 로 tokens.css 의 테마 블록을 켠다 (D-111)
+// 앱 테마(라임 / 숲 / 와인) 고르기와 저장 — <html data-theme> 로 tokens.css 의 테마 블록을 켠다 (D-111, 이름 D-114)
 
 export type AppThemeId = 'lime' | 'forest' | 'berry'
 
@@ -12,7 +12,7 @@ export interface AppTheme {
 }
 
 export const APP_THEMES: readonly AppTheme[] = [
-  { id: 'lime', name: '먹 · 라임', swatch: ['#F1F2EE', '#1D2024', '#C5EA55'], themeColor: '#F1F2EE' },
+  { id: 'lime', name: '라임', swatch: ['#F1F2EE', '#1D2024', '#C5EA55'], themeColor: '#F1F2EE' },
   { id: 'forest', name: '숲', swatch: ['#E7EEE8', '#1E5A45', '#E3A400'], themeColor: '#E7EEE8' },
   { id: 'berry', name: '와인', swatch: ['#F2EDF0', '#7D2452', '#C2477F'], themeColor: '#F2EDF0' },
 ]
