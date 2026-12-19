@@ -596,3 +596,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 2026-12-19 16:29 choan '배포' → D-113 샐러드 꾸밈(테마별 친구·토핑) main 3248dd5, 테스트 515개·빌드 통과, Actions run 50460076590 completed	success. 실제 화면 확인(브라우저 없어 못 봄)·아이폰 확인 남음.
 - 2026-12-19 16:37 choan '배포' → D-114 테마 설명 간격·'라임' 이름 main b4bd1e3, 테스트 515개·빌드 통과, Actions run 50460818106 completed	success. 폰 확인은 checklist 테마 섹션.
 - 2026-12-19 16:52 choan '배포' → D-115 일정 날짜 밀기 뒤 새 날 맨 위 보이기 main 708aa1f, 테스트 518개·빌드 통과, Actions run 50461856979 completed	success. 폰 확인은 checklist D-115 항목.
+- 2026-12-19 16:55 choan '배포' → D-116 네 탭 머리 높이 150px 맞추기(결산·정산 고르기는 본문으로) main 7f38501, 테스트 518개·빌드 통과, Actions run 50462338033 completed	success. 폰 확인은 checklist D-116 항목.
