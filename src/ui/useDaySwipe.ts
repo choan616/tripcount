@@ -1,6 +1,6 @@
 // S3 일정 목록을 옆으로 밀어 앞날·다음 날로 넘긴다. 앞뒤 날 내용이 옆에 붙은 채 손가락을 따라 움직이고, 넘기면 옆 날이 제자리까지 미끄러져 들어온다 (D-91·92)
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { swipeAxis, swipeOffset, swipeStep } from '../schedule/swipe.ts'
+import { scrollUpAfterSwipe, swipeAxis, swipeOffset, swipeStep } from '../schedule/swipe.ts'
 
 /** 화면 가장자리에서 시작한 밀기는 받지 않는다(안드로이드 뒤로 가기 동작과 겹치지 않게) */
 const EDGE_PX = 12
@@ -44,6 +44,16 @@ export function useDaySwipe<K>(opts: Options<K>): {
       delete el.dataset.swiping
     }
     busy.current = false
+  }
+
+  // 내려 본 채로 넘기면 새 날이 중간부터 보인다. 그리기 전에 새 날 맨 위가 붙은 머리(D-110) 바로 아래 오게 올린다
+  const showTop = (): void => {
+    const area = areaRef.current
+    const root = document.getElementById('root')
+    if (area === null || root === null) return
+    const pad = Number.parseFloat(getComputedStyle(root).scrollPaddingTop) || 0
+    const up = scrollUpAfterSwipe(area.getBoundingClientRect().top, root.getBoundingClientRect().top + pad)
+    if (up > 0) root.scrollTop -= up
   }
 
   useEffect(() => {
@@ -169,6 +179,7 @@ export function useDaySwipe<K>(opts: Options<K>): {
     if (committing.current) {
       committing.current = false
       reset()
+      showTop()
     } else if (busy.current) {
       // 미는 도중 칩을 누른 경우
       reset()

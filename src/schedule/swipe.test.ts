@@ -1,7 +1,7 @@
 // 일정 날짜 넘기기 판단(방향 잠그기·저항·넘기기·옆 칩) 테스트
 import { describe, expect, it } from 'vitest'
 import type { DayTab } from './days.ts'
-import { neighborTabKey, swipeAxis, swipeOffset, swipeStep } from './swipe.ts'
+import { neighborTabKey, scrollUpAfterSwipe, swipeAxis, swipeOffset, swipeStep } from './swipe.ts'
 
 describe('swipeAxis', () => {
   it('짧은 움직임은 아직 정하지 않는다', () => {
@@ -65,5 +65,18 @@ describe('neighborTabKey', () => {
     expect(neighborTabKey(tabs, 'prep', -1)).toBeNull()
     expect(neighborTabKey(tabs, 'outside', 1)).toBeNull()
     expect(neighborTabKey(tabs, null, 1)).toBeNull()
+  })
+})
+
+describe('scrollUpAfterSwipe', () => {
+  it('새 날 맨 위가 머리 밑에 숨어 있으면 그만큼 올린다', () => {
+    expect(scrollUpAfterSwipe(-420, 140)).toBe(560)
+  })
+  it('이미 머리 바로 아래면 그대로', () => {
+    expect(scrollUpAfterSwipe(140, 140)).toBe(0)
+    expect(scrollUpAfterSwipe(139.5, 140)).toBe(0)
+  })
+  it('맨 위가 머리보다 아래 있어도 내리지 않는다', () => {
+    expect(scrollUpAfterSwipe(300, 140)).toBe(0)
   })
 })

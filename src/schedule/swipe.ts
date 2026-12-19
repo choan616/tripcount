@@ -43,3 +43,11 @@ export function neighborTabKey(tabs: readonly DayTab[], key: DayTabKey | null, s
   if (i < 0) return null
   return tabs[i + step]?.key ?? null
 }
+
+/**
+ * 날짜를 넘긴 뒤 스크롤을 얼마나 올릴지. 새 날 내용 맨 위(contentTop)가 붙은 머리 아래(viewTop, 스크롤 상자 위 + 머리 높이)보다
+ * 위로 올라가 있으면 그 차이만큼 올린다. 이미 보이면 0 — 아래로 내리지는 않는다
+ */
+export function scrollUpAfterSwipe(contentTop: number, viewTop: number): number {
+  return contentTop < viewTop - 1 ? Math.round(viewTop - contentTop) : 0
+}
