@@ -552,3 +552,10 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - theme.test 의 '랜드마크 없는 나라' 예시를 PT·TW 에서 FR·TH 로 바꿨다.
 
 - 2026-12-19 10:53 choan '배포해' → main d1e6123 fast-forward, 테스트 495개·빌드 다시 통과, Actions run 50428207273 성공. 아이폰에서 네 나라 머리 확인 남음.
+
+## 2026-12-19 영수증 시간 휠·계산기 모서리·지출/결산 머리 높이 (D-104~106)
+- 영수증 확인 시간 칸을 TimeField 로(className 을 받게 함). 못 읽은 시간도 사진 찍은 시각(fallbackStamp)이 들어 있어 빈 칸은 드물고, 비면 12:00 에서 연다.
+- 계산기 자판(.keypad-sheet) 위 모서리 0, 시간 휠 시트(.time-sheet)는 16px 유지.
+- 지출·결산 머리는 합계 줄을 늘 둔다. 읽는 중엔 visibility hidden 자리.
+- 화면 미리보기 없음(작업 컨테이너에 브라우저 없음).
+- 2026-12-19 11:15 choan '배포' → main 9139e72 fast-forward, 테스트 496개·빌드 통과, Actions run 50430533018 성공. 아이폰 확인 남음.
