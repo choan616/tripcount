@@ -2994,6 +2994,38 @@ input[readonly][inputmode='none'] {
   border: 0;
   background: transparent;
 }
+/* 새 항목 함께·나만 칩: 누를 자리는 44px, 보이는 칩은 작게 (D-107) */
+.packing-share {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap);
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-sub);
+  font-size: var(--size-sub);
+}
+.packing-share svg {
+  flex: none;
+}
+.packing-share.is-mine {
+  color: var(--ink);
+  font-weight: 600;
+}
+/* 나만 항목 표시: 글 끝에 작은 테두리 꼬리표 */
+.packing-mine-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  color: var(--ink-sub);
+  font-size: 12px;
+  line-height: 18px;
+  vertical-align: 1px;
+}
 .packing-add-button {
   color: var(--accent-strong);
 }

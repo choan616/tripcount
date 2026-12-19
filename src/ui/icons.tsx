@@ -10,7 +10,7 @@
 // ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 // THIS SOFTWARE.
 // chevron-*, calendar, check, plus, trash, x 는 Feather 에서 왔다: MIT License, Copyright (c) 2013-present Cole Bemis.
-type IconName = 'back' | 'settings' | 'edit' | 'plus' | 'map' | 'route' | 'calendar' | 'list' | 'chart' | 'up' | 'down' | 'trash' | 'close' | 'camera' | 'image' | 'pen' | 'sync' | 'send' | 'check' | 'move' | 'checklist' | 'backspace'
+type IconName = 'back' | 'settings' | 'edit' | 'plus' | 'map' | 'route' | 'calendar' | 'list' | 'chart' | 'up' | 'down' | 'trash' | 'close' | 'camera' | 'image' | 'pen' | 'sync' | 'send' | 'check' | 'move' | 'checklist' | 'backspace' | 'user' | 'users'
 
 /** 앱 이름 → Lucide 아이콘. 주석은 Lucide 이름 */
 const PATHS: Record<IconName, React.JSX.Element> = {
@@ -95,6 +95,21 @@ const PATHS: Record<IconName, React.JSX.Element> = {
   checklist: <path d="M13 5h8M13 12h8M13 19h8M3 17l2 2 4-4M3 7l2 2 4-4" />,
   // delete (계산기 자판 한 글자 지우기)
   backspace: <path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM12 9l6 6M18 9l-6 6" />,
+  // user
+  user: (
+    <>
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </>
+  ),
+  // users
+  users: (
+    <>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </>
+  ),
 }
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }): React.JSX.Element {

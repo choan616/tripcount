@@ -14,6 +14,7 @@ import {
   moveChecklistItem,
   renameChecklistGroup,
   setChecklistDone,
+  setChecklistMine,
   sortChecklist,
 } from './checklist.ts'
 import { closeTripCountDB, DB_NAME, openTripCountDB, type TripCountDatabase } from './index.ts'
@@ -70,6 +71,19 @@ describe('준비물 체크리스트', () => {
     await setChecklistDone(db, 'c1', false)
     expect((await db.get('checklistItems', 'c1'))?.done).toBe(false)
     await setChecklistDone(db, 'nope', true)
+    expect(await db.get('checklistItems', 'nope')).toBeUndefined()
+  })
+
+  it("'나만' 항목으로 넣고, 함께·나만을 바꿀 수 있다. 없는 항목은 그냥 넘어간다 (D-107)", async () => {
+    await addChecklistItems(db, 't1', ['양말'], ctx, undefined, true)
+    await addChecklistItems(db, 't1', ['어댑터'], ctx)
+    expect((await db.get('checklistItems', 'c1'))?.mine).toBe(true)
+    expect(await db.get('checklistItems', 'c2')).not.toHaveProperty('mine')
+    await setChecklistMine(db, 'c1', false)
+    expect(await db.get('checklistItems', 'c1')).not.toHaveProperty('mine')
+    await setChecklistMine(db, 'c2', true)
+    expect((await db.get('checklistItems', 'c2'))?.mine).toBe(true)
+    await setChecklistMine(db, 'nope', true)
     expect(await db.get('checklistItems', 'nope')).toBeUndefined()
   })
 

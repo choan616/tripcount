@@ -1,4 +1,4 @@
-// 여행 준비물 체크리스트와 그룹 읽기·쓰기 (F-18, D-85). 공유 여행에서는 항목·그룹이 하나씩 맞춰진다
+// 여행 준비물 체크리스트와 그룹 읽기·쓰기 (F-18, D-85). 공유 여행에서는 항목·그룹이 하나씩 맞춰지고, '나만' 항목은 이 기기에만 둔다 (D-107)
 import type { TripCountDatabase } from './index.ts'
 import type { ChecklistGroup, ChecklistItem } from './schema.ts'
 
@@ -37,13 +37,14 @@ export async function loadChecklist(db: TripCountDatabase, tripId: string): Prom
   return { groups: sortChecklist(groups), items: sortChecklist(items) }
 }
 
-/** 글을 다듬어 끝에 붙인다. 빈 글은 건너뛴다. 그룹이 없으면 '기타'다. 붙인 항목을 돌려준다 */
+/** 글을 다듬어 끝에 붙인다. 빈 글은 건너뛴다. 그룹이 없으면 '기타'다. mine 이면 '나만' 항목이다. 붙인 항목을 돌려준다 */
 export async function addChecklistItems(
   db: TripCountDatabase,
   tripId: string,
   texts: readonly string[],
   ctx: { now: string; newId: () => string },
   groupId?: string,
+  mine = false,
 ): Promise<ChecklistItem[]> {
   const tx = db.transaction('checklistItems', 'readwrite')
   const existing = await tx.store.index('by-trip').getAll(tripId)
@@ -54,6 +55,7 @@ export async function addChecklistItems(
     if (text === '') continue
     const item: ChecklistItem = { id: ctx.newId(), tripId, text, done: false, order: ++order, createdAt: ctx.now }
     if (groupId !== undefined) item.groupId = groupId
+    if (mine) item.mine = true
     await tx.store.put(item)
     added.push(item)
   }
@@ -140,6 +142,20 @@ export async function moveChecklistItem(db: TripCountDatabase, id: string, group
   if (item !== undefined && item.groupId !== groupId) {
     const { groupId: _drop, ...rest } = item
     await tx.store.put(groupId === undefined ? rest : { ...rest, groupId })
+  }
+  await tx.done
+}
+
+/**
+ * '나만'(이 기기에만)과 '함께'(공유)를 바꾼다. 다른 기기에서 지워졌으면 아무것도 하지 않는다.
+ * 함께 → 나만이면 동행자 폰의 항목은 그대로 남고 이 폰에서만 따로 챙긴다. 나만 → 함께면 다음 맞추기에서 동행자 폰에 들어간다
+ */
+export async function setChecklistMine(db: TripCountDatabase, id: string, mine: boolean): Promise<void> {
+  const tx = db.transaction('checklistItems', 'readwrite')
+  const item = await tx.store.get(id)
+  if (item !== undefined && (item.mine === true) !== mine) {
+    const { mine: _drop, ...rest } = item
+    await tx.store.put(mine ? { ...rest, mine: true } : rest)
   }
   await tx.done
 }

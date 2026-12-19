@@ -164,6 +164,8 @@ export interface ChecklistItem {
   done: boolean
   /** 묶인 그룹. 없거나 그룹이 지워졌으면 '기타'에 보인다 */
   groupId?: string
+  /** '나만' 챙기는 것. 이 기기에만 있고 공유 파일에 올리지 않는다. 없으면 '함께'(공유 여행에서 두 폰이 같이 보고 같이 체크) (D-107) */
+  mine?: true
   /** 여행 안에서의 순서. 새 항목은 끝에 붙는다 */
   order: number
   createdAt: IsoDateTime

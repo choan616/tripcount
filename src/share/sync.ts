@@ -165,9 +165,13 @@ export async function stopSharing(db: TripCountDatabase, tripId: string): Promis
 
 /**
  * 공유할 기록 — 여행, 일정, 지출, 준비물과 그 그룹(D-85), 그리고 그 지출이 쓰는 사용자 분류.
- * 영수증 사진은 넣지 않는다(D-48). 기본 분류는 모든 기기에 같은 id 로 있으니 넣지 않는다
+ * 영수증 사진은 넣지 않는다(D-48). 기본 분류는 모든 기기에 같은 id 로 있으니 넣지 않는다.
+ * '나만' 준비물(D-107)은 넣지 않고 그 키를 mineKeys 로 따로 돌려준다
  */
-export async function readTripRecords(db: TripCountDatabase, tripId: string): Promise<{ trip: Trip | undefined; records: LocalRecord[] }> {
+export async function readTripRecords(
+  db: TripCountDatabase,
+  tripId: string,
+): Promise<{ trip: Trip | undefined; records: LocalRecord[]; mineKeys: Set<string> }> {
   const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'categories', 'checklistItems', 'checklistGroups'], 'readonly')
   const range = tripRange(tripId)
   const [trip, schedule, expenses, categories, checklist, checklistGroups] = await Promise.all([
@@ -179,17 +183,29 @@ export async function readTripRecords(db: TripCountDatabase, tripId: string): Pr
     tx.objectStore('checklistGroups').index('by-trip').getAll(tripId),
   ])
   await tx.done
-  if (trip === undefined) return { trip, records: [] }
+  if (trip === undefined) return { trip, records: [], mineKeys: new Set() }
   const used = new Set(expenses.map((e) => e.categoryId))
+  const mineKeys = new Set(checklist.filter((c) => c.mine === true).map((c) => entryKey('checklist', c.id)))
   const records: LocalRecord[] = [
     { kind: 'trip', id: trip.id, data: trip },
     ...schedule.map((s): LocalRecord => ({ kind: 'schedule', id: s.id, data: s })),
     ...expenses.map((e): LocalRecord => ({ kind: 'expense', id: e.id, data: e })),
-    ...checklist.map((c): LocalRecord => ({ kind: 'checklist', id: c.id, data: c })),
+    ...checklist.filter((c) => c.mine !== true).map((c): LocalRecord => ({ kind: 'checklist', id: c.id, data: c })),
     ...checklistGroups.map((g): LocalRecord => ({ kind: 'checklistGroup', id: g.id, data: g })),
     ...categories.filter((c) => !c.isDefault && used.has(c.id)).map((c): LocalRecord => ({ kind: 'category', id: c.id, data: c })),
   ]
-  return { trip, records }
+  return { trip, records, mineKeys }
+}
+
+/**
+ * '나만' 항목의 키를 기준에서 뺀다. 함께였다가 나만이 된 항목이 이 기기에서 '사라진 것'으로 보여
+ * 지운 표시가 올라가면 동행자 폰에서도 지워지기 때문이다. 기준에 없으니 지운 표시도, 새 꼬리표도 생기지 않는다
+ */
+function withoutMine(base: BaseEntries, mineKeys: ReadonlySet<string>): BaseEntries {
+  if (mineKeys.size === 0) return base
+  const out: BaseEntries = {}
+  for (const [key, entry] of Object.entries(base)) if (!mineKeys.has(key)) out[key] = entry
+  return out
 }
 
 /** 공유 파일에서 온 내용이 이 여행의 것인지. 다른 여행이나 기본 분류를 덮어쓰지 못하게 막는다 */
@@ -236,6 +252,12 @@ async function applyEntries(
   for (const [key, entry] of Object.entries(merged)) {
     const store = stores[entry.kind]
     const current: unknown = await store.get(entry.id)
+    // 이 기기의 '나만' 항목은 공유 쪽 내용(동행자가 고치거나 지운 것)으로 덮지 않고 기준에서도 뺀다.
+    // 나중에 '함께'로 돌리면 기준에 없어 새 꼬리표가 붙고, 그사이 동행자가 지웠어도 다시 올라간다 (D-107)
+    if (entry.kind === 'checklist' && (current as ChecklistItem | undefined)?.mine === true) {
+      delete base[key]
+      continue
+    }
     const currentH = current === undefined ? undefined : fingerprint(current)
     if (currentH !== snapshot.get(key)) {
       // 맞추는 사이에 이 기기에서 바뀌었다
@@ -336,10 +358,10 @@ async function syncWithLink(db: TripCountDatabase, drive: ShareDrive, link: Shar
     const { text, version } = await drive.read(link.fileId)
     const remote = parseSharedFile(text)
     if (remote.tripId !== link.tripId) throw new ShareFormatError('다른 여행의 파일이에요')
-    const { trip, records } = await readTripRecords(db, link.tripId)
+    const { trip, records, mineKeys } = await readTripRecords(db, link.tripId)
     if (trip === undefined) throw new Error('이 기기에서 여행을 찾지 못했어요')
     const clock = nextClock(options.now(), maxClock(link.base, remote.entries))
-    const local = localEntries(records, link.base, clock, deviceId)
+    const local = localEntries(records, withoutMine(link.base, mineKeys), clock, deviceId)
     const merged = mergeEntries(local, remote.entries)
     let wrote = false
     if (!sameEntries(merged, remote.entries)) {

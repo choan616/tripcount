@@ -1,4 +1,4 @@
-// 준비물 체크리스트 — 여행마다 챙길 것을 그룹으로 나눠 적고 체크하고 다른 그룹으로 옮긴다. 그룹 안에서 안 챙긴 것을 위, 챙긴 것을 아래에 둔다 (F-18, D-85)
+// 준비물 체크리스트 — 여행마다 챙길 것을 그룹으로 나눠 적고 체크하고 다른 그룹으로 옮긴다. 그룹 안에서 안 챙긴 것을 위, 챙긴 것을 아래에 둔다. 항목마다 '함께'(공유)와 '나만'(이 폰에만)을 고른다 (F-18, D-85, D-107)
 import { useEffect, useState } from 'react'
 import {
   addChecklistGroup,
@@ -11,6 +11,7 @@ import {
   moveChecklistItem,
   renameChecklistGroup,
   setChecklistDone,
+  setChecklistMine,
 } from '../db/checklist.ts'
 import { openTripCountDB } from '../db/index.ts'
 import type { ChecklistGroup, ChecklistItem } from '../db/schema.ts'
@@ -31,6 +32,10 @@ function nowLocal(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+/** ⇄ 고르기 창에서 함께·나만을 바꾸는 값. 그룹 id 와 겹치지 않는다 */
+const TOGETHER = '@together'
+const MINE = '@mine'
+
 /** 옮길 곳. id ''는 '기타' */
 interface MoveTarget {
   id: string
@@ -41,32 +46,49 @@ interface RowProps {
   item: ChecklistItem
   onToggle: () => void
   onDelete: () => void
-  /** 지금 그룹 id('' = 기타)와 옮길 곳. 그룹이 하나도 없으면 옮길 곳이 없어 버튼을 숨긴다 */
-  move?: { current: string; targets: readonly MoveTarget[]; onMove: (id: string) => void }
+  /** 지금 그룹 id('' = 기타)와 옮길 곳. 그룹이 하나뿐이면 그룹 목록은 빼고 함께·나만만 고른다 */
+  move: { current: string; targets: readonly MoveTarget[]; onMove: (id: string) => void }
+  onMine: (mine: boolean) => void
 }
 
-function CheckRow({ item, onToggle, onDelete, move }: RowProps): React.JSX.Element {
+function CheckRow({ item, onToggle, onDelete, move, onMine }: RowProps): React.JSX.Element {
+  const mine = item.mine === true
+  const pick = (value: string): void => {
+    if (value === TOGETHER || value === MINE) {
+      if ((value === MINE) !== mine) onMine(value === MINE)
+    } else move.onMove(value)
+  }
   return (
     <li className={item.done ? 'packing-row is-done' : 'packing-row'}>
       <button type="button" role="checkbox" aria-checked={item.done} className="packing-toggle" onClick={onToggle}>
         <span className="packing-box" aria-hidden="true">
           {item.done && <Icon name="check" size={16} />}
         </span>
-        <span className="packing-text">{item.text}</span>
+        <span className="packing-text">
+          {item.text}
+          {mine && <span className="packing-mine-tag">나만</span>}
+        </span>
       </button>
-      {move !== undefined && (
-        // 아이폰 기본 고르기 창으로 그룹을 고른다. 투명한 select 를 아이콘 위에 덮는다
-        <label className="icon-button packing-move">
-          <Icon name="move" size={18} />
-          <select aria-label={`${item.text} 다른 그룹으로 옮기기`} value={move.current} onChange={(e) => move.onMove(e.target.value)}>
-            {move.targets.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      {/* 아이폰 기본 고르기 창으로 그룹과 함께·나만을 고른다. 투명한 select 를 아이콘 위에 덮는다 */}
+      <label className="icon-button packing-move">
+        <Icon name="move" size={18} />
+        <select aria-label={`${item.text} 옮기기, 함께·나만 바꾸기`} value={move.current} onChange={(e) => pick(e.target.value)}>
+          {move.targets.length > 1 && (
+            <optgroup label="그룹">
+              {move.targets.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          {move.targets.length <= 1 && <option value={move.current}>{move.targets[0]?.name ?? OTHER}</option>}
+          <optgroup label="누가 챙기나">
+            <option value={TOGETHER}>{mine ? '함께 챙기기(동행자와 공유)' : '✓ 함께 챙기기(동행자와 공유)'}</option>
+            <option value={MINE}>{mine ? '✓ 나만 챙기기(이 폰에만)' : '나만 챙기기(이 폰에만)'}</option>
+          </optgroup>
+        </select>
+      </label>
       <button type="button" className="icon-button packing-delete" aria-label={`${item.text} 지우기`} onClick={onDelete}>
         <Icon name="close" size={18} />
       </button>
@@ -74,8 +96,8 @@ function CheckRow({ item, onToggle, onDelete, move }: RowProps): React.JSX.Eleme
   )
 }
 
-/** 그룹 맨 아래 적는 줄. 글을 적으면 + 버튼이 살아난다 */
-function AddRow({ groupName, onAdd }: { groupName: string; onAdd: (text: string) => void }): React.JSX.Element {
+/** 그룹 맨 아래 적는 줄. 글을 적으면 + 버튼이 살아난다. 함께·나만 칩을 누르면 새로 넣을 항목의 공유가 바뀐다(모든 그룹이 같이) */
+function AddRow({ groupName, onAdd, mine, onMine }: { groupName: string; onAdd: (text: string) => void; mine: boolean; onMine: () => void }): React.JSX.Element {
   const [draft, setDraft] = useState('')
   const submit = (e: React.FormEvent): void => {
     e.preventDefault()
@@ -94,6 +116,15 @@ function AddRow({ groupName, onAdd }: { groupName: string; onAdd: (text: string)
         enterKeyHint="done"
         maxLength={80}
       />
+      <button
+        type="button"
+        className={mine ? 'packing-share is-mine' : 'packing-share'}
+        aria-label={mine ? '새 항목은 나만 챙기기. 누르면 함께로' : '새 항목은 함께 챙기기. 누르면 나만으로'}
+        onClick={onMine}
+      >
+        <Icon name={mine ? 'user' : 'users'} size={15} />
+        {mine ? '나만' : '함께'}
+      </button>
       <button type="submit" className="icon-button packing-add-button" aria-label={`${groupName}에 넣기`} disabled={draft.trim() === ''}>
         <Icon name="plus" size={20} />
       </button>
@@ -111,15 +142,19 @@ interface GroupProps {
   onToggle: (item: ChecklistItem) => void
   onDelete: (item: ChecklistItem) => void
   onAdd: (text: string) => void
-  /** 옮길 곳. 비면 옮기기 버튼이 없다 */
+  /** 새로 넣을 항목이 '나만'인가 */
+  addMine: boolean
+  onAddMine: () => void
+  /** 옮길 곳 */
   targets: readonly MoveTarget[]
   onMove: (item: ChecklistItem, groupId: string) => void
+  onMine: (item: ChecklistItem, mine: boolean) => void
   /** 없으면 '기타'처럼 이름 고치기·지우기가 없다 */
   onRename?: (name: string) => void
   onRemove?: () => void
 }
 
-function GroupSection({ id, name, items, folded, onFold, onToggle, onDelete, onAdd, targets, onMove, onRename, onRemove }: GroupProps): React.JSX.Element {
+function GroupSection({ id, name, items, folded, onFold, onToggle, onDelete, onAdd, addMine, onAddMine, targets, onMove, onMine, onRename, onRemove }: GroupProps): React.JSX.Element {
   const [editing, setEditing] = useState<string | null>(null)
   const done = items.filter((i) => i.done)
   const ordered = [...items.filter((i) => !i.done), ...done]
@@ -176,12 +211,13 @@ function GroupSection({ id, name, items, folded, onFold, onToggle, onDelete, onA
                   item={item}
                   onToggle={() => onToggle(item)}
                   onDelete={() => onDelete(item)}
-                  {...(targets.length > 1 && { move: { current: id, targets, onMove: (to) => onMove(item, to) } })}
+                  move={{ current: id, targets, onMove: (to) => onMove(item, to) }}
+                  onMine={(mine) => onMine(item, mine)}
                 />
               ))}
             </ul>
           )}
-          <AddRow groupName={name} onAdd={onAdd} />
+          <AddRow groupName={name} onAdd={onAdd} mine={addMine} onMine={onAddMine} />
         </>
       )}
     </section>
@@ -229,6 +265,8 @@ export default function ChecklistScreen(): React.JSX.Element {
   // 접은 그룹. 이 화면에서만 기억한다
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
+  // 새로 넣을 항목을 '나만'으로. 처음엔 함께(지금까지와 같다). 이 화면에서만 기억한다
+  const [addMine, setAddMine] = useState(false)
   useEffect(() => {
     if (state.status !== 'ready') return
     setGroups(state.data.groups)
@@ -243,7 +281,7 @@ export default function ChecklistScreen(): React.JSX.Element {
 
   const add = (text: string, groupId: string | undefined): void => {
     write(async () => {
-      const added = await addChecklistItems(await openTripCountDB(), trip.id, [text], ctx(), groupId)
+      const added = await addChecklistItems(await openTripCountDB(), trip.id, [text], ctx(), groupId, addMine)
       setItems((list) => [...(list ?? []), ...added])
     }, '넣지 못했어요.')
   }
@@ -285,6 +323,21 @@ export default function ChecklistScreen(): React.JSX.Element {
       await moveChecklistItem(await openTripCountDB(), item.id, groupId)
       showToast(`'${item.text}' ${name}로 옮겼어요`)
     }, '옮기지 못했어요.')
+  }
+
+  const setMine = (item: ChecklistItem, mine: boolean): void => {
+    setItems(
+      (list) =>
+        list?.map((i) => {
+          if (i.id !== item.id) return i
+          const { mine: _drop, ...rest } = i
+          return mine ? { ...rest, mine: true } : rest
+        }) ?? null,
+    )
+    write(async () => {
+      await setChecklistMine(await openTripCountDB(), item.id, mine)
+      showToast(mine ? `'${item.text}' 나만 챙기기로 바꿨어요` : `'${item.text}' 함께 챙기기로 바꿨어요`)
+    }, '바꾸지 못했어요.')
   }
 
   const createGroup = (name: string): void => {
@@ -385,8 +438,11 @@ export default function ChecklistScreen(): React.JSX.Element {
                 onToggle={toggle}
                 onDelete={remove}
                 onAdd={(text) => add(text, group.id)}
+                addMine={addMine}
+                onAddMine={() => setAddMine((v) => !v)}
                 targets={targets}
                 onMove={moveItem}
+                onMine={setMine}
                 onRename={(name) => renameGroup(group, name)}
                 onRemove={() => removeGroup(group)}
               />
@@ -402,8 +458,11 @@ export default function ChecklistScreen(): React.JSX.Element {
                 onToggle={toggle}
                 onDelete={remove}
                 onAdd={(text) => add(text, undefined)}
+                addMine={addMine}
+                onAddMine={() => setAddMine((v) => !v)}
                 targets={targets}
                 onMove={moveItem}
+                onMine={setMine}
               />
             )}
 
