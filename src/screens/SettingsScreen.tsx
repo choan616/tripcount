@@ -13,6 +13,7 @@ import {
 } from '../db/categories.ts'
 import { buildTimeApiKey, type RateProvider } from '../rates/providers.ts'
 import { loadRateProvider, saveRateProvider } from '../rates/rates.ts'
+import { APP_THEMES, type AppThemeId, loadTheme, saveTheme } from '../ui/appTheme.ts'
 import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
@@ -142,6 +143,41 @@ function CategoryRow({
   )
 }
 
+/** 앱 테마 고르기 (D-111). 이 기기에만 저장한다 */
+function ThemeSection(): React.JSX.Element {
+  const [theme, setTheme] = useState<AppThemeId>(loadTheme)
+  return (
+    <section className="list-section">
+      <h2 className="section-title" id="theme-title">
+        테마
+      </h2>
+      <div role="radiogroup" aria-labelledby="theme-title" className="theme-choices">
+        {APP_THEMES.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="radio"
+            aria-checked={theme === t.id}
+            className="theme-choice"
+            onClick={() => {
+              saveTheme(t.id)
+              setTheme(t.id)
+            }}
+          >
+            <span className="theme-swatch" aria-hidden="true">
+              <span style={{ background: t.swatch[0] }} />
+              <span style={{ background: t.swatch[1] }} />
+              <span style={{ background: t.swatch[2] }} />
+            </span>
+            {t.name}
+          </button>
+        ))}
+      </div>
+      <p className="field-hint">이 폰에서만 바뀌어요. 동행자 폰은 각자 고를 수 있어요.</p>
+    </section>
+  )
+}
+
 const PROVIDER_LABEL: Readonly<Record<RateProvider, { name: string; hint: string }>> = {
   frankfurter: { name: 'Frankfurter', hint: '키 없이 지출한 날의 환율을 받아요' },
   'exchangerate-api': { name: 'ExchangeRate-API', hint: '빌드에 넣은 키로 오늘 환율을 받아요. 지난 날짜는 Frankfurter 로 받아요' },
@@ -215,6 +251,7 @@ export default function SettingsScreen(): React.JSX.Element {
       </PinnedHero>
 
       <main className="screen-body settings-body">
+        <ThemeSection />
         <BackupSection />
         <section className="list-section">
           <h2 className="section-title">분류</h2>

@@ -87,8 +87,8 @@ export default defineConfig(({ command, isPreview }) => {
           display: 'standalone',
           orientation: 'portrait',
           // 안드로이드는 이 색과 아이콘·이름으로 시작 화면을 만든다. 아이폰 시작 화면(D-70)과 같은 모래색
-          background_color: '#F5EEE4',
-          theme_color: '#F5EEE4',
+          background_color: '#F1F2EE',
+          theme_color: '#F1F2EE',
           icons: [
             { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
             // maskable 은 모서리까지 꽉 찬 별도 파일이라야 한다. icon.svg 는 둥근 모서리가

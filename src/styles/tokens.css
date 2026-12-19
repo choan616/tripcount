@@ -1,34 +1,41 @@
 /* B안 '여행의 설렘' 디자인 토큰 — 색·타이포·모션. 값의 근거는 docs/implementation-plan.md 디자인 컨셉 */
 
 :root {
+  /* 앱 테마 셋 (D-111). 기본은 '먹 · 라임'이고 설정에서 '숲'·'와인'으로 바꾼다(<html data-theme>, src/ui/appTheme.ts).
+     테마마다 바뀌는 것은 이 블록 아래 [data-theme] 블록의 값뿐이다. 글자·선·바탕(먹·회색)은 모든 테마가 같다.
+     처음엔 모래색 머리·코럴 강조였는데, 비슷한 앱(트립플로)과 겹치고 중동 느낌이 난다고 바꿨다 */
+
   /* 공통 색 */
   --surface: #ffffff;
-  --ink: #132238;
-  --ink-sub: #4f5d70;
-  --rule: #e6ecf2;
-  --rule-strong: #d3dce6; /* 고르기 칩 테두리 */
-  --surface-sunk: #f5f8fb; /* 일정 카드 안에 펼친 지출 목록 바탕 */
-  --surface-muted: #eef2f6; /* 현금·카드 같은 나눔 버튼 바탕 */
+  --ink: #1d2024;
+  --ink-sub: #565c64;
+  --rule: #e4e6e2;
+  --rule-strong: #d0d3cd; /* 고르기 칩 테두리 */
+  --surface-sunk: #f5f6f3; /* 일정 카드 안에 펼친 지출 목록 바탕 */
+  --surface-muted: #eef0eb; /* 현금·카드 같은 나눔 버튼 바탕 */
+  --shadow-rgb: 29, 32, 36; /* 그림자 색 = 먹 */
 
-  /* 코럴 둘로 나눈다. 흰 글자가 얹히는 곳은 accent-strong 만 쓴다 —
-     #FF7A59 에 흰 글자는 2.57:1 로 WCAG AA(4.5:1)에 못 미친다 (decisions.md D-03) */
-  --accent: #ff7a59; /* 글자 없는 장식: 진행 바, 탭 표시, 강조선 */
-  --accent-strong: #ce4729; /* 흰 글자가 얹히는 곳: 주 버튼, 추가 버튼 (흰 글자 4.61:1) */
-  --accent-ink: #b23f22; /* 테마 배경 위 코럴 글자 (복숭아 #FFE4D6 위 4.78:1) */
+  /* 강조 셋. 흰 글자가 얹히는 곳은 accent-strong 만 쓴다 (D-03) */
+  --accent: #a3d13a; /* 글자 없는 장식: 진행 바, 탭 표시, 강조선, 영역 테두리 */
+  --accent-strong: #1d2024; /* 흰 글자가 얹히는 곳: 주 버튼, 추가 버튼, 계산기 완료 */
+  --accent-shade: #000000; /* 주 버튼 아래 두께 (D-111 듀오링고처럼 눌리는 버튼) */
+  --accent-ink: #4b6b10; /* 테마 머리 위 강조 글자(출발까지 N일 등) */
+  --fab-icon: #c5ea55; /* + 버튼 안 아이콘 */
+  --pin: #c5ea55; /* 지도·일정 번호 핀 */
+  --on-pin: #1d2024; /* 핀 안 숫자 */
 
-  /* 링크·글자 버튼·선택 상태·포커스. 처음엔 파랑(#2B78CA)이었으나 모래색 머리·코럴 아이콘과 어울리게 먹색으로 (D-71).
-     코럴 글자(--accent-ink)는 지우기 빨강(--danger)과 거의 같아 링크 색으로 쓰지 않는다 */
-  --info: #132238;
-  --info-soft: #eef2f6; /* '동선 열기' 같은 링크 칩 배경 (= --surface-muted) */
-  --info-ink: #132238; /* info-soft 위 글자 */
+  /* 링크·글자 버튼·선택 상태·포커스는 먹색 (D-71) */
+  --info: #1d2024;
+  --info-soft: #eef0eb; /* '동선 열기' 같은 링크 칩 배경 (= --surface-muted) */
+  --info-ink: #1d2024; /* info-soft 위 글자 */
   --danger: #b3261e; /* 지우기 버튼·입력 오류 글자 (흰 바탕 6.54:1) */
   --attention: #fff4d6; /* 확인 필요·알림 배경 */
   --on-accent: #ffffff;
 
-  --keypad: #f5eee4; /* 계산기 자판 바탕 = 모래색 (D-75) */
-  --keypad-op: #e9dfd1; /* 자판 연산·지우기 키. 먹색 글자 12.1:1 */
+  --keypad: #f1f2ee; /* 계산기 자판 바탕 = 테마 머리색 (D-75) */
+  --keypad-op: #e2e5dd; /* 자판 연산·지우기 키 */
 
-  --chart-soft: #e2d3bf; /* 일자별 막대 중 가장 큰 날이 아닌 막대. 가장 큰 날은 먹색 (D-71, 처음엔 하늘색·파랑) */
+  --chart-soft: #dbe3cc; /* 일자별 막대 중 가장 큰 날이 아닌 막대. 가장 큰 날은 먹색 (D-71) */
 
   /* 분류 색 */
   --cat-flight: #2d7dd2;
@@ -41,17 +48,14 @@
   --cat-telecom: #5b7a99;
   --cat-etc: #a7b0ba;
 
-  /* 여행지 테마 — 화면 위쪽 배경. 여행마다 데이터로 덮어쓴다(F-26, v1).
-     시안의 오사카 값은 아래 .theme-osaka 에 있다.
-     S1 목록 위 띠는 앱 아이콘 지도와 같은 모래색 (D-67). 여행 안 일정·지출·입력 화면 머리도 같은 모래색 (D-69).
-     영수증 확인(처음엔 민트)·결산(처음엔 밤 남색) 머리도 모래색, 결산 글자는 먹색 (D-71) */
-  --theme-list: #f5eee4;
-  --theme-schedule: #f5eee4;
-  --theme-entry: #f5eee4;
-  --theme-receipt: #f5eee4;
-  --theme-summary: #f5eee4;
-  --theme-summary-ink: #132238;
-  --theme-summary-sub: #4f5d70; /* 모래 위 보조 글자 (5.8:1) */
+  /* 화면 위쪽 머리 바탕. 여행 안 머리에는 이 색 위에 투명 판 랜드마크 그림을 얹는다 (D-83·84·111) */
+  --theme-list: #f1f2ee;
+  --theme-schedule: #f1f2ee;
+  --theme-entry: #f1f2ee;
+  --theme-receipt: #f1f2ee;
+  --theme-summary: #f1f2ee;
+  --theme-summary-ink: #1d2024;
+  --theme-summary-sub: #565c64; /* 머리 위 보조 글자 */
 
   /* 타이포 */
   --font-sans: Pretendard, 'Noto Sans KR', system-ui, -apple-system, sans-serif;
@@ -74,6 +78,44 @@
   --radius: 12px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* 숲 초록 · 노랑 */
+[data-theme='forest'] {
+  --accent: #e3a400;
+  --accent-strong: #1e5a45;
+  --accent-shade: #123a2c;
+  --accent-ink: #1e5a45;
+  --fab-icon: #ffffff;
+  --pin: #1e5a45;
+  --on-pin: #ffffff;
+  --keypad: #e7eee8;
+  --keypad-op: #d5e0d7;
+  --chart-soft: #cddccf;
+  --theme-list: #e7eee8;
+  --theme-schedule: #e7eee8;
+  --theme-entry: #e7eee8;
+  --theme-receipt: #e7eee8;
+  --theme-summary: #e7eee8;
+}
+
+/* 와인 베리 */
+[data-theme='berry'] {
+  --accent: #c2477f;
+  --accent-strong: #7d2452;
+  --accent-shade: #561637;
+  --accent-ink: #7d2452;
+  --fab-icon: #ffffff;
+  --pin: #7d2452;
+  --on-pin: #ffffff;
+  --keypad: #f2edf0;
+  --keypad-op: #e4dae0;
+  --chart-soft: #e2d1da;
+  --theme-list: #f2edf0;
+  --theme-schedule: #f2edf0;
+  --theme-entry: #f2edf0;
+  --theme-receipt: #f2edf0;
+  --theme-summary: #f2edf0;
 }
 
 /* 아이폰 홈 화면 앱은 상태 표시줄 아래로 약 30px 더 반투명 흐림 띠를 씌운다(WebKit 버그 301994).

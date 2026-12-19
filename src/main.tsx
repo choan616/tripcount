@@ -6,6 +6,7 @@ import App from './App.tsx'
 import { hideSplash } from './pwa/splash.ts'
 import { startUpdateWatch } from './pwa/updates.ts'
 import { startNightWatch } from './trip/night.ts'
+import { applyTheme, loadTheme } from './ui/appTheme.ts'
 import ConfirmHost from './ui/ConfirmHost.tsx'
 import Toaster from './ui/Toaster.tsx'
 import UpdateBanner from './ui/UpdateBanner.tsx'
@@ -15,6 +16,7 @@ import './styles/screens.css'
 const root = document.getElementById('root')
 if (root === null) throw new Error('#root 요소가 없다')
 
+applyTheme(loadTheme())
 startUpdateWatch()
 startNightWatch()
 

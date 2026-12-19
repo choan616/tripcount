@@ -7,9 +7,14 @@
 ## 사용자가 할 일
 
 - [ ] 영수증이 더 생기면 `bench/receipts/`에 넣고 `bench/truth.csv`에 정답을 더한다. 단계 0 은 12장으로 쟀다(목표 20장). 교통 영수증이 하나도 없다
-- [ ] 랜드마크 그림을 더 만들면(1290x690, 오른쪽 가운데 높이, 왼쪽·위아래 비움, D-83·84) `src/assets/theme/` 에 webp 로 넣고 `src/trip/theme.ts` 표에 나라를 잇는다. 밤 판이 없으면 프로젝트 파일 tripcount-theme/night.py 로 만들어 `<이름>-night.webp` 로 넣고 screens.css 에 낮·밤 줄을 단다(D-88). 지금 있는 나라: JP(고베, 이름에 도쿄면 도쿄)·AU·PT·TW·ES·US(D-103)와 NL·GR·TH·DE·HU·EG·AE·HK·TR·GB·MA·MX·FR·CZ·BR·IT·KR·SG·AT(D-108)
+- [ ] 랜드마크 그림을 더 만들면(1290x690, 오른쪽 가운데 높이, 왼쪽·위아래 비움, D-83·84) 프로젝트 파일 tripcount-theme/transparent.py 로 투명 판 webp 를 만들어(D-111) `src/assets/theme/` 에 넣고 `src/trip/theme.ts` 표에 나라를 잇는다. 밤 판이 없으면 프로젝트 파일 tripcount-theme/night.py 로 만들어 `<이름>-night.webp` 로 넣고 screens.css 에 낮·밤 줄을 단다(D-88). 지금 있는 나라: JP(고베, 이름에 도쿄면 도쿄)·AU·PT·TW·ES·US(D-103)와 NL·GR·TH·DE·HU·EG·AE·HK·TR·GB·MA·MX·FR·CZ·BR·IT·KR·SG·AT(D-108)
 - [ ] 동행자가 로그인할 수 있게 OAuth 게시 상태를 프로덕션으로 바꾸거나 동행자 구글 계정을 테스트 사용자로 넣는다. 테스트 상태면 동의가 7일 뒤 풀린다
 - [ ] ExchangeRate-API 키는 배포에 넣지 않는다(choan 2026-12-12). 쓰려면 로컬 `.env.local`의 `VITE_EXCHANGERATE_API_KEY=`에만 적는다. Vite 는 이 값을 빌드 JS 에 그대로 넣으므로, 키가 든 로컬 빌드(dist)는 배포하지 않는다. Actions 배포에는 이 변수를 넘기지 않는다
+
+## 테마 (D-111)
+
+- [ ] 아이폰에서 본다: 주 버튼·+ 버튼 누름(쑥 들어가는지), 라임 핀 숫자, 설정 '테마'에서 숲·와인 바꾸기와 상태 표시줄 색, 머리 그림이 테마 바탕에 얹히는지. 홈 화면 아이콘·시작 그림은 앱을 다시 넣어야 바뀔 수 있다(먼저 드라이브 백업)
+- [ ] 앱 이름 바꾸기: choan 이 고르면 홈 화면 이름(manifest·title)·시작 화면 글자·앱 안 'TripCount' 글자만 바꾸고 주소·저장 키(tripcount.*)·DB 이름은 그대로 둔다
 
 ## 단계 0 — OCR 검증
 

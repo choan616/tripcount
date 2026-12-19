@@ -24,7 +24,8 @@
   background: var(--theme-schedule);
 }
 /* 여행 안 화면 머리 배경 그림 (D-83, D-84, D-88). 그림은 src/trip/theme.ts 가 고른다(랜드마크 나라, 없으면 기본 넷 중 하나).
-   일정·지출·준비물·결산·지출/일정/여행 입력·영수증 확인 머리에 단다. 첫 화면·설정은 여행 밖이라 모래색 그대로.
+   일정·지출·준비물·결산·지출/일정/여행 입력·영수증 확인 머리에 단다. 첫 화면·설정은 여행 밖이라 테마 머리색만.
+   낮 판은 바탕이 빈 투명 판이라 어느 테마 머리색 위에도 얹힌다(D-111).
    그림마다 그릴 것은 오른쪽 가운데 높이에 있다. 오른쪽·가운데에 맞춰 덮으면 머리가 낮을 땐 위아래 빈 하늘·물결이,
    높을 땐 왼쪽 빈 바탕이 잘려 그릴 것은 남고, 아이폰 SE 크기에서도 날짜 칩 줄 위에 선다.
    그림을 못 불러오면 바탕색만 보인다. .hero 를 붙여 결산·입력 머리의 background 한 줄 선언보다 앞서게 한다 */
@@ -230,8 +231,8 @@
 }
 /* 맞추기 실패 같은 알림은 노란 바탕이라 밤에도 먹색 글자 */
 .night .hero.hero-art .notice {
-  --ink: #132238;
-  --ink-sub: #4f5d70;
+  --ink: #1d2024;
+  --ink-sub: #565c64;
   color: var(--ink);
 }
 .night .hero.hero-art .currency-select {
@@ -290,7 +291,7 @@
   left: 0;
   right: 0;
   padding-bottom: 8px;
-  box-shadow: 0 1px 0 rgba(19, 34, 56, 0.08);
+  box-shadow: 0 1px 0 rgba(var(--shadow-rgb), 0.08);
   opacity: 0;
   visibility: hidden;
   transition:
@@ -401,12 +402,12 @@
   flex: 0 0 calc(100% - 28px);
   min-width: 0;
   padding: 18px 20px 20px;
-  border: 1px solid rgba(19, 34, 56, 0.07);
+  border: 1px solid rgba(var(--shadow-rgb), 0.07);
   border-radius: 20px;
   background: linear-gradient(180deg, #ffffff 0%, #fbfaf8 100%);
   box-shadow:
-    0 1px 2px rgba(19, 34, 56, 0.04),
-    0 8px 24px rgba(19, 34, 56, 0.06);
+    0 1px 2px rgba(var(--shadow-rgb), 0.04),
+    0 8px 24px rgba(var(--shadow-rgb), 0.06);
   color: inherit;
   text-decoration: none;
   scroll-snap-align: start;
@@ -436,7 +437,7 @@
   width: 6px;
   height: 6px;
   border-radius: 3px;
-  background: rgba(19, 34, 56, 0.16);
+  background: rgba(var(--shadow-rgb), 0.16);
   transition:
     width var(--dur) var(--ease),
     background var(--dur) var(--ease);
@@ -475,8 +476,8 @@
   text-align: center;
   perspective: 240px;
   box-shadow:
-    0 1px 2px rgba(19, 34, 56, 0.18),
-    0 4px 10px rgba(19, 34, 56, 0.1);
+    0 1px 2px rgba(var(--shadow-rgb), 0.18),
+    0 4px 10px rgba(var(--shadow-rgb), 0.1);
 }
 .flip-tile.is-accent {
   background-color: var(--accent-strong);
@@ -660,7 +661,7 @@
   background: var(--surface);
 }
 
-/* 흰 글자가 얹히므로 진한 코럴 (D-03) */
+/* 흰 글자가 얹히므로 진한 강조색 (D-03) */
 .primary-button {
   display: flex;
   align-items: center;
@@ -677,6 +678,22 @@
 }
 .primary-button:disabled {
   opacity: 0.5;
+}
+/* 주 버튼은 아래에 두께를 주고 누르면 쑥 들어간다 (D-111, 듀오링고처럼 발랄하게). 들어가는 만큼 아래 여백을 남긴다 */
+.primary-button,
+.keypad-done,
+.time-sheet-done {
+  box-shadow: 0 4px 0 var(--accent-shade);
+  transition: transform 80ms var(--ease), box-shadow 80ms var(--ease);
+}
+.primary-button {
+  margin-bottom: 4px;
+}
+.primary-button:not(:disabled):active,
+.keypad-done:active,
+.time-sheet-done:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--accent-shade);
 }
 
 .danger-button {
@@ -1191,7 +1208,7 @@ body:has(.has-fab):has(.update-banner) .toast-region {
   font-size: var(--size-body);
   font-weight: 600;
   text-align: center;
-  box-shadow: 0 4px 12px rgba(19, 34, 56, 0.18);
+  box-shadow: 0 4px 12px rgba(var(--shadow-rgb), 0.18);
   pointer-events: auto;
   animation: toast-in var(--dur) var(--ease) both;
 }
@@ -1220,11 +1237,11 @@ body:has(.has-fab):has(.update-banner) .toast-region {
   border-radius: 16px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 12px 32px rgba(19, 34, 56, 0.24);
+  box-shadow: 0 12px 32px rgba(var(--shadow-rgb), 0.24);
   animation: confirm-in var(--dur) var(--ease);
 }
 .confirm-dialog::backdrop {
-  background: rgba(19, 34, 56, 0.45);
+  background: rgba(var(--shadow-rgb), 0.45);
   animation: backdrop-in var(--dur) var(--ease);
 }
 .confirm-card {
@@ -1367,7 +1384,7 @@ body:has(.has-fab):has(.update-banner) .toast-region {
   pointer-events: none;
 }
 
-/* 지출 추가 버튼 — 어느 탭에서나 탭 막대 위에 뜬다. 흰 아이콘이 얹히므로 진한 코럴 (D-03) */
+/* 지출 추가 버튼 — 어느 탭에서나 탭 막대 위에 뜬다. 진한 강조색에 테마 아이콘 색, 주 버튼처럼 아래 두께 (D-111) */
 .fab {
   position: fixed;
   right: 20px;
@@ -1380,8 +1397,17 @@ body:has(.has-fab):has(.update-banner) .toast-region {
   height: 56px;
   border-radius: 28px;
   background: var(--accent-strong);
-  color: var(--on-accent);
-  box-shadow: 0 4px 12px rgba(19, 34, 56, 0.18);
+  color: var(--fab-icon);
+  box-shadow:
+    0 4px 0 var(--accent-shade),
+    0 6px 14px rgba(var(--shadow-rgb), 0.2);
+  transition: transform 80ms var(--ease), box-shadow 80ms var(--ease);
+}
+.fab:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--accent-shade),
+    0 2px 6px rgba(var(--shadow-rgb), 0.2);
 }
 
 /* S6 지출 입력 */
@@ -1655,6 +1681,44 @@ body:has(.has-fab):has(.update-banner) .toast-region {
   color: var(--surface);
   font-weight: 600;
 }
+/* S10 테마 고르기 (D-111) — 세 칸 반반, 색 셋 띠와 이름. 고른 칸은 먹색 두꺼운 테두리 */
+.theme-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.theme-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 8px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-sub);
+  font-weight: 500;
+}
+.theme-choice[aria-checked='true'] {
+  border: 2px solid var(--ink);
+  padding: 7.5px;
+  font-weight: 700;
+}
+.theme-swatch {
+  display: flex;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(var(--shadow-rgb), 0.08);
+}
+.theme-swatch span {
+  flex: 1;
+}
+.theme-swatch span:first-child {
+  flex: 2;
+}
 .field-hint.rate-hint {
   margin: 8px 0 0;
 }
@@ -1665,7 +1729,7 @@ body:has(.has-fab):has(.update-banner) .toast-region {
   position: fixed;
   inset: 0;
   z-index: 4;
-  background: rgba(19, 34, 56, 0.22);
+  background: rgba(var(--shadow-rgb), 0.22);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur) var(--ease);
@@ -1689,7 +1753,7 @@ body:has(.has-fab):has(.update-banner) .toast-region {
   gap: 1px;
   width: 56px;
   height: 56px;
-  border: 1px solid rgba(19, 34, 56, 0.06);
+  border: 1px solid rgba(var(--shadow-rgb), 0.06);
   border-radius: 50%;
   background: var(--surface);
   color: var(--ink);
@@ -1698,8 +1762,8 @@ body:has(.has-fab):has(.update-banner) .toast-region {
   text-decoration: none;
   cursor: pointer;
   box-shadow:
-    0 1px 2px rgba(19, 34, 56, 0.05),
-    0 6px 16px rgba(19, 34, 56, 0.1);
+    0 1px 2px rgba(var(--shadow-rgb), 0.05),
+    0 6px 16px rgba(var(--shadow-rgb), 0.1);
   opacity: 0;
   transform: translate(0, 0) scale(0.4);
   transition:
@@ -1754,7 +1818,7 @@ button.fab {
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: rgba(19, 34, 56, 0.28);
+  background: rgba(var(--shadow-rgb), 0.28);
   touch-action: none;
   animation: backdrop-in var(--dur) var(--ease);
 }
@@ -1770,7 +1834,7 @@ button.fab {
   max-height: calc(100dvh - var(--keypad-h, 0px) - var(--safe-top) - 12px);
   border-radius: 20px 20px 0 0;
   background: var(--surface);
-  box-shadow: 0 -8px 32px rgba(19, 34, 56, 0.14);
+  box-shadow: 0 -8px 32px rgba(var(--shadow-rgb), 0.14);
   animation: sheet-in var(--dur) var(--ease);
   interpolate-size: allow-keywords;
   transition:
@@ -1808,7 +1872,7 @@ button.fab {
   width: 36px;
   height: 5px;
   border-radius: 3px;
-  background: rgba(19, 34, 56, 0.18);
+  background: rgba(var(--shadow-rgb), 0.18);
 }
 .entry-sheet {
   display: flex;
@@ -1982,7 +2046,7 @@ button.fab {
   text-overflow: ellipsis;
   pointer-events: none;
   transform: translate(-50%, -130%);
-  box-shadow: 0 6px 16px rgba(19, 34, 56, 0.25);
+  box-shadow: 0 6px 16px rgba(var(--shadow-rgb), 0.25);
 }
 
 /* S6 영수증 사진 */
@@ -2246,7 +2310,7 @@ button.fab {
 .region-rect {
   position: absolute;
   border: 2px solid var(--accent-strong);
-  background: rgba(255, 122, 89, 0.15);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
   pointer-events: none;
 }
 /* 드래그 점 (D-76) — 사진 위 모서리 점. 끄는 동안은 십자선이 붙어 정확한 자리가 보인다.
@@ -2654,12 +2718,12 @@ button.notice-link {
   padding: 0 6px;
   border: 2px solid var(--surface);
   border-radius: 13px;
-  /* 앱 아이콘 핀과 같은 코럴 (D-71, 처음엔 파랑) */
-  background: var(--accent-strong);
-  color: var(--surface);
+  /* 테마 핀 색 (D-111, 처음엔 파랑 → 코럴 D-71) */
+  background: var(--pin);
+  color: var(--on-pin);
   font-size: 13px;
   font-weight: 700;
-  box-shadow: 0 1px 4px rgba(19, 34, 56, 0.35);
+  box-shadow: 0 1px 4px rgba(var(--shadow-rgb), 0.35);
   cursor: pointer;
 }
 /* 고르는 핀 — 끝이 아래를 가리키는 물방울. 앵커가 bottom 이라 끝이 고른 자리다 */
@@ -2676,8 +2740,8 @@ button.notice-link {
   height: 26px;
   border: 2px solid var(--surface);
   border-radius: 50% 50% 50% 0;
-  background: var(--accent-strong);
-  box-shadow: 0 1px 4px rgba(19, 34, 56, 0.35);
+  background: var(--pin);
+  box-shadow: 0 1px 4px rgba(var(--shadow-rgb), 0.35);
   transform: rotate(-45deg);
 }
 .map-pin-inline {
@@ -2749,7 +2813,7 @@ button.notice-link {
   color: var(--info);
   font-size: 13px;
   font-weight: 600;
-  box-shadow: 0 1px 4px rgba(19, 34, 56, 0.15);
+  box-shadow: 0 1px 4px rgba(var(--shadow-rgb), 0.15);
 }
 .day-map .field-hint {
   margin: 0;
@@ -2914,7 +2978,7 @@ input[readonly][inputmode='none'] {
   background: var(--keypad);
   /* 계산기 자판 위 모서리는 각지게 (D-105). 시간 휠 판은 .time-sheet 에서 둥글림을 지킨다 */
   border-radius: 0;
-  box-shadow: 0 -6px 20px rgba(19, 34, 56, 0.14);
+  box-shadow: 0 -6px 20px rgba(var(--shadow-rgb), 0.14);
   animation: keypad-in var(--dur) var(--ease);
   touch-action: manipulation;
   -webkit-user-select: none;

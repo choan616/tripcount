@@ -7,23 +7,23 @@
     </clipPath>
   </defs>
   <g clip-path="url(#squircle)">
-    <!-- 지도: 모래색 땅, 물길, 공원, 흰 길 -->
-    <rect width="512" height="512" fill="#F5EEE4" />
-    <path d="M-40 540 C 120 470, 300 560, 560 450" fill="none" stroke="#EADCC8" stroke-width="56" />
-    <rect x="34" y="40" width="120" height="96" rx="18" fill="#E4EBD6" />
+    <!-- 지도: 종이색 땅, 물길, 공원, 흰 길 -->
+    <rect width="512" height="512" fill="#F1F2EE" />
+    <path d="M-40 540 C 120 470, 300 560, 560 450" fill="none" stroke="#DDE0D8" stroke-width="56" />
+    <rect x="34" y="40" width="120" height="96" rx="18" fill="#E3EEC6" />
     <path d="M-20 380 L 540 150" fill="none" stroke="#FFFFFF" stroke-width="30" />
     <path d="M360 -20 C 340 160, 430 320, 410 540" fill="none" stroke="#FFFFFF" stroke-width="22" />
     <path d="M-20 196 L 300 236" fill="none" stroke="#FFFFFF" stroke-width="14" />
     <path d="M110 -20 L 150 540" fill="none" stroke="#FFFFFF" stroke-width="14" />
     <!-- 핀과 그림자 -->
-    <ellipse cx="256" cy="446" rx="54" ry="14" fill="#E2D3BF" />
-    <path d="M256 440 C 214 378 132 304 132 212 A124 124 0 0 1 380 212 C 380 304 298 378 256 440 Z" fill="#CE4729" />
+    <ellipse cx="256" cy="446" rx="54" ry="14" fill="#D8DBD2" />
+    <path d="M256 440 C 214 378 132 304 132 212 A124 124 0 0 1 380 212 C 380 304 298 378 256 440 Z" fill="#1D2024" />
     <!-- 계산기: 창은 비워 둔다(홈 화면 크기에서 글자가 뭉개진다) -->
-    <rect x="188" y="124" width="136" height="182" rx="22" fill="#FFFFFF" />
-    <rect x="206" y="142" width="100" height="40" rx="9" fill="#CE4729" />
-    <rect x="206" y="200" width="40" height="40" rx="10" fill="#CE4729" />
-    <rect x="266" y="200" width="40" height="40" rx="10" fill="#CE4729" />
-    <rect x="206" y="256" width="40" height="40" rx="10" fill="#CE4729" />
-    <rect x="266" y="256" width="40" height="40" rx="10" fill="#132238" />
+    <rect x="188" y="124" width="136" height="182" rx="22" fill="#C5EA55" />
+    <rect x="206" y="142" width="100" height="40" rx="9" fill="#1D2024" />
+    <rect x="206" y="200" width="40" height="40" rx="10" fill="#1D2024" />
+    <rect x="266" y="200" width="40" height="40" rx="10" fill="#1D2024" />
+    <rect x="206" y="256" width="40" height="40" rx="10" fill="#1D2024" />
+    <rect x="266" y="256" width="40" height="40" rx="10" fill="#FFFFFF" />
   </g>
 </svg>

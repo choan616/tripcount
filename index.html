@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#F5EEE4" />
+    <meta name="theme-color" content="#F1F2EE" />
     <meta name="description" content="영수증을 찍으면 기록되고, 끝나면 어디에 썼는지 한눈에 보이는 여행 가계부" />
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
@@ -25,7 +25,7 @@
     <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash/splash-1320x2868.png" />
     <title>TripCount</title>
     <!-- 시작 화면 — 아이폰 홈 화면 앱에서만 보인다. JS·CSS 묶음보다 먼저 그려지도록 여기 둔다.
-         배치는 시작 화면 그림과 같다: 모래색 바탕, 아이콘 112px, 간격 18px, 앱 이름 26px (D-70) -->
+         배치는 시작 화면 그림과 같다: 종이색 바탕, 아이콘 112px, 간격 18px, 앱 이름 26px (D-70) -->
     <style>
       #splash {
         display: none;
@@ -42,7 +42,7 @@
             align-items: center;
             justify-content: center;
             gap: 12px;
-            background: #f5eee4;
+            background: #f1f2ee;
             transition: opacity 300ms cubic-bezier(0.22, 0.61, 0.36, 1);
           }
         }
@@ -66,7 +66,7 @@
       #splash p {
         position: relative;
         margin: 0;
-        color: #132238;
+        color: #1d2024;
         font: 700 30px/1.2 -apple-system, system-ui, sans-serif;
         letter-spacing: -0.01em;
       }
@@ -82,19 +82,19 @@
       <!-- 두 그림을 합치면 public/icons/icon.svg 와 같아야 한다(src/pwa/splash.test.ts 가 맞춰 본다) -->
       <svg id="splash-map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 760" preserveAspectRatio="xMidYMid slice">
         <!-- 세로로 긴 화면에 맞춰 아이콘 지도를 위아래로 이어 그린다. 화면 높이에 맞춰 약 1.1배 (D-70) -->
-        <rect width="512" height="760" fill="#F5EEE4" />
+        <rect width="512" height="760" fill="#F1F2EE" />
         <g data-icon-map transform="translate(0 124)">
-          <!-- 지도: 모래색 땅, 물길, 공원, 흰 길 -->
-          <rect width="512" height="512" fill="#F5EEE4" />
-          <path d="M-40 540 C 120 470, 300 560, 560 450" fill="none" stroke="#EADCC8" stroke-width="56" />
-          <rect x="34" y="40" width="120" height="96" rx="18" fill="#E4EBD6" />
+          <!-- 지도: 종이색 땅, 물길, 공원, 흰 길 -->
+          <rect width="512" height="512" fill="#F1F2EE" />
+          <path d="M-40 540 C 120 470, 300 560, 560 450" fill="none" stroke="#DDE0D8" stroke-width="56" />
+          <rect x="34" y="40" width="120" height="96" rx="18" fill="#E3EEC6" />
           <path d="M-20 380 L 540 150" fill="none" stroke="#FFFFFF" stroke-width="30" />
           <path d="M360 -20 C 340 160, 430 320, 410 540" fill="none" stroke="#FFFFFF" stroke-width="22" />
           <path d="M-20 196 L 300 236" fill="none" stroke="#FFFFFF" stroke-width="14" />
           <path d="M110 -20 L 150 540" fill="none" stroke="#FFFFFF" stroke-width="14" />
         </g>
         <!-- 아이콘 밖으로 이은 부분: 위쪽 공원, 길 이음 -->
-        <rect x="170" y="26" width="112" height="64" rx="18" fill="#E4EBD6" />
+        <rect x="170" y="26" width="112" height="64" rx="18" fill="#E3EEC6" />
         <path d="M-20 64 L 540 34" fill="none" stroke="#FFFFFF" stroke-width="14" />
         <path d="M-20 736 L 540 716" fill="none" stroke="#FFFFFF" stroke-width="14" />
         <path d="M102 -10 L 158 770" fill="none" stroke="#FFFFFF" stroke-width="14" />
@@ -103,15 +103,15 @@
       <svg id="splash-pin" xmlns="http://www.w3.org/2000/svg" viewBox="120 80 272 384">
         <g>
           <!-- 핀과 그림자 -->
-          <ellipse cx="256" cy="446" rx="54" ry="14" fill="#E2D3BF" />
-          <path d="M256 440 C 214 378 132 304 132 212 A124 124 0 0 1 380 212 C 380 304 298 378 256 440 Z" fill="#CE4729" />
+          <ellipse cx="256" cy="446" rx="54" ry="14" fill="#D8DBD2" />
+          <path d="M256 440 C 214 378 132 304 132 212 A124 124 0 0 1 380 212 C 380 304 298 378 256 440 Z" fill="#1D2024" />
           <!-- 계산기: 창은 비워 둔다(홈 화면 크기에서 글자가 뭉개진다) -->
-          <rect x="188" y="124" width="136" height="182" rx="22" fill="#FFFFFF" />
-          <rect x="206" y="142" width="100" height="40" rx="9" fill="#CE4729" />
-          <rect x="206" y="200" width="40" height="40" rx="10" fill="#CE4729" />
-          <rect x="266" y="200" width="40" height="40" rx="10" fill="#CE4729" />
-          <rect x="206" y="256" width="40" height="40" rx="10" fill="#CE4729" />
-          <rect x="266" y="256" width="40" height="40" rx="10" fill="#132238" />
+          <rect x="188" y="124" width="136" height="182" rx="22" fill="#C5EA55" />
+          <rect x="206" y="142" width="100" height="40" rx="9" fill="#1D2024" />
+          <rect x="206" y="200" width="40" height="40" rx="10" fill="#1D2024" />
+          <rect x="266" y="200" width="40" height="40" rx="10" fill="#1D2024" />
+          <rect x="206" y="256" width="40" height="40" rx="10" fill="#1D2024" />
+          <rect x="266" y="256" width="40" height="40" rx="10" fill="#FFFFFF" />
         </g>
       </svg>
       <p>TripCount</p>
