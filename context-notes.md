@@ -593,3 +593,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 2026-12-19 12:30 choan '일단 배포해' → D-111 먹·라임 테마 main 3d1edb2 fast-forward, 테스트 512개·빌드 통과, Actions run 50438018581 성공. 이름(TripPouch 후보)은 아직, 아이폰 확인 남음.
 - 2026-12-19 12:51 choan '배포' → 버튼 두께 테마 포인트색 main a04a27c, 테스트 512개·빌드 통과, Actions run 50439947000 completed	success.
 - 2026-12-19 15:08 choan '테스트하고 배포' → D-112 앱 이름 트립샐러드 main 0e9dd16, 테스트 512개·빌드 통과, Actions run 50452719700 completed	success. 아이폰 확인(홈 화면 이름은 다시 넣어야 바뀔 수 있음) 남음.
+- 2026-12-19 16:29 choan '배포' → D-113 샐러드 꾸밈(테마별 친구·토핑) main 3248dd5, 테스트 515개·빌드 통과, Actions run 50460076590 completed	success. 실제 화면 확인(브라우저 없어 못 봄)·아이폰 확인 남음.
