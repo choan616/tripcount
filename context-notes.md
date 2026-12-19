@@ -551,3 +551,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 머리 미리보기(브라우저 렌더 아님, cover·오른쪽 가운데 흉내): 프로젝트 파일 tripcount-theme/landmark-v2-hero-preview.png. 랜드마크가 오른쪽 맞추기·편집 원 왼쪽에 서고 날짜 칩 줄 위에서 끝난다.
 - theme.test 의 '랜드마크 없는 나라' 예시를 PT·TW 에서 FR·TH 로 바꿨다.
 
+- 2026-12-19 10:53 choan '배포해' → main d1e6123 fast-forward, 테스트 495개·빌드 다시 통과, Actions run 50428207273 성공. 아이폰에서 네 나라 머리 확인 남음.
