@@ -292,7 +292,7 @@ export async function createSheetFromCsv(name: string, csv: string): Promise<str
 export async function inviteToSharedFile(fileId: string, email: string, joinUrl: string): Promise<void> {
   const params = new URLSearchParams({
     sendNotificationEmail: 'true',
-    emailMessage: `TripCount 여행 가계부를 같이 써요. 이 링크를 휴대폰에서 열고 '공유받은 여행 열기'를 눌러 주세요. ${joinUrl}`,
+    emailMessage: `트립샐러드 여행 가계부를 같이 써요. 이 링크를 휴대폰에서 열고 '공유받은 여행 열기'를 눌러 주세요. ${joinUrl}`,
   })
   const res = await fetch(`${DRIVE_API}/files/${fileId}/permissions?${params}`, {
     method: 'POST',

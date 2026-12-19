@@ -78,8 +78,8 @@ export default defineConfig(({ command, isPreview }) => {
         injectRegister: false,
         includeAssets: ['icons/apple-touch-icon.png'],
         manifest: {
-          name: 'TripCount — 여행 가계부',
-          short_name: 'TripCount',
+          name: '트립샐러드 — 여행 가계부',
+          short_name: '트립샐러드',
           description: '영수증을 찍으면 기록되고, 끝나면 어디에 썼는지 한눈에 보이는 여행 가계부',
           lang: 'ko',
           start_url: BASE,

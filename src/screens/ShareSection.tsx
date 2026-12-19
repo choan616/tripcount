@@ -70,7 +70,7 @@ export default function ShareSection({ tripId }: { tripId: string }): React.JSX.
     void run('링크 준비 중…', async () => {
       if (navigator.share !== undefined) {
         try {
-          await navigator.share({ title: 'TripCount 여행 같이 쓰기', text: '이 링크를 열고 공유받은 여행 열기를 눌러 주세요.', url })
+          await navigator.share({ title: '트립샐러드 여행 같이 쓰기', text: '이 링크를 열고 공유받은 여행 열기를 눌러 주세요.', url })
           return null
         } catch (e) {
           if (e instanceof DOMException && e.name === 'AbortError') return null
