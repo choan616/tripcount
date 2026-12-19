@@ -18,7 +18,7 @@
   /* 강조 셋. 흰 글자가 얹히는 곳은 accent-strong 만 쓴다 (D-03) */
   --accent: #a3d13a; /* 글자 없는 장식: 진행 바, 탭 표시, 강조선, 영역 테두리 */
   --accent-strong: #1d2024; /* 흰 글자가 얹히는 곳: 주 버튼, 추가 버튼, 계산기 완료 */
-  --accent-shade: #000000; /* 주 버튼 아래 두께 (D-111 듀오링고처럼 눌리는 버튼) */
+  --accent-shade: #8db52c; /* 주 버튼·+ 버튼 아래 두께 = 테마 포인트색. 먹 버튼 아래 검정은 묻혀서 라임으로 (D-111) */
   --accent-ink: #4b6b10; /* 테마 머리 위 강조 글자(출발까지 N일 등) */
   --fab-icon: #c5ea55; /* + 버튼 안 아이콘 */
   --pin: #c5ea55; /* 지도·일정 번호 핀 */
@@ -84,7 +84,7 @@
 [data-theme='forest'] {
   --accent: #e3a400;
   --accent-strong: #1e5a45;
-  --accent-shade: #123a2c;
+  --accent-shade: #e3a400;
   --accent-ink: #1e5a45;
   --fab-icon: #ffffff;
   --pin: #1e5a45;
@@ -103,7 +103,7 @@
 [data-theme='berry'] {
   --accent: #c2477f;
   --accent-strong: #7d2452;
-  --accent-shade: #561637;
+  --accent-shade: #c2477f;
   --accent-ink: #7d2452;
   --fab-icon: #ffffff;
   --pin: #7d2452;
