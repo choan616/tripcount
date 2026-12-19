@@ -573,3 +573,5 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - theme.test '랜드마크 없는 나라' 예시를 VN·PH 로, 그림·css 확인은 LANDMARK_NAMES 로.
 
 - 2026-12-19 11:27 choan '배포' → main b9ac849 fast-forward, 테스트 505개·빌드 다시 통과, Actions run 50431771726 성공. 아이폰 확인 남음.
+
+- 2026-12-19 11:31 choan '배포' → D-109 지출 입력 시간 휠 main 8104183 fast-forward, 테스트 505개·빌드 통과, Actions run 50432174245 성공. 아이폰 확인 남음.
