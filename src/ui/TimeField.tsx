@@ -1,4 +1,4 @@
-// 시간 입력란 + 앱 안 시간 휠 — 누르면 브라우저마다 다른 시간 고르기 창 대신 아래에서 시·분 휠이 올라온다 (D-96, 영수증 확인 D-104). 한 칸 넘어갈 때 손끝 진동 (D-100)
+// 시간 입력란 + 앱 안 시간 휠 — 누르면 브라우저마다 다른 시간 고르기 창 대신 아래에서 시·분 휠이 올라온다 (D-96, 영수증 확인 D-104, 지출 입력 D-109). 한 칸 넘어갈 때 손끝 진동 (D-100)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { fromMinutes, minuteOptions, toMinutes } from '../schedule/clock.ts'
@@ -139,12 +139,23 @@ export default function TimeField({ value, label, fallback, onChange, className,
     if (root === null || sheet === null || input === null) return
     sheet.querySelector<HTMLElement>('.time-wheel')?.focus({ preventScroll: true })
     const height = sheet.getBoundingClientRect().height
+    // 지출 입력 아래 시트(D-95) 안의 칸이면 계산기 자판처럼 시트를 휠 높이(--keypad-h)만큼 올리고 칸은 시트 안에서 굴린다 (D-109)
+    const html = document.documentElement
+    html.style.setProperty('--keypad-h', `${height}px`)
+    if (input.closest('.bottom-sheet') !== null) {
+      const timer = window.setTimeout(() => input.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 320)
+      return () => {
+        window.clearTimeout(timer)
+        html.style.removeProperty('--keypad-h')
+      }
+    }
     const before = root.style.paddingBottom
     root.style.paddingBottom = `${height}px`
     const overlap = input.getBoundingClientRect().bottom + 16 - (window.innerHeight - height)
     if (overlap > 0) root.scrollBy({ top: overlap, behavior: 'smooth' })
     return () => {
       root.style.paddingBottom = before
+      html.style.removeProperty('--keypad-h')
     }
   }, [open])
 

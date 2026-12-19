@@ -33,6 +33,7 @@ import { Icon } from '../ui/icons.tsx'
 import PhotoViewer from '../ui/PhotoViewer.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { showToast } from '../ui/toast.ts'
+import TimeField from '../ui/TimeField.tsx'
 import { BottomSheet } from '../ui/BottomSheet.tsx'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
@@ -361,7 +362,8 @@ function Editor({
           onChange={(e) => update({ date: e.target.value })}
           {...described('date')}
         />
-        <input type="time" className="entry-input num" aria-label="시간" value={form.time} onChange={(e) => update({ time: e.target.value })} {...described('time')} />
+        {/* 시간은 일정 편집·영수증 확인과 같은 앱 안 휠로 고른다 (D-109) */}
+        <TimeField className="entry-input" aria-label="시간" label="시간" value={form.time} fallback={nowClock()} onChange={(time) => update({ time })} {...described('time')} />
       </span>
     </div>
     <FieldError id="err-date" text={errors.date} />
