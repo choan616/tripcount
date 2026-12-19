@@ -20,12 +20,16 @@ import AmountField from '../ui/AmountField.tsx'
 import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
 import { showToast } from '../ui/toast.ts'
+import TimeField from '../ui/TimeField.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
 import RegionPicker from './RegionPicker.tsx'
 import { useTrip } from './TripShell.tsx'
 
 const STATUS_LABEL: Record<Exclude<CardStatus, 'reading'>, string> = { review: '확인 필요', ok: '확인됨', manual: '금액을 찾지 못했어요' }
+
+/** 시간 칸이 비었을 때 휠이 서는 시각. 보통은 못 읽어도 사진 찍은 시각이 들어 있어 쓸 일이 드물다 */
+const RECEIPT_TIME_FALLBACK = '12:00'
 
 function nowStamp(): string {
   const d = new Date()
@@ -158,12 +162,14 @@ function ReceiptCard({
               value={form.date}
               onChange={(e) => patchForm({ date: e.target.value }, 'date')}
             />
-            <input
-              type="time"
-              className={`receipt-input num${isLow('time') ? ' is-low' : ''}`}
+            {/* 시간은 일정 편집과 같은 앱 안 휠로 고른다. 읽은 시간이 있으면 그 시간에서 열린다 (D-104) */}
+            <TimeField
+              className={`receipt-input${isLow('time') ? ' is-low' : ''}`}
               aria-label="시간"
+              label="시간"
               value={form.time}
-              onChange={(e) => patchForm({ time: e.target.value }, 'time')}
+              fallback={RECEIPT_TIME_FALLBACK}
+              onChange={(time) => patchForm({ time }, 'time')}
             />
           </div>
         </div>

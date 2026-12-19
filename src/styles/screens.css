@@ -1988,7 +1988,7 @@ button.fab {
   flex: 3 1 0;
   width: 0;
 }
-.receipt-date-row > .receipt-input[type='time'] {
+.receipt-date-row > .receipt-input.time-field {
   flex-grow: 2;
 }
 .receipt-row {
@@ -2732,7 +2732,8 @@ input[readonly][inputmode='none'] {
   z-index: 41;
   padding: 6px 8px calc(8px + var(--safe-bottom));
   background: var(--keypad);
-  border-radius: 16px 16px 0 0;
+  /* 계산기 자판 위 모서리는 각지게 (D-105). 시간 휠 판은 .time-sheet 에서 둥글림을 지킨다 */
+  border-radius: 0;
   box-shadow: 0 -6px 20px rgba(19, 34, 56, 0.14);
   animation: keypad-in var(--dur) var(--ease);
   touch-action: manipulation;
@@ -2799,6 +2800,7 @@ input[readonly][inputmode='none'] {
    한 줄 44px, 다섯 줄이 보이고 위아래 두 줄씩 여백을 둬 첫·끝 값도 가운데로 온다 */
 .time-sheet {
   padding-top: 4px;
+  border-radius: 16px 16px 0 0;
 }
 .time-sheet-head {
   display: flex;

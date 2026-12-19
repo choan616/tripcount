@@ -1,10 +1,12 @@
-// 시간 입력란 + 앱 안 시간 휠 — 누르면 브라우저마다 다른 시간 고르기 창 대신 아래에서 시·분 휠이 올라온다 (D-96). 한 칸 넘어갈 때 손끝 진동 (D-100)
+// 시간 입력란 + 앱 안 시간 휠 — 누르면 브라우저마다 다른 시간 고르기 창 대신 아래에서 시·분 휠이 올라온다 (D-96, 영수증 확인 D-104). 한 칸 넘어갈 때 손끝 진동 (D-100)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { fromMinutes, minuteOptions, toMinutes } from '../schedule/clock.ts'
 import { haptic } from './haptic.ts'
 
-type Props = Pick<React.InputHTMLAttributes<HTMLInputElement>, 'id' | 'aria-invalid' | 'aria-describedby'> & {
+type Props = Pick<React.InputHTMLAttributes<HTMLInputElement>, 'id' | 'aria-label' | 'aria-invalid' | 'aria-describedby'> & {
+  /** 입력란에 더할 클래스(영수증 확인 칸 모양 등, D-104) */
+  className?: string
   /** 'HH:MM' 이거나 빈 문자열 */
   value: string
   /** 휠 위에 보이는 이름(시작 시간·끝 시간) */
@@ -71,7 +73,7 @@ function Wheel({ label, options, index, onPick }: { label: string; options: numb
   )
 }
 
-export default function TimeField({ value, label, fallback, onChange, ...attrs }: Props): React.JSX.Element {
+export default function TimeField({ value, label, fallback, onChange, className, ...attrs }: Props): React.JSX.Element {
   const [minutes, setMinutes] = useState<number[] | null>(null)
   const open = minutes !== null
   const inputRef = useRef<HTMLInputElement>(null)
@@ -155,7 +157,7 @@ export default function TimeField({ value, label, fallback, onChange, ...attrs }
       <input
         {...attrs}
         ref={inputRef}
-        className="time-field num"
+        className={`time-field num${className === undefined ? '' : ` ${className}`}`}
         readOnly
         inputMode="none"
         autoComplete="off"
