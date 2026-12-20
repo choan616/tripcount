@@ -22,6 +22,7 @@ import { LoadError, Loading } from '../ui/Status.tsx'
 import { useDaySwipe } from '../ui/useDaySwipe.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { useLongPressDrag } from '../ui/useLongPressDrag.ts'
+import { DAY_DROP, nearestChip } from '../schedule/dayDrop.ts'
 import { showToast } from '../ui/toast.ts'
 import { PinnedHero } from '../ui/stickyHero.tsx'
 import { DayMap, useDayMapOpen } from './DayMap.tsx'
@@ -29,9 +30,6 @@ import { expenseLabel, ExpenseRow, totalText } from './expenseParts.tsx'
 import NoticeDialog from './NoticeDialog.tsx'
 import { TripHeader, useTrip } from './TripShell.tsx'
 import { FriendSay } from '../ui/Salad.tsx'
-
-/** 날짜 칩의 놓을 자리 id 앞머리 — 일정 id 와 겹치지 않게 (D-121) */
-const DAY_DROP = 'day:'
 
 function dayHeading(tab: DayTab, trip: Parameters<typeof dayOfTrip>[0]): { title: string; sub: string } {
   if (tab.key === 'prep') return { title: '준비 기간', sub: `${formatMonthDay(tab.dates[0]!)} – ${formatMonthDay(tab.dates.at(-1)!)}` }
@@ -266,6 +264,31 @@ export function DayPeek({
   )
 }
 
+/**
+ * 끄는 일정 이름표. 손가락 위에 뜬다. 날짜 칩 위에 오면 손가락에 가린 칩 대신 놓을 날을 크게 보인다(D-122).
+ * 머리 맨 위에서 화면 밖으로 나가지 않게 위쪽을 붙든다
+ */
+function DragGhost({ item, x, y, toDate }: { item: ScheduleItem; x: number; y: number; toDate: string | null }): React.JSX.Element {
+  const moving = toDate !== null && toDate !== item.date
+  return (
+    <div className="drag-ghost" data-target={moving || undefined} style={{ left: moving ? Math.min(Math.max(x, 110), window.innerWidth - 110) : x, top: Math.max(y, moving ? 132 : 72) }} aria-hidden="true">
+      {moving ? (
+        <>
+          <span className="drag-ghost-day">
+            {formatMonthDay(toDate)}({weekdayKo(toDate)})에 놓기
+          </span>
+          <span className="drag-ghost-title">{item.title}</span>
+        </>
+      ) : (
+        <>
+          {item.startTime !== undefined && `${item.startTime} · `}
+          {item.title}
+        </>
+      )}
+    </div>
+  )
+}
+
 export default function ScheduleScreen(): React.JSX.Element {
   const { trip } = useTrip()
   const [params, setParams] = useSearchParams()
@@ -313,6 +336,16 @@ export default function ScheduleScreen(): React.JSX.Element {
     })
     return { others, slot: slotAt(mids, y) }
   }
+  // 날짜 칩은 작아 손가락에 가린다(D-122). 손가락이 붙은 머리(칩 줄 아래 끝까지) 안에 있으면 가로로 가장 가까운 하루짜리 칩을 놓을 자리로 본다
+  const dayTarget = (x: number, y: number): string | null => {
+    const row = tabsRef.current
+    if (row == null || y > row.getBoundingClientRect().bottom) return null
+    const chips = [...row.querySelectorAll<HTMLElement>('[data-drop-id]')].map((el) => {
+      const box = el.getBoundingClientRect()
+      return { id: el.dataset.dropId!, left: box.left, right: box.right }
+    })
+    return nearestChip(chips, x, window.innerWidth)
+  }
   const { drag: itemDrag, bind: bindItem, bindHandle: bindItemHandle } = useLongPressDrag<ScheduleItem>((item, target, point) => {
     // 날짜 칩에 놓으면 그날로 옮긴다(D-121). 시간은 그대로, 자리는 그날 시간 순서에 맞춘다
     if (target?.startsWith(DAY_DROP) === true) {
@@ -325,7 +358,7 @@ export default function ScheduleScreen(): React.JSX.Element {
       .then((db) => moveScheduleItem(db, trip.id, item.id, slot))
       .then(reload)
       .catch((e: unknown) => setOrderError(e instanceof Error ? e.message : String(e)))
-  })
+  }, dayTarget)
   const moveToDay = (item: ScheduleItem, date: string): void => {
     if (item.date === date) return
     setOrderError(null)
@@ -574,10 +607,7 @@ export default function ScheduleScreen(): React.JSX.Element {
       </main>
       {noticeText !== null && <NoticeDialog initialText={noticeText} onClose={() => setNoticeText(null)} />}
       {itemDrag !== null && (
-        <div className="drag-ghost" style={{ left: itemDrag.x, top: itemDrag.y }} aria-hidden="true">
-          {itemDrag.item.startTime !== undefined && `${itemDrag.item.startTime} · `}
-          {itemDrag.item.title}
-        </div>
+        <DragGhost item={itemDrag.item} x={itemDrag.x} y={itemDrag.y} toDate={itemDrag.over?.startsWith(DAY_DROP) === true ? itemDrag.over.slice(DAY_DROP.length) : null} />
       )}
       {drag !== null && (
         <div className="drag-ghost num" style={{ left: drag.x, top: drag.y }} aria-hidden="true">

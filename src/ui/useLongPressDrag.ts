@@ -18,7 +18,11 @@ export interface DragState<T> {
  * 놓을 자리는 `data-drop-id` 속성으로 표시한다. 놓을 자리 밖에서 떼도 onDrop 을 부른다(targetId null) — 손가락 높이로 자리를 정하는 쪽이 쓴다. 끌기가 시작되면 문서의 touchmove 를 막아 화면이 따라 스크롤되지 않게 하고,
  * 끌고 난 직후의 click(링크 이동)은 한 번 삼킨다
  */
-export function useLongPressDrag<T>(onDrop: (item: T, targetId: string | null, point: { x: number; y: number }) => void): {
+export function useLongPressDrag<T>(
+  onDrop: (item: T, targetId: string | null, point: { x: number; y: number }) => void,
+  /** 손가락 아래 요소 대신 놓을 자리를 고르는 함수. null 이면 손가락 아래 data-drop-id 를 쓴다 (D-122) */
+  resolveTarget?: (x: number, y: number) => string | null,
+): {
   drag: DragState<T> | null
   bind: (item: T) => React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
   bindHandle: (item: T) => React.HTMLAttributes<HTMLElement>
@@ -29,6 +33,8 @@ export function useLongPressDrag<T>(onDrop: (item: T, targetId: string | null, p
   const swallowClick = useRef(false)
   const dropRef = useRef(onDrop)
   dropRef.current = onDrop
+  const resolveRef = useRef(resolveTarget)
+  resolveRef.current = resolveTarget
 
   const set = (next: DragState<T> | null): void => {
     dragRef.current = next
@@ -50,6 +56,8 @@ export function useLongPressDrag<T>(onDrop: (item: T, targetId: string | null, p
   }
 
   function targetAt(x: number, y: number): string | null {
+    const resolved = resolveRef.current?.(x, y)
+    if (resolved != null) return resolved
     const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop-id]')
     return el?.dataset.dropId ?? null
   }

@@ -2212,6 +2212,29 @@ button.fab {
   transform: translate(-50%, -130%);
   box-shadow: 0 6px 16px rgba(var(--shadow-rgb), 0.25);
 }
+/* 날짜 칩 위에 왔을 때(D-122) — 손가락에 가린 칩 대신 놓을 날을 크게. 손가락보다 더 위에 띄운다 */
+.drag-ghost[data-target] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--ink);
+  outline: 2px solid var(--accent-strong);
+  transform: translate(-50%, calc(-100% - 56px));
+}
+.drag-ghost-day {
+  font-size: 17px;
+  font-weight: 700;
+}
+.drag-ghost-title {
+  max-width: 60vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
 
 /* S6 영수증 사진 */
 .photo-row {
