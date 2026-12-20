@@ -1,5 +1,6 @@
 // S4 위치 — '위치 찾기'(Nominatim, 없으면 바꾼 말로 다시)로 후보를 고르거나, 지도에서 찾거나 눌러 핀을 놓거나, 좌표를 붙여 넣거나, 지금 위치·이 여행에서 쓴 위치로 좌표를 정한다 (v1-2, D-54·56·80·125·126)
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { createPlaceSearch, type LatLng, type PlaceCandidate, type SearchBox } from '../map/nominatim.ts'
 import { smartSearch } from '../map/queryVariants.ts'
 import { currentPosition } from '../map/geolocate.ts'
@@ -129,7 +130,8 @@ function MapPicker({
   }
 
   const busy = search.status === 'searching'
-  return (
+  // 화면 맨 위(body)에 그린다 — 일정 편집 form 안에 DOM 으로 들어가지 않게(D-129)
+  return createPortal(
     <div className="map-picker" role="dialog" aria-modal="true" aria-label="지도에서 위치 고르기">
       <header className="map-picker-bar">
         <button type="button" className="icon-button" aria-label="닫기" onClick={onClose}>
@@ -138,27 +140,27 @@ function MapPicker({
         <h2 className="map-picker-title">지도에서 고르기</h2>
         <span className="icon-button-spacer" />
       </header>
-      <form
-        className="map-picker-search"
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void find()
-        }}
-      >
+      {/* form 을 쓰지 않는다: 일정 편집 화면 전체가 form 이라, 안에 form 을 두면 '찾기'·자판 검색 키가 바깥 저장까지 눌렀다(D-129).
+          엔터는 직접 받아 기본 동작(바깥 form 제출)을 막는다 */}
+      <div className="map-picker-search" role="search">
         <input
           type="search"
           enterKeyHint="search"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            e.preventDefault()
+            if (!busy) void find()
+          }}
           placeholder="장소 이름, 좌표, 구글 지도 주소"
           aria-label="지도에서 찾을 장소 이름, 좌표 또는 구글 지도 주소"
           maxLength={2000}
         />
-        <button type="submit" className="route-chip" disabled={text.trim() === '' || busy}>
+        <button type="button" className="route-chip" onClick={() => void find()} disabled={text.trim() === '' || busy}>
           {busy && search.query === text.trim() ? searchingLabel(search, '찾기') : '찾기'}
         </button>
-      </form>
+      </div>
       <div className="map-picker-chips chip-row">
         <button type="button" className="route-chip" onClick={() => void locate()} disabled={locating}>
           {locating ? '위치 받는 중…' : '내 위치'}
@@ -227,7 +229,8 @@ function MapPicker({
           이 위치로
         </button>
       </footer>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
