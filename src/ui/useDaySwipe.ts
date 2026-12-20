@@ -11,7 +11,7 @@ const BACK_MS = 180
  * 일정 줄 앞면·버튼은 밀면 수정·삭제가 나오므로(D-123) 날짜는 줄 바깥(제목·지도 줄·빈 곳·미배정)과
  * 줄 사이 구분선 둘레의 보이지 않는 띠(줄 li 의 ::before·::after, 손가락이 닿으면 대상이 li 자체, D-124)에서 민다
  */
-const IGNORE = '.day-map-box, .drag-handle, .timeline-front, .swipe-actions, .day-tabs, input, textarea, select, [contenteditable]'
+const IGNORE = '.day-map-box, .timeline-front, .swipe-actions, .day-tabs, input, textarea, select, [contenteditable]'
 
 interface Options<K> {
   activeKey: K | null

@@ -1,5 +1,4 @@
 // 길게 눌러 끌어 놓기 — S3 미배정 지출을 일정 카드 위에 놓는다. 누르는 동안 움직이면 스크롤로 보고, 0.5초 버티면 끌기로 바꾼다 (F-04).
-// 손잡이(bindHandle)는 누르자마자 끌기다 (D-121)
 import { useEffect, useRef, useState } from 'react'
 import { haptic } from './haptic.ts'
 
@@ -25,7 +24,6 @@ export function useLongPressDrag<T>(
 ): {
   drag: DragState<T> | null
   bind: (item: T) => React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
-  bindHandle: (item: T) => React.HTMLAttributes<HTMLElement>
 } {
   const [drag, setDrag] = useState<DragState<T> | null>(null)
   const dragRef = useRef<DragState<T> | null>(null)
@@ -76,41 +74,6 @@ export function useLongPressDrag<T>(
     dropRef.current(d.item, targetAt(e.clientX, e.clientY), { x: e.clientX, y: e.clientY })
   }
 
-  /**
-   * 손잡이 — 누르자마자 끌기를 시작한다(길게 누를 필요 없음). 손잡이는 CSS touch-action: none 이라 브라우저 스크롤이 끼지 않는다.
-   * 줄(bind)에도 같은 손가락 이벤트가 올라가면 길게 누르기 타이머·놓기가 한 번 더 돌므로 손잡이에서 멈춘다
-   */
-  function bindHandle(item: T): React.HTMLAttributes<HTMLElement> {
-    return {
-      onPointerDown: (e) => {
-        e.stopPropagation()
-        if (e.button !== 0) return
-        cancelPress()
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId)
-        } catch {
-          // 이미 손을 뗀 포인터
-        }
-        haptic(10)
-        set({ item, x: e.clientX, y: e.clientY, over: targetAt(e.clientX, e.clientY) })
-      },
-      onPointerMove: (e) => {
-        e.stopPropagation()
-        moveTo(e)
-      },
-      onPointerUp: (e) => {
-        e.stopPropagation()
-        drop(e)
-      },
-      onPointerCancel: (e) => {
-        e.stopPropagation()
-        if (dragRef.current !== null) swallowClick.current = true
-        set(null)
-      },
-      onContextMenu: (e) => e.preventDefault(),
-    }
-  }
-
   function bind(item: T): React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean } {
     return {
       onPointerDown: (e) => {
@@ -156,5 +119,5 @@ export function useLongPressDrag<T>(
     } as React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
   }
 
-  return { drag, bind, bindHandle }
+  return { drag, bind }
 }

@@ -974,11 +974,11 @@ span.day-step {
   list-style: none;
 }
 /* 줄은 앞면(.timeline-front)과 그 뒤에 깔린 수정·삭제(.swipe-actions) 두 겹이다(D-123). 앞면이 왼쪽으로 물러나면 버튼이 보인다.
-   물러난 앞면이 왼쪽 여백에 비치지 않게 자르되, 손잡이가 왼쪽·위아래로 넓힌 누르는 자리(D-121)만큼은 남긴다 */
+   물러난 앞면이 왼쪽 여백에 비치지 않게 자른다 */
 .timeline-row {
   position: relative;
   border-bottom: 1px solid var(--rule);
-  clip-path: inset(-10px 0 -10px -12px);
+  clip-path: inset(0);
 }
 .timeline-front {
   position: relative;
@@ -2262,22 +2262,6 @@ button.fab {
   margin: 4px 0 0;
   font-size: 12px;
   color: var(--ink-sub);
-}
-/* 끌기 손잡이(D-121) — 줄 왼쪽, 누르자마자 끌린다. 브라우저 스크롤·날짜 밀기가 끼지 않게 touch-action: none.
-   보이는 점은 18px, 누르는 자리는 위아래·왼쪽으로 넓혀 44px 가까이 */
-.drag-handle {
-  display: inline-flex;
-  flex: none;
-  align-items: flex-start;
-  justify-content: center;
-  width: 28px;
-  margin: -10px -10px -10px -12px;
-  padding: 14px 4px 10px 6px;
-  align-self: stretch;
-  color: var(--ink-sub);
-  opacity: 0.7;
-  touch-action: none;
-  cursor: grab;
 }
 /* 끌고 온 일정을 놓을 날짜 칩 */
 .day-tab[data-drop-active] {

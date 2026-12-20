@@ -1,4 +1,4 @@
-// 일정 줄 왼쪽 끌기 손잡이(D-121)와 밀면 나오는 수정·삭제(D-123)가 그려지는지 서버 렌더로 확인한다
+// 일정 줄 끌기는 제목 영역에서만(D-132, 손잡이 뺌) 걸리고, 밀면 나오는 수정·삭제(D-123)가 그려지는지 서버 렌더로 확인한다
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
@@ -8,7 +8,9 @@ import { ItemRow } from './ScheduleScreen.tsx'
 
 const item: ScheduleItem = { id: 'a', tripId: 't1', date: '2027-01-21', title: '하버랜드', startTime: '13:00', order: 0 }
 
-function render(handleProps: React.HTMLAttributes<HTMLElement> | undefined, live = true, open = false): string {
+type DragProps = React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
+
+function render(dragProps: DragProps | undefined, live = true, open = false): string {
   return renderToStaticMarkup(
     createElement(
       MemoryRouter,
@@ -26,8 +28,7 @@ function render(handleProps: React.HTMLAttributes<HTMLElement> | undefined, live
         pinNumber: undefined,
         onShowOnMap: undefined,
         onDelete: live ? () => {} : undefined,
-        handleProps,
-        dragProps: {},
+        dragProps: dragProps ?? {},
         swipeProps: live ? (open ? { 'data-open': true } : {}) : undefined,
         onRevealActions: live ? () => {} : undefined,
       }),
@@ -35,14 +36,20 @@ function render(handleProps: React.HTMLAttributes<HTMLElement> | undefined, live
   )
 }
 
-describe('일정 줄 끌기 손잡이', () => {
-  it('왼쪽에 손잡이를 그린다', () => {
-    const html = render({ onPointerDown: () => {} })
-    expect(html).toContain('class="drag-handle"')
-    expect(html.indexOf('drag-handle')).toBeLessThan(html.indexOf('timeline-time'))
+describe('일정 줄 끌기 자리', () => {
+  it('왼쪽 손잡이는 없다', () => {
+    expect(render({})).not.toContain('drag-handle')
+    expect(render(undefined, false)).not.toContain('drag-handle')
   })
-  it('끌 수 없는 곳(옆 날 미리보기)도 같은 모양으로 손잡이를 그린다', () => {
-    expect(render(undefined, false)).toContain('class="drag-handle"')
+  it('끌기 손가락 처리는 제목 영역(timeline-main)에만 붙는다', () => {
+    const html = render({ id: 'drag-here' })
+    expect(html).toMatch(/<a [^>]*class="timeline-main"[^>]*id="drag-here"/)
+    expect(html.match(/drag-here/g)).toHaveLength(1)
+  })
+  it('끄는 중 표시는 줄 전체에 둔다', () => {
+    const html = render({ id: 'drag-here', 'data-dragging': true })
+    expect(html).toMatch(/<li class="timeline-row"[^>]*data-dragging="true"/)
+    expect(html).not.toMatch(/class="timeline-main"[^>]*data-dragging/)
   })
 })
 

@@ -76,7 +76,6 @@ export function ItemRow({
   pinNumber,
   onShowOnMap,
   onDelete,
-  handleProps,
   dragProps,
   swipeProps,
   onRevealActions,
@@ -98,8 +97,7 @@ export function ItemRow({
   onShowOnMap: (() => void) | undefined
   /** 목록에서 바로 지우기(D-119). 확인 창 없이 지우고 알림의 '되돌리기'로 살린다. undefined 면(옆 날 미리보기) 밀어서 나오는 수정·삭제를 그리지 않는다 */
   onDelete: (() => void) | undefined
-  /** 왼쪽 손잡이(D-121) — 누르자마자 끌린다. 옆 날 미리보기처럼 끌 수 없는 곳은 undefined(모양만 그린다) */
-  handleProps: React.HTMLAttributes<HTMLElement> | undefined
+  /** 제목 영역(.timeline-main)을 길게 눌러 끌기(D-132). 손잡이는 너무 쉽게 끌려 뺐다. 옆 날 미리보기는 빈 객체 */
   dragProps: React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
   /** 줄 앞면을 왼쪽으로 밀어 수정·삭제를 여는 손가락 처리(D-123, `useRowSwipe` 의 bind). 옆 날 미리보기는 undefined */
   swipeProps: (React.HTMLAttributes<HTMLElement> & { 'data-open'?: boolean }) | undefined
@@ -108,15 +106,8 @@ export function ItemRow({
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const editPath = `/trips/${tripId}/schedule/${item.id}`
-  // 구분선 둘레 띠(줄 li 의 ::before·::after)는 날짜 넘기기 자리라 길게 눌러 끌기를 시작하지 않는다(D-124).
-  // 가상 요소를 누르면 대상이 li 자체다
-  const rowDragProps = {
-    ...dragProps,
-    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
-      if (e.target === e.currentTarget) return
-      dragProps.onPointerDown?.(e)
-    },
-  }
+  // 끌기는 제목 영역에서만 시작한다(D-132). 끄는 중 표시(data-dragging)는 줄 전체에 둔다
+  const { 'data-dragging': dragging, ...titleDragProps } = dragProps
   const mainContent = (
     <>
       <div className="row-title">
@@ -132,12 +123,9 @@ export function ItemRow({
     </>
   )
   return (
-    <li className="timeline-row" data-swipe-id={item.id} data-drop-id={item.id} data-drop-active={dropActive || undefined} data-drop-side={dropSide} {...rowDragProps}>
+    <li className="timeline-row" data-swipe-id={item.id} data-drop-id={item.id} data-drop-active={dropActive || undefined} data-drop-side={dropSide} data-dragging={dragging}>
       {/* 밀면 앞면이 왼쪽으로 물러나고 뒤에 깔린 수정·삭제가 보인다(D-123) */}
       <div className="timeline-front" {...swipeProps}>
-      <span className="drag-handle" aria-hidden="true" {...handleProps}>
-        <Icon name="grip" size={18} />
-      </span>
       <div className="timeline-time num" data-off={timeOff || undefined} title={timeOff ? '앞 일정보다 이른 시간이에요' : undefined}>
         {showDate && <div>{formatMonthDay(item.date)}</div>}
         <div>{item.startTime ?? ''}</div>
@@ -147,11 +135,11 @@ export function ItemRow({
         <div className="timeline-head">
           {onShowOnMap !== undefined ? (
             // 위치가 있는 일정은 누르면 앱 안 지도의 그 핀으로(D-78). 길게 눌러 끌기는 그대로
-            <button type="button" className="timeline-main" onClick={onShowOnMap} aria-label={`${item.title} 지도에서 보기`}>
+            <button type="button" className="timeline-main" onClick={onShowOnMap} aria-label={`${item.title} 지도에서 보기`} {...titleDragProps}>
               {mainContent}
             </button>
           ) : (
-            <Link to={editPath} className="timeline-main" draggable={false}>
+            <Link to={editPath} className="timeline-main" draggable={false} {...titleDragProps}>
               {mainContent}
             </Link>
           )}
@@ -298,7 +286,6 @@ export function DayPeek({
               pinNumber={mapOpen ? pinNumbers.get(item.id) : undefined}
               onShowOnMap={undefined}
               onDelete={undefined}
-              handleProps={undefined}
               dragProps={{}}
               swipeProps={undefined}
               onRevealActions={undefined}
@@ -407,7 +394,7 @@ export default function ScheduleScreen(): React.JSX.Element {
     })
     return nearestChip(chips, x, window.innerWidth)
   }
-  const { drag: itemDrag, bind: bindItem, bindHandle: bindItemHandle } = useLongPressDrag<ScheduleItem>((item, target, point) => {
+  const { drag: itemDrag, bind: bindItem } = useLongPressDrag<ScheduleItem>((item, target, point) => {
     // 날짜 칩에 놓으면 그날로 옮긴다(D-121). 시간은 그대로, 자리는 그날 시간 순서에 맞춘다
     if (target?.startsWith(DAY_DROP) === true) {
       moveToDay(item, target.slice(DAY_DROP.length))
@@ -598,9 +585,9 @@ export default function ScheduleScreen(): React.JSX.Element {
             {dayItems.length > 0 && (
               <p className="timeline-hint">
                 {dayItems.length > 1
-                  ? '왼쪽 손잡이를 끌면 순서가 바뀌고, 위 날짜에 놓으면 그날로 옮겨요. '
+                  ? '일정 이름을 길게 눌러 끌면 순서가 바뀌고, 위 날짜에 놓으면 그날로 옮겨요. '
                   : tabs.length > 1
-                    ? '왼쪽 손잡이를 끌어 위 날짜에 놓으면 그날로 옮겨요. '
+                    ? '일정 이름을 길게 눌러 끌어 위 날짜에 놓으면 그날로 옮겨요. '
                     : ''}
                 일정을 왼쪽으로 밀면 수정·삭제가 나와요
               </p>
@@ -626,7 +613,6 @@ export default function ScheduleScreen(): React.JSX.Element {
                     pinNumber={mapOpen ? pinNumbers.get(item.id) : undefined}
                     onShowOnMap={pinNumbers.has(item.id) ? () => showOnMap(item.id) : undefined}
                     onDelete={() => removeItem(item)}
-                    handleProps={bindItemHandle(item)}
                     dragProps={bindItem(item)}
                     swipeProps={rowSwipe.bind(item.id)}
                     onRevealActions={() => rowSwipe.setOpenId(item.id)}
