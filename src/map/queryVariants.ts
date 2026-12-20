@@ -15,22 +15,44 @@ function decoded(text: string): string {
   }
 }
 
+const GOOGLE_MAP_URL = /https?:\/\/(www\.)?google\.[a-z.]+\/maps|https?:\/\/maps\.google\./i
+
+/**
+ * 구글 지도 주소에서 장소 자리를 읽는다(D-127·131). 주소 모양은 공식 문서가 아니라 실제 주소를 보고 맞췄다.
+ * 장소 자리인 '!3d위도!4d경도'를 먼저, 장소 화면 주소(/maps/place/…)면 '@위도,경도', query·q 에 좌표가 있으면 그것.
+ * 검색·길찾기 화면(/maps/search/… 등)의 '@'는 그때 보고 있던 화면 가운데라(앞서 본 곳일 수 있다) 쓰지 않는다
+ */
+function googleMapCoords(t: string): LatLng | null {
+  const place = /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/.exec(t)
+  const fromPlace = pair(place?.[1], place?.[2])
+  if (fromPlace !== null) return fromPlace
+  if (/\/maps\/place\//.test(t)) {
+    const at = /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(t)
+    const fromAt = pair(at?.[1], at?.[2])
+    if (fromAt !== null) return fromAt
+  }
+  const q = /[?&](?:query|q|ll)=(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/.exec(t)
+  return pair(q?.[1], q?.[2])
+}
+
 /**
  * '34.6826, 135.1867' 처럼 위도, 경도 순 소수 한 쌍을 읽는다. 어느 지도에서 복사했든 받는다.
- * 구글 지도 긴 주소(google.com/maps/place/…/@34.68,135.18,17z/data=…!3d34.6826!4d135.1867)는 장소 자리인 !3d…!4d… 를 먼저,
- * 없으면 화면 가운데인 @위도,경도 를 읽는다(D-127, 주소 모양은 공식 문서가 아니라 실제 주소를 보고 맞춤).
+ * 구글 지도 주소면 googleMapCoords 만 따른다(검색 화면 주소의 화면 가운데를 장소로 잘못 읽지 않게).
  * 앞뒤에 다른 글이 있어도 첫 쌍을 읽는다. 둘 다 소수점이 있어야 한다 — '5-5' 같은 번지와 헷갈리지 않게
  */
 export function parseCoords(text: string): LatLng | null {
   const t = decoded(text)
-  const place = /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/.exec(t)
-  const fromPlace = pair(place?.[1], place?.[2])
-  if (fromPlace !== null) return fromPlace
-  const at = /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(t)
-  const fromAt = pair(at?.[1], at?.[2])
-  if (fromAt !== null) return fromAt
+  if (GOOGLE_MAP_URL.test(t)) return googleMapCoords(t)
   const m = /(-?\d{1,2}\.\d+)\s*[,，\s]\s*(-?\d{1,3}\.\d+)/.exec(t)
   return pair(m?.[1], m?.[2])
+}
+
+/** 구글 지도 검색 화면 주소(/maps/search/검색어/…)의 검색어. 장소 위치는 없다 */
+export function searchTermFromMapLink(url: string): string | null {
+  const m = /\/maps\/search\/([^/?#@]+)/.exec(url)
+  if (m === null) return null
+  const term = decoded(m[1]!.replace(/\+/g, ' ')).trim()
+  return term === '' ? null : term.slice(0, 100)
 }
 
 /**
@@ -297,9 +319,18 @@ export function placeNameFromMapLink(url: string): string | null {
 }
 
 export type MapPaste =
-  | { kind: 'coords'; coords: LatLng; name: string | null }
+  /** url 은 읽은 주소의 앞부분(안내에 보여 어떤 주소를 받았는지 알게 한다) */
+  | { kind: 'coords'; coords: LatLng; name: string | null; url: string }
+  /** 구글 지도 주소지만 장소 자리가 없다(검색 화면 등). name 은 검색어 */
+  | { kind: 'noPlace'; name: string | null; url: string }
   /** 단축 링크 — 좌표를 못 읽는다. name 은 링크 앞뒤에 같이 복사된 글(가게 이름일 때가 많다) */
   | { kind: 'short'; name: string | null }
+
+/** 'google.com/maps/search/라멘…' 처럼 앞 40자 */
+function urlHead(url: string): string {
+  const t = decoded(url).replace(/^https?:\/\/(www\.)?/, '')
+  return t.length > 40 ? `${t.slice(0, 40)}…` : t
+}
 
 const LONG_MAP = /^https?:\/\/(www\.)?google\.[a-z.]+\/maps|^https?:\/\/maps\.google\./i
 
@@ -316,8 +347,9 @@ export function parseMapPaste(text: string): MapPaste | null {
   for (const url of urls) {
     if (!LONG_MAP.test(url)) continue
     const coords = parseCoords(url)
-    if (coords !== null) return { kind: 'coords', coords, name: placeNameFromMapLink(url) ?? rest(url) }
+    if (coords !== null) return { kind: 'coords', coords, name: placeNameFromMapLink(url) ?? rest(url), url: urlHead(url) }
   }
   for (const url of urls) if (isShortMapLink(url)) return { kind: 'short', name: rest(url) }
+  for (const url of urls) if (LONG_MAP.test(url)) return { kind: 'noPlace', name: searchTermFromMapLink(url) ?? rest(url), url: urlHead(url) }
   return null
 }

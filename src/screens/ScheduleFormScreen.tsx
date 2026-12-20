@@ -171,7 +171,11 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
               e.preventDefault()
               if (got.kind === 'coords') {
                 setForm((f) => ({ ...f, coords: got.coords, place: got.name ?? f.place }))
-                setPasteNote('구글 지도 주소에서 위치를 넣었어요.')
+                setPasteNote(got.name === null ? `구글 지도 주소에서 위치를 넣었어요. 주소에 장소 이름이 없어 이름은 그대로예요. (받은 주소: ${got.url})` : '구글 지도 주소에서 위치를 넣었어요.')
+              } else if (got.kind === 'noPlace') {
+                // 검색 화면 주소의 '@'는 보던 화면 가운데라 위치로 쓰지 않는다 (D-131)
+                if (got.name !== null) setForm((f) => ({ ...f, place: got.name ?? f.place }))
+                setPasteNote(`이 주소에는 장소 위치가 없어요. 구글 지도에서 장소를 눌러 장소 화면을 연 뒤 주소를 복사해 주세요. (받은 주소: ${got.url})`)
               } else {
                 // 단축 링크는 칸에 넣지 않는다(100자에서 잘린 링크가 장소 이름으로 남음). 같이 복사된 이름만 넣는다
                 if (got.name !== null) setForm((f) => ({ ...f, place: got.name ?? f.place }))
