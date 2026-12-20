@@ -5,7 +5,7 @@ import { listCategories } from '../db/categories.ts'
 import { listExpenses } from '../db/expenses.ts'
 import { openTripCountDB } from '../db/index.ts'
 import type { Category, CurrencyCode, Expense, ScheduleItem } from '../db/schema.ts'
-import { deleteScheduleItem, listScheduleItems, moveScheduleItem, restoreScheduleItem } from '../db/trips.ts'
+import { deleteScheduleItem, listScheduleItems, moveScheduleItem, restoreScheduleItem, swapScheduleItems, unswapScheduleItems } from '../db/trips.ts'
 import { sameCurrencyTotal, sumSpending } from '../expense/convert.ts'
 import { formatMoney } from '../money.ts'
 import { mapStops, type MapFocus } from '../map/route.ts'
@@ -60,7 +60,7 @@ function itemTotalText(expenses: readonly Expense[], home: CurrencyCode): string
   return same !== null ? formatMoney(same.amount, same.currency) : totalText(sumSpending(expenses), home)
 }
 
-function ItemRow({
+export function ItemRow({
   item,
   showDate,
   tripId,
@@ -73,6 +73,7 @@ function ItemRow({
   pinNumber,
   onShowOnMap,
   onDelete,
+  swap,
   dragProps,
 }: {
   item: ScheduleItem
@@ -92,6 +93,8 @@ function ItemRow({
   onShowOnMap: (() => void) | undefined
   /** 목록에서 바로 지우기(D-119). 확인 창 없이 지우고 알림의 '되돌리기'로 살린다 */
   onDelete: (() => void) | undefined
+  /** 맞바꾸기 고르는 중(D-120)이면 줄 전체가 고르기 버튼이 되고 편집·지우기는 숨는다. picked 는 먼저 고른 일정 */
+  swap?: { picked: boolean; onPick: () => void } | undefined
   dragProps: React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
@@ -111,7 +114,7 @@ function ItemRow({
     </>
   )
   return (
-    <li className="timeline-row" data-drop-id={item.id} data-drop-active={dropActive || undefined} data-drop-side={dropSide} {...dragProps}>
+    <li className="timeline-row" data-swap-picked={swap?.picked || undefined} data-drop-id={item.id} data-drop-active={dropActive || undefined} data-drop-side={dropSide} {...dragProps}>
       <div className="timeline-time num" data-off={timeOff || undefined} title={timeOff ? '앞 일정보다 이른 시간이에요' : undefined}>
         {showDate && <div>{formatMonthDay(item.date)}</div>}
         <div>{item.startTime ?? ''}</div>
@@ -119,7 +122,11 @@ function ItemRow({
       </div>
       <div className="timeline-body">
         <div className="timeline-head">
-          {onShowOnMap !== undefined ? (
+          {swap !== undefined ? (
+            <button type="button" className="timeline-main" onClick={swap.onPick} aria-pressed={swap.picked} aria-label={`${item.title} 맞바꾸기로 고르기`}>
+              {mainContent}
+            </button>
+          ) : onShowOnMap !== undefined ? (
             // 위치가 있는 일정은 누르면 앱 안 지도의 그 핀으로(D-78). 길게 눌러 끌기는 그대로
             <button type="button" className="timeline-main" onClick={onShowOnMap} aria-label={`${item.title} 지도에서 보기`}>
               {mainContent}
@@ -129,12 +136,20 @@ function ItemRow({
               {mainContent}
             </Link>
           )}
-          <Link to={editPath} className="icon-button" draggable={false} aria-label={`${item.title} 편집`}>
-            <Icon name="edit" size={20} />
-          </Link>
-          <button type="button" className="icon-button timeline-delete" onClick={onDelete} aria-label={`${item.title} 지우기`}>
-            <Icon name="trash" size={20} />
-          </button>
+          {swap !== undefined ? (
+            <span className="swap-mark" aria-hidden="true">
+              {swap.picked && <Icon name="check" size={16} />}
+            </span>
+          ) : (
+            <>
+              <Link to={editPath} className="icon-button" draggable={false} aria-label={`${item.title} 편집`}>
+                <Icon name="edit" size={20} />
+              </Link>
+              <button type="button" className="icon-button timeline-delete" onClick={onDelete} aria-label={`${item.title} 지우기`}>
+                <Icon name="trash" size={20} />
+              </button>
+            </>
+          )}
         </div>
         {expenses.length > 0 && (
           <button type="button" className="spend-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -333,6 +348,44 @@ export default function ScheduleScreen(): React.JSX.Element {
       })
       .catch((e: unknown) => setDeleteError(`지우지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
   }
+  // 맞바꾸기(D-120) — '맞바꾸기'를 누르면 고르는 중이 되고, 일정 둘을 차례로 누르면 자리(날짜·순서, 둘 다 시간이 있으면 시작 시간)를 주고받는다.
+  // 길게 눌러 끌기·옆으로 밀기·편집 옆 버튼과 손짓이 겹치지 않게 따로 켜는 고르기로 둔다. 고르는 중에도 날짜를 넘겨 다른 날 일정을 고를 수 있다
+  const [swapping, setSwapping] = useState(false)
+  const [swapPicked, setSwapPicked] = useState<ScheduleItem | null>(null)
+  const [swapError, setSwapError] = useState<string | null>(null)
+  const stopSwap = (): void => {
+    setSwapping(false)
+    setSwapPicked(null)
+  }
+  const pickForSwap = (item: ScheduleItem): void => {
+    if (swapPicked === null) {
+      setSwapPicked(item)
+      return
+    }
+    if (swapPicked.id === item.id) {
+      setSwapPicked(null)
+      return
+    }
+    const first = swapPicked
+    stopSwap()
+    setSwapError(null)
+    openTripCountDB()
+      .then(async (db) => {
+        const before = await swapScheduleItems(db, trip.id, first.id, item.id)
+        reload()
+        if (before === null) return
+        showToast(`'${first.title}'와 '${item.title}' 자리를 맞바꿨어요`, {
+          label: '되돌리기',
+          run: () => {
+            openTripCountDB()
+              .then((fresh) => unswapScheduleItems(fresh, before))
+              .then(reload)
+              .catch((e: unknown) => setSwapError(`되돌리지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
+          },
+        })
+      })
+      .catch((e: unknown) => setSwapError(`맞바꾸지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
+  }
   const timesOff = outOfOrderTimes(dayItems)
   // 하루 지도 — 좌표가 있는 일정을 화면 순서(D-55) 그대로 번호를 매긴다
   const [mapOpen, setMapOpen] = useDayMapOpen()
@@ -453,7 +506,22 @@ export default function ScheduleScreen(): React.JSX.Element {
             {dayItems.length > 0 && (
               <DayMap stops={stops} missing={missing} tripId={trip.id} open={mapOpen} onToggle={setMapOpen} focus={mapFocus} aside={<RouteLinks items={dayItems} />} />
             )}
-            {dayItems.length > 1 && <p className="timeline-hint">길게 눌러 끌면 순서를 바꿀 수 있어요</p>}
+            {dayItems.length > 0 && items.length > 1 && (
+              <div className="timeline-hint-row">
+                <p className="timeline-hint" aria-live="polite">
+                  {!swapping
+                    ? dayItems.length > 1
+                      ? '길게 눌러 끌면 순서를 바꿀 수 있어요'
+                      : ''
+                    : swapPicked === null
+                      ? '맞바꿀 일정 두 개를 차례로 눌러요'
+                      : `'${swapPicked.title}'${swapPicked.date !== active!.dates[0] || active!.dates.length !== 1 ? `(${formatMonthDay(swapPicked.date)})` : ''}와 맞바꿀 일정을 눌러요. 다른 날은 옆으로 넘겨요`}
+                </p>
+                <button type="button" className="text-button swap-toggle" aria-pressed={swapping} onClick={() => (swapping ? stopSwap() : setSwapping(true))}>
+                  {swapping ? '그만' : '맞바꾸기'}
+                </button>
+              </div>
+            )}
             {dayItems.length === 0 ? (
               <FriendSay>
                 <p className="empty-text">이날 일정이 없어요.</p>
@@ -475,7 +543,8 @@ export default function ScheduleScreen(): React.JSX.Element {
                     pinNumber={mapOpen ? pinNumbers.get(item.id) : undefined}
                     onShowOnMap={pinNumbers.has(item.id) ? () => showOnMap(item.id) : undefined}
                     onDelete={() => removeItem(item)}
-                    dragProps={bindItem(item)}
+                    swap={swapping ? { picked: swapPicked?.id === item.id, onPick: () => pickForSwap(item) } : undefined}
+                    dragProps={swapping ? {} : bindItem(item)}
                   />
                 ))}
               </ul>
@@ -498,6 +567,11 @@ export default function ScheduleScreen(): React.JSX.Element {
             {orderError !== null && (
               <div className="notice" role="alert">
                 순서를 바꾸지 못했어요. {orderError}
+              </div>
+            )}
+            {swapError !== null && (
+              <div className="notice" role="alert">
+                {swapError}
               </div>
             )}
             {deleteError !== null && (

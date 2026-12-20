@@ -1,4 +1,4 @@
-// 같은 날 일정의 순서 — 끌어 옮기기(시간 따라 바꾸기), 시간 있는 일정의 자리 찾기, 순서와 어긋난 시간 찾기, 옛 순서 옮기기 (D-55, D-97)
+// 같은 날 일정의 순서 — 끌어 옮기기(시간 따라 바꾸기), 두 일정 맞바꾸기, 시간 있는 일정의 자리 찾기, 순서와 어긋난 시간 찾기, 옛 순서 옮기기 (D-55, D-97, D-120)
 import type { ClockTime, ScheduleItem } from '../db/schema.ts'
 import { fromMinutes, toMinutes } from './clock.ts'
 
@@ -70,6 +70,32 @@ export function retimeMoved(before: readonly ScheduleItem[], after: readonly Sch
     if (from !== null && to !== null && begin !== null) changed.endTime = fromMinutes(begin + (to - from))
     return changed
   })
+}
+
+/**
+ * 두 일정의 자리를 맞바꾼다 (D-120). 날짜와 order 를 서로 주고받는다 — 다른 날 일정끼리도 된다.
+ * 시간은 끌기(D-97)처럼 자리에 붙어 있다: 둘 다 시작 시간이 있으면 시작 시간도 주고받고 끝 시간은 각자 원래 길이를 지킨다(23:59 에서 멈춤).
+ * 한쪽이라도 시간이 없으면 시간은 그대로 둔다(끌기에서 시간 없는 일정을 옮길 때와 같다). 같은 일정이면 null.
+ * 같은 둘을 한 번 더 맞바꾸면 처음대로 돌아온다(되돌리기)
+ */
+export function swapItems(a: ScheduleItem, b: ScheduleItem): [ScheduleItem, ScheduleItem] | null {
+  if (a.id === b.id) return null
+  const nextA: ScheduleItem = { ...a, date: b.date, order: b.order }
+  const nextB: ScheduleItem = { ...b, date: a.date, order: a.order }
+  if (a.startTime !== undefined && b.startTime !== undefined) {
+    retimeTo(nextA, a, b.startTime)
+    retimeTo(nextB, b, a.startTime)
+  }
+  return [nextA, nextB]
+}
+
+/** next 의 시작을 start 로 바꾸고 끝 시간은 원래(was) 길이를 지킨다 */
+function retimeTo(next: ScheduleItem, was: ScheduleItem, start: ClockTime): void {
+  next.startTime = start
+  const from = was.startTime === undefined ? null : toMinutes(was.startTime)
+  const to = was.endTime === undefined ? null : toMinutes(was.endTime)
+  const begin = toMinutes(start)
+  if (from !== null && to !== null && begin !== null) next.endTime = fromMinutes(begin + (to - from))
 }
 
 /**

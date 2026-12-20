@@ -3,7 +3,7 @@ import type { TripCountDatabase } from './index.ts'
 import { tripRange } from './index.ts'
 import type { ScheduleItem } from './schema.ts'
 import { sortScheduleItems } from '../schedule/days.ts'
-import { moveItem, placeItem, retimeMoved } from '../schedule/order.ts'
+import { moveItem, placeItem, retimeMoved, swapItems } from '../schedule/order.ts'
 import { planImport, type ImportEntry, type ImportPlan } from '../schedule/import.ts'
 import { shareKey } from '../share/sync.ts'
 
@@ -125,6 +125,47 @@ export async function moveScheduleItem(db: TripCountDatabase, tripId: string, fr
     const day = sortScheduleItems(await tx.store.index('by-trip-date').getAll([tripId, from.date]))
     const moved = moveItem(day, fromId, slot)
     if (moved !== null) await putChanged(tx.store, day, retimeMoved(day, moved, fromId))
+  }
+  await tx.done
+}
+
+/**
+ * S3 맞바꾸기(D-120). 두 일정을 다시 읽어 날짜·order(둘 다 시간이 있으면 시작·끝 시간도)를 주고받아 한 트랜잭션에 쓴다.
+ * 다른 날 일정끼리도 된다. 맞바꾸기 전 두 일정을 돌려준다 — 되돌리기(`unswapScheduleItems`)가 쓴다.
+ * 둘 중 하나가 없거나 이 여행 일정이 아니면 아무것도 쓰지 않고 null
+ */
+export async function swapScheduleItems(db: TripCountDatabase, tripId: string, aId: string, bId: string): Promise<[ScheduleItem, ScheduleItem] | null> {
+  const tx = db.transaction('scheduleItems', 'readwrite')
+  const [a, b] = await Promise.all([tx.store.get(aId), tx.store.get(bId)])
+  let before: [ScheduleItem, ScheduleItem] | null = null
+  if (a !== undefined && b !== undefined && a.tripId === tripId && b.tripId === tripId) {
+    const swapped = swapItems(a, b)
+    if (swapped !== null) {
+      for (const item of swapped) await tx.store.put(item)
+      before = [a, b]
+    }
+  }
+  await tx.done
+  return before
+}
+
+/**
+ * 맞바꾸기 되돌리기 — 지금 기록을 다시 읽어 날짜·order·시작·끝 시간만 맞바꾸기 전 값으로 돌린다(그 사이 고친 이름·메모는 그대로).
+ * 그 사이 지워진 일정은 건너뛴다
+ */
+export async function unswapScheduleItems(db: TripCountDatabase, before: readonly ScheduleItem[]): Promise<void> {
+  const tx = db.transaction('scheduleItems', 'readwrite')
+  for (const old of before) {
+    const now = await tx.store.get(old.id)
+    if (now === undefined) continue
+    const { startTime: _s, endTime: _e, ...rest } = now
+    await tx.store.put({
+      ...rest,
+      date: old.date,
+      order: old.order,
+      ...(old.startTime !== undefined && { startTime: old.startTime }),
+      ...(old.endTime !== undefined && { endTime: old.endTime }),
+    })
   }
   await tx.done
 }

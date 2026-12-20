@@ -6,7 +6,7 @@ import { openDB } from 'idb'
 import { closeTripCountDB, DB_NAME, openTripCountDB, runMigrations, tripRange, type TripCountDatabase } from '../db/index.ts'
 import type { Category, Expense, ScheduleItem, Trip } from '../db/schema.ts'
 import { deleteExpense } from '../db/expenses.ts'
-import { deleteScheduleItem, deleteTripCascade, importScheduleItems, listScheduleItems, moveScheduleItem, restoreScheduleItem } from '../db/trips.ts'
+import { deleteScheduleItem, deleteTripCascade, importScheduleItems, listScheduleItems, moveScheduleItem, restoreScheduleItem, swapScheduleItems, unswapScheduleItems } from '../db/trips.ts'
 import { entryKey, fingerprint } from './merge.ts'
 import {
   getShareLink,
@@ -368,6 +368,58 @@ describe('일정 순서 (D-55)', () => {
     await syncSharedTrip(b2, drive, 't1', opts('B'))
     const times = (await listScheduleItems(b2, 't1')).map((i) => `${i.id}@${i.startTime ?? '-'}`)
     expect(times).toEqual(['s2@09:00', 's1@15:00', 's3@-'])
+  })
+
+  it('맞바꾼 순서와 시간이 동행자 폰에도 맞춰지고, 되돌리기도 맞춰진다 (D-120)', async () => {
+    const drive = new MemoryShareDrive()
+    const a = await phone('A')
+    await a.put('trips', trip)
+    for (const [i, it] of legacy.entries()) await a.put('scheduleItems', { ...it, order: i })
+    const { fileId } = await startSharing(a, drive, 't1', opts('A'))
+    const b = await phone('B')
+    await joinSharedTrip(b, drive, fileId, opts('B'))
+
+    const show = async (db: TripCountDatabase): Promise<string[]> => (await listScheduleItems(db, 't1')).map((i) => `${i.id}@${i.startTime ?? '-'}`)
+    const a2 = await phone('A')
+    const before = await swapScheduleItems(a2, 't1', 's1', 's2')
+    expect(before).not.toBeNull()
+    expect(await show(a2)).toEqual(['s2@09:00', 's1@15:00', 's3@-'])
+    await syncSharedTrip(a2, drive, 't1', opts('A'))
+    const b2 = await phone('B')
+    await syncSharedTrip(b2, drive, 't1', opts('B'))
+    expect(await show(b2)).toEqual(['s2@09:00', 's1@15:00', 's3@-'])
+
+    const a3 = await phone('A')
+    await unswapScheduleItems(a3, before!)
+    await syncSharedTrip(a3, drive, 't1', opts('A'))
+    const b3 = await phone('B')
+    await syncSharedTrip(b3, drive, 't1', opts('B'))
+    expect(await show(b3)).toEqual(['s1@09:00', 's2@15:00', 's3@-'])
+  })
+
+  it('다른 날 일정과 맞바꾼 것도 두 날 모두 같은 순서로 맞춰진다 (D-120)', async () => {
+    const drive = new MemoryShareDrive()
+    const a = await phone('A')
+    await a.put('trips', trip)
+    for (const [i, it] of legacy.entries()) await a.put('scheduleItems', { ...it, order: i })
+    const nextDay: ScheduleItem[] = [
+      { id: 'n1', tripId: 't1', date: '2026-03-12', title: '항구', startTime: '10:00', endTime: '11:00', order: 0 },
+      { id: 'n2', tripId: 't1', date: '2026-03-12', title: '야경', order: 1 },
+    ]
+    for (const it of nextDay) await a.put('scheduleItems', it)
+    const { fileId } = await startSharing(a, drive, 't1', opts('A'))
+    const b = await phone('B')
+    await joinSharedTrip(b, drive, fileId, opts('B'))
+
+    const days = async (db: TripCountDatabase): Promise<string[]> => (await listScheduleItems(db, 't1')).map((i) => `${i.date.slice(8)}:${i.id}@${i.startTime ?? '-'}`)
+    const a2 = await phone('A')
+    await swapScheduleItems(a2, 't1', 's3', 'n1')
+    const onA = await days(a2)
+    expect(onA).toEqual(['11:s1@09:00', '11:s2@15:00', '11:n1@10:00', '12:s3@-', '12:n2@-'])
+    await syncSharedTrip(a2, drive, 't1', opts('A'))
+    const b2 = await phone('B')
+    await syncSharedTrip(b2, drive, 't1', opts('B'))
+    expect(await days(b2)).toEqual(onA)
   })
 
   it('가져온 일정(더하기·고치기)이 동행자 폰에도 맞춰진다 (D-90)', async () => {

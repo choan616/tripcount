@@ -2168,6 +2168,43 @@ button.fab {
   font-size: 12px;
   color: var(--ink-sub);
 }
+/* 맞바꾸기(D-120) — 힌트 줄 오른쪽 '맞바꾸기' 버튼, 고르는 중엔 줄마다 빈 동그라미, 먼저 고른 줄은 채운 동그라미와 옅은 바탕 */
+.timeline-hint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+.timeline-hint-row .timeline-hint {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+.swap-toggle {
+  flex: none;
+  min-height: 36px;
+}
+.swap-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 6px 10px 0 0;
+  border: 2px solid var(--rule-strong);
+  border-radius: 50%;
+  color: var(--on-accent);
+}
+.timeline-row[data-swap-picked] {
+  border-radius: 8px;
+  background: var(--info-soft);
+}
+.timeline-row[data-swap-picked] .swap-mark {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+}
 .timeline-row[data-drop-active] {
   border-radius: 8px;
   background: var(--info-soft);
