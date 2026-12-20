@@ -1,6 +1,6 @@
 // 검색어 바꿔 보기 고정 — 좌표 읽기, 끝말 빼기, 로마자·가타카나 되돌리기, 다시 찾을 말 목록 (D-126)
 import { describe, expect, it } from 'vitest'
-import { hangulToRomaji, isShortMapLink, parseCoords, retryQueries, romajiToKatakana, smartSearch, stripSuffix } from './queryVariants.ts'
+import { hangulToRomaji, isShortMapLink, parseCoords, parseMapPaste, placeNameFromMapLink, retryQueries, romajiToKatakana, smartSearch, stripSuffix } from './queryVariants.ts'
 
 describe('parseCoords', () => {
   it('구글·애플에서 복사한 위도, 경도를 읽는다', () => {
@@ -115,5 +115,25 @@ describe('smartSearch', () => {
   it('끝까지 없으면 빈 결과와 시도한 말 목록', async () => {
     const got = await smartSearch(async () => [], '메리켄 파크', ['JP'], null)
     expect(got).toEqual({ kind: 'places', results: [], usedQuery: '메리켄 파크', tried: ['메리켄 파크', 'meriken park', 'メリケン'] })
+  })
+})
+
+describe('장소 칸 구글 지도 주소 붙여넣기 (D-128)', () => {
+  // choan 이 2026-12-20 보낸 실제 공유 주소(한글은 그대로, &amp; 도 그대로)
+  const akafuji =
+    'https://www.google.com/maps/place/고베+아카후지+본점+燕京ビル+2階+2+Chome-5-10+Kitanagasadori,+Chuo+Ward,+Kobe,+Hyogo+650-0012+일본/@34.691861,135.1899059,16z/data=!4m6!3m5!1s0x60008f55c887d767:0x89fc427315fcdacd!8m2!3d34.691861!4d135.1899059!16s%2Fg%2F11s58z98vc?utm_campaign=ml-sul&amp;g_ep=Eg1tbF8yMDI2MTIxNV8wIJvbDyoASAJQAg%3D%3D'
+  it('좌표와 이름(주소·건물 뺀)을 꺼낸다', () => {
+    expect(parseMapPaste(akafuji)).toEqual({ coords: { lat: 34.691861, lng: 135.1899059 }, name: '고베 아카후지 본점' })
+  })
+  it('인코딩된 이름도 풀고, 주소가 없는 이름은 그대로', () => {
+    expect(placeNameFromMapLink('https://www.google.com/maps/place/%EA%B3%A0%EB%B2%A0+%ED%8F%AC%ED%8A%B8+%ED%83%80%EC%9B%8C/@34.68,135.18,17z')).toBe('고베 포트 타워')
+    expect(placeNameFromMapLink('https://www.google.com/maps/place/Kobe+Port+Tower,+5-5+Hatobacho/@34.68,135.18,17z')).toBe('Kobe Port Tower')
+    expect(placeNameFromMapLink('https://www.google.com/maps/@34.68,135.18,15z')).toBeNull()
+  })
+  it('구글 지도 주소가 아니거나 좌표가 없으면 null(보통 글로 붙는다)', () => {
+    expect(parseMapPaste('메리켄 파크')).toBeNull()
+    expect(parseMapPaste('34.68, 135.18')).toBeNull()
+    expect(parseMapPaste('https://maps.app.goo.gl/AbC')).toBeNull()
+    expect(parseMapPaste('https://www.google.com/maps/place/Somewhere')).toBeNull()
   })
 })

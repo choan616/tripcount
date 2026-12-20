@@ -5,6 +5,7 @@ import { openTripCountDB } from '../db/index.ts'
 import type { ScheduleItem } from '../db/schema.ts'
 import { deleteScheduleItem, listScheduleItems, saveScheduleItem } from '../db/trips.ts'
 import { areaView, countryView, searchArea, tripPoints } from '../map/route.ts'
+import { parseMapPaste } from '../map/queryVariants.ts'
 import { placeSearchUrl } from '../maps.ts'
 import { defaultClock } from '../schedule/clock.ts'
 import { knownPlaces } from '../schedule/copy.ts'
@@ -156,7 +157,19 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
 
         <label className="field">
           <span className="field-label">장소 (선택)</span>
-          <input value={form.place} onChange={(e) => set('place', e.target.value)} placeholder="오사카성" maxLength={100} />
+          <input
+            value={form.place}
+            onChange={(e) => set('place', e.target.value)}
+            // 구글 지도 긴 주소를 붙이면 100자에서 잘리기 전에 좌표를 꺼내고, 주소 속 장소 이름으로 칸을 채운다 (D-128)
+            onPaste={(e) => {
+              const got = parseMapPaste(e.clipboardData.getData('text') || e.clipboardData.getData('text/uri-list'))
+              if (got === null) return
+              e.preventDefault()
+              setForm((f) => ({ ...f, coords: got.coords, place: got.name ?? f.place }))
+            }}
+            placeholder="오사카성 또는 구글 지도 주소"
+            maxLength={100}
+          />
         </label>
         {mapUrl !== null && (
           <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="route-chip">

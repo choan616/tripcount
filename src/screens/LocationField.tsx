@@ -43,7 +43,7 @@ function SearchNote({ state }: { state: Extract<SearchState, { status: 'done' }>
     const tried = state.tried.map((q) => `'${q}'`).join(' · ')
     return (
       <p className="field-hint">
-        {tried}(으)로 찾은 곳이 없어요. 지도 데이터(OpenStreetMap)에 없는 가게일 수 있어요. 역·큰 건물 이름으로 찾아 근처를 눌러 찍거나, 다른 지도 앱에서 복사한 좌표(34.68, 135.18)나 구글 지도 긴 주소를 '지도에서 고르기' 검색 칸에 붙여 넣어 주세요.
+        {tried}(으)로 찾은 곳이 없어요. 지도 데이터(OpenStreetMap)에 없는 가게일 수 있어요. 역·큰 건물 이름으로 찾아 근처를 눌러 찍거나, 구글 지도 긴 주소를 장소 칸에 붙여 넣거나, 다른 지도 앱에서 복사한 좌표(34.68, 135.18)를 넣어 주세요.
       </p>
     )
   }
@@ -322,7 +322,7 @@ export function LocationField({
           </button>
         )}
       </div>
-      {trimmed === '' && coords === null && <p className="field-hint">장소나 일정 이름을 적으면 위치를 찾을 수 있어요. 장소 칸에 좌표(34.68, 135.18)를 붙여 넣고 '위치 찾기'를 눌러도 돼요. 구글 지도 주소는 '지도에서 고르기' 검색 칸에 붙여 넣어 주세요.</p>}
+      {trimmed === '' && coords === null && <p className="field-hint">장소나 일정 이름을 적으면 위치를 찾을 수 있어요. 장소 칸에 구글 지도 주소를 붙여 넣으면 위치와 이름이 바로 들어가요. 좌표(34.68, 135.18)를 붙여 넣고 '위치 찾기'를 눌러도 돼요.</p>}
 
       {showKnown && onPickKnown !== undefined && (
         <div className="place-results">

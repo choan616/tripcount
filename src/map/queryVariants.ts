@@ -274,3 +274,36 @@ export async function smartSearch(
   }
   return { kind: 'places', results: [], usedQuery: q, tried }
 }
+
+/** 장소 이름 뒤 주소로 볼 낱말 — 숫자가 든 낱말부터 뒤는 번지·층·우편번호다 */
+const BUILDING = /(ビル|ビルディング|ﾋﾞﾙ|빌딩|Bldg\.?|Building)$/i
+
+/**
+ * 구글 지도 긴 주소의 place/ 뒤 이름. 공유 주소는 '이름+주소'가 + 로 이어져 온다
+ * ('고베+아카후지+본점+燕京ビル+2階+2+Chome-5-10+Kitanagasadori,+Chuo+Ward,…').
+ * 첫 쉼표 앞만 보고, 숫자가 든 첫 낱말부터 버리고, 끝에 남은 건물 이름(…ビル)도 버린다. 이름이 숫자로 시작하면 그대로 둔다
+ */
+export function placeNameFromMapLink(url: string): string | null {
+  const m = /\/maps\/place\/([^/?#]+)/.exec(url)
+  if (m === null) return null
+  const raw = decoded(m[1]!.replace(/\+/g, ' ')).trim()
+  const head = (raw.split(/[,，]/)[0] ?? '').trim()
+  const words = head.split(/\s+/).filter(Boolean)
+  const cut = words.findIndex((w, i) => i > 0 && /\d/.test(w))
+  const kept = cut < 0 ? words : words.slice(0, cut)
+  while (kept.length > 1 && BUILDING.test(kept[kept.length - 1]!)) kept.pop()
+  const name = kept.join(' ').trim()
+  return name === '' ? null : name.slice(0, 100)
+}
+
+/**
+ * 장소 칸에 붙여 넣은 글이 구글 지도 주소면 좌표와 이름을 꺼낸다(D-128). 장소 칸은 100자라 붙이는 순간 잘리기 전에 읽는다.
+ * 구글 지도 주소가 아니면 null — 보통 글처럼 붙는다
+ */
+export function parseMapPaste(text: string): { coords: LatLng; name: string | null } | null {
+  const t = text.trim()
+  if (!/^https?:\/\/(www\.)?google\.[a-z.]+\/maps|^https?:\/\/maps\.google\./i.test(t)) return null
+  const coords = parseCoords(t)
+  if (coords === null) return null
+  return { coords, name: placeNameFromMapLink(t) }
+}
