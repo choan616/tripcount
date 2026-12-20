@@ -27,6 +27,7 @@ const EXPECTED: Record<string, string[]> = {
   settings: [],
   checklistItems: ['by-trip'],
   checklistGroups: ['by-trip'],
+  savedPlaces: ['by-trip'],
 }
 
 const trip: Trip = {

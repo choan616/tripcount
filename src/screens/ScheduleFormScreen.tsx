@@ -1,8 +1,10 @@
-// S4 일정 편집 — 날짜, 시작·종료 시간(앱 안 휠, D-96), 이름, 장소, 위치(좌표), 메모. 장소가 있으면 '지도에서 보기'로 구글 지도를 연다. 이 여행에서 쓴 위치를 불러올 수 있다 (F-03·27, v1-2, D-80)
+// S4 일정 편집 — 날짜, 시작·종료 시간(앱 안 휠, D-96), 이름, 장소, 위치(좌표), 메모. 장소가 있으면 '지도에서 보기'로 구글 지도를 연다. 이 여행에서 쓴 위치를 불러올 수 있다 (F-03·27, v1-2, D-80).
+// 같은 화면이 날짜·시간 없이 '가고 싶은 곳'을 고치고, 모아 둔 장소를 일정으로 옮긴다 (D-133)
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { openTripCountDB } from '../db/index.ts'
-import type { ScheduleItem } from '../db/schema.ts'
+import { deletePlace, listPlaces, savePlace } from '../db/places.ts'
+import type { SavedPlace, ScheduleItem } from '../db/schema.ts'
 import { deleteScheduleItem, listScheduleItems, saveScheduleItem } from '../db/trips.ts'
 import { areaView, countryView, searchArea, tripPoints } from '../map/route.ts'
 import { parseMapPaste } from '../map/queryVariants.ts'
@@ -10,11 +12,13 @@ import { placeSearchUrl } from '../maps.ts'
 import { defaultClock } from '../schedule/clock.ts'
 import { knownPlaces } from '../schedule/copy.ts'
 import { clearTime, formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
+import { formToPlace, placeToForm, placeToScheduleForm, validatePlaceForm } from '../schedule/savedPlace.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
 import TimeField from '../ui/TimeField.tsx'
 import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
+import { showToast } from '../ui/toast.ts'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { PinnedHero } from '../ui/stickyHero.tsx'
@@ -29,12 +33,29 @@ function FieldError({ id, text }: { id: string; text: string | undefined }): Rea
   )
 }
 
-function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | null; defaultDate: string; items: readonly ScheduleItem[] }): React.JSX.Element {
+function nowLocal(): string {
+  const d = new Date()
+  const pad = (v: number): string => String(v).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** 일정을 고치거나(모아 둔 장소에서 옮겨 오는 것 포함), 날짜 없는 가고 싶은 곳을 고친다 (D-133) */
+type Mode = { kind: 'schedule'; existing: ScheduleItem | null; fromPlace: SavedPlace | null } | { kind: 'place'; existing: SavedPlace | null }
+
+function initialForm(mode: Mode, defaultDate: string): ScheduleForm {
+  const blank: ScheduleForm = { date: defaultDate, startTime: '', endTime: '', title: '', place: '', memo: '', coords: null }
+  if (mode.kind === 'place') return mode.existing === null ? { ...blank, date: '' } : { ...blank, ...placeToForm(mode.existing), date: '' }
+  if (mode.existing !== null) return itemToForm(mode.existing)
+  return mode.fromPlace !== null ? placeToScheduleForm(mode.fromPlace, defaultDate) : blank
+}
+
+function Editor({ mode, defaultDate, items }: { mode: Mode; defaultDate: string; items: readonly ScheduleItem[] }): React.JSX.Element {
   const { trip } = useTrip()
   const navigate = useNavigate()
-  const [form, setForm] = useState<ScheduleForm>(() =>
-    existing !== null ? itemToForm(existing) : { date: defaultDate, startTime: '', endTime: '', title: '', place: '', memo: '', coords: null },
-  )
+  const isPlace = mode.kind === 'place'
+  const existing = mode.kind === 'schedule' ? mode.existing : null
+  const fromPlace = mode.kind === 'schedule' ? mode.fromPlace : null
+  const [form, setForm] = useState<ScheduleForm>(() => initialForm(mode, defaultDate))
   const [errors, setErrors] = useState<ScheduleFormErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -43,13 +64,19 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
   const backToDay = (date: string): void => {
     void navigate(`/trips/${trip.id}/schedule?day=${date}`, { replace: true })
   }
-  const back = useBack(`/trips/${trip.id}/schedule?day=${existing?.date ?? defaultDate}`)
+  // 장소 모음은 일정 화면에서 보던 날을 들고 다닌다 — 일정에 넣을 때 그날로 연다
+  const placesPath = `/trips/${trip.id}/schedule/places${defaultDate === '' ? '' : `?date=${defaultDate}`}`
+  const back = useBack(isPlace || fromPlace !== null ? placesPath : `/trips/${trip.id}/schedule?day=${existing?.date ?? defaultDate}`)
   const nearby = tripPoints(items, form.date, existing?.id ?? null)
   /** 장소 칸에 지도 주소를 붙였을 때 한 줄 안내 (D-130) */
   const [pasteNote, setPasteNote] = useState<string | null>(null)
 
   async function save(event: React.FormEvent): Promise<void> {
     event.preventDefault()
+    if (mode.kind === 'place') {
+      await savePlaceForm(mode.existing)
+      return
+    }
     const found = validateScheduleForm(form)
     setErrors(found)
     setSaveError(null)
@@ -58,8 +85,41 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
     try {
       // 순서는 saveScheduleItem 이 정한다 — 날짜·시작 시간이 바뀌면 그날 시간 순서 자리로 (D-55)
       const item = formToItem(form, { id: existing?.id ?? crypto.randomUUID(), tripId: trip.id, order: existing?.order ?? 0 }, existing ?? undefined)
-      await saveScheduleItem(await openTripCountDB(), item, existing)
+      // 모아 둔 장소에서 왔으면 같은 트랜잭션으로 모음에서 뺀다 (D-133)
+      await saveScheduleItem(await openTripCountDB(), item, existing, fromPlace?.id)
+      if (fromPlace !== null) showToast('가고 싶은 곳에서 일정으로 옮겼어요')
       backToDay(item.date)
+    } catch (e) {
+      setSaveError(errorMessage(e))
+      setBusy(false)
+    }
+  }
+
+  async function savePlaceForm(before: SavedPlace | null): Promise<void> {
+    const found = validatePlaceForm(form)
+    setErrors(found)
+    setSaveError(null)
+    if (Object.keys(found).length > 0) return
+    setBusy(true)
+    try {
+      const place = formToPlace(form, { id: before?.id ?? crypto.randomUUID(), tripId: trip.id, order: before?.order ?? 0, createdAt: before?.createdAt ?? nowLocal() })
+      await savePlace(await openTripCountDB(), place, before === null)
+      // 모음에서 왔으니 그 화면으로 되돌아간다. 바꿔 넣기(replace)를 하면 모음 화면이 두 겹 쌓인다
+      back()
+    } catch (e) {
+      setSaveError(errorMessage(e))
+      setBusy(false)
+    }
+  }
+
+  async function removePlace(place: SavedPlace): Promise<void> {
+    const ok = await askConfirm({ title: `'${place.title}' 장소를 지울까요?`, message: '일정에 넣은 적이 있다면 그 일정은 그대로 남아요.', confirmLabel: '지우기' })
+    if (!ok) return
+    setBusy(true)
+    try {
+      await deletePlace(await openTripCountDB(), place.id)
+      // 모음에서 왔으니 그 화면으로 되돌아간다. 바꿔 넣기(replace)를 하면 모음 화면이 두 겹 쌓인다
+      back()
     } catch (e) {
       setSaveError(errorMessage(e))
       setBusy(false)
@@ -92,70 +152,77 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
           <button type="button" className="icon-button" aria-label="뒤로" onClick={back}>
             <Icon name="back" />
           </button>
-          <h1 className="screen-title">{existing === null ? '일정 추가' : '일정 편집'}</h1>
+          <h1 className="screen-title">
+            {mode.kind === 'place' ? (mode.existing === null ? '가고 싶은 곳 추가' : '가고 싶은 곳 고치기') : fromPlace !== null ? '일정에 넣기' : existing === null ? '일정 추가' : '일정 편집'}
+          </h1>
           <span className="icon-button-spacer" />
         </header>
       </PinnedHero>
 
       <main className="screen-body form">
         <label className="field">
-          <span className="field-label">일정 이름</span>
+          <span className="field-label">{isPlace ? '장소 이름' : '일정 이름'}</span>
           <input
             value={form.title}
             onChange={(e) => set('title', e.target.value)}
-            placeholder="점심 · 도톤보리"
+            placeholder={isPlace ? '포트타워 야경' : '점심 · 도톤보리'}
             maxLength={60}
-            autoFocus={existing === null}
+            autoFocus={mode.existing === null && fromPlace === null}
             {...described('title')}
           />
           <FieldError id="err-title" text={errors.title} />
         </label>
 
-        <label className="field">
-          <span className="field-label">날짜</span>
-          <input
-            type="date"
-            value={form.date}
-            min={minDate}
-            max={trip.endDate}
-            onChange={(e) => set('date', e.target.value)}
-            {...described('date')}
-          />
-          <FieldError id="err-date" text={errors.date} />
-        </label>
+        {/* 가고 싶은 곳은 날짜·시간 없이 모은다. 일정에 넣을 때 정한다 (D-133) */}
+        {!isPlace && (
+          <>
+            <label className="field">
+              <span className="field-label">날짜</span>
+              <input
+                type="date"
+                value={form.date}
+                min={minDate}
+                max={trip.endDate}
+                onChange={(e) => set('date', e.target.value)}
+                {...described('date')}
+              />
+              <FieldError id="err-date" text={errors.date} />
+            </label>
 
-        <div className="field-row">
-          {/* 시간은 앱 안 휠로 고른다 — 브라우저마다 시간 고르기 창이 달랐다 (D-96). ×는 label 밖에 둔다 (D-89) */}
-          {(['startTime', 'endTime'] as const).map((key) => (
-            <div className="field" key={key}>
-              <label className="field-label" htmlFor={`schedule-${key}`}>
-                {key === 'startTime' ? '시작' : '끝'}
-              </label>
-              <span className="time-input">
-                <TimeField
-                  id={`schedule-${key}`}
-                  label={key === 'startTime' ? '시작 시간' : '끝 시간'}
-                  value={form[key]}
-                  fallback={defaultClock(key, form.startTime)}
-                  onChange={(v) => set(key, v)}
-                  {...described(key)}
-                />
-                {form[key] !== '' && (
-                  <button
-                    type="button"
-                    className="time-clear"
-                    aria-label={key === 'startTime' ? '시작 시간 지우기' : '끝 시간 지우기'}
-                    onClick={() => setForm((f) => clearTime(f, key))}
-                  >
-                    <Icon name="close" size={18} />
-                  </button>
-                )}
-              </span>
-              <FieldError id={`err-${key}`} text={errors[key]} />
+            <div className="field-row">
+              {/* 시간은 앱 안 휠로 고른다 — 브라우저마다 시간 고르기 창이 달랐다 (D-96). ×는 label 밖에 둔다 (D-89) */}
+              {(['startTime', 'endTime'] as const).map((key) => (
+                <div className="field" key={key}>
+                  <label className="field-label" htmlFor={`schedule-${key}`}>
+                    {key === 'startTime' ? '시작' : '끝'}
+                  </label>
+                  <span className="time-input">
+                    <TimeField
+                      id={`schedule-${key}`}
+                      label={key === 'startTime' ? '시작 시간' : '끝 시간'}
+                      value={form[key]}
+                      fallback={defaultClock(key, form.startTime)}
+                      onChange={(v) => set(key, v)}
+                      {...described(key)}
+                    />
+                    {form[key] !== '' && (
+                      <button
+                        type="button"
+                        className="time-clear"
+                        aria-label={key === 'startTime' ? '시작 시간 지우기' : '끝 시간 지우기'}
+                        onClick={() => setForm((f) => clearTime(f, key))}
+                      >
+                        <Icon name="close" size={18} />
+                      </button>
+                    )}
+                  </span>
+                  <FieldError id={`err-${key}`} text={errors[key]} />
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <p className="field-hint">시간을 넣어 두면 나중에 그 시간대 영수증이 이 일정에 모여요.</p>
+            <p className="field-hint">시간을 넣어 두면 나중에 그 시간대 영수증이 이 일정에 모여요.</p>
+          </>
+        )}
 
         <label className="field">
           <span className="field-label">장소 (선택)</span>
@@ -226,11 +293,16 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
             일정 지우기
           </button>
         )}
+        {mode.kind === 'place' && mode.existing !== null && (
+          <button type="button" className="danger-button" onClick={() => void removePlace(mode.existing!)} disabled={busy}>
+            장소 지우기
+          </button>
+        )}
       </main>
 
       <footer className="screen-footer">
         <button type="submit" className="primary-button" disabled={busy}>
-          저장
+          {fromPlace !== null ? '일정에 넣기' : '저장'}
         </button>
       </footer>
     </form>
@@ -241,12 +313,16 @@ export default function ScheduleFormScreen(): React.JSX.Element {
   const { trip } = useTrip()
   const { itemId } = useParams()
   const [params] = useSearchParams()
-  const [state] = useLoad((db) => listScheduleItems(db, trip.id), [trip.id, itemId])
+  const from = params.get('from')
+  const [state] = useLoad(
+    async (db) => ({ items: await listScheduleItems(db, trip.id), places: from === null ? [] : await listPlaces(db, trip.id) }),
+    [trip.id, itemId, from],
+  )
 
   if (state.status === 'loading') return <Loading />
   if (state.status === 'error') return <LoadError error={state.error} />
 
-  const existing = itemId === undefined ? null : (state.data.find((i) => i.id === itemId) ?? null)
+  const existing = itemId === undefined ? null : (state.data.items.find((i) => i.id === itemId) ?? null)
   if (itemId !== undefined && existing === null) {
     return (
       <main className="screen-body">
@@ -254,6 +330,36 @@ export default function ScheduleFormScreen(): React.JSX.Element {
       </main>
     )
   }
+  // 모아 둔 장소에서 왔다(D-133). 그사이 동행자가 넣거나 지웠으면 빈 새 일정으로 연다
+  const fromPlace = itemId === undefined && from !== null ? (state.data.places.find((p) => p.id === from) ?? null) : null
   const asked = params.get('date')
-  return <Editor key={itemId ?? 'new'} existing={existing} defaultDate={asked ?? trip.startDate ?? ''} items={state.data} />
+  return (
+    <Editor
+      key={itemId ?? from ?? 'new'}
+      mode={{ kind: 'schedule', existing, fromPlace }}
+      defaultDate={asked ?? trip.startDate ?? ''}
+      items={state.data.items}
+    />
+  )
+}
+
+/** 가고 싶은 곳 추가·고치기 (D-133). 일정 편집 화면을 날짜·시간 없이 쓴다 */
+export function PlaceFormScreen(): React.JSX.Element {
+  const { trip } = useTrip()
+  const { placeId } = useParams()
+  const [params] = useSearchParams()
+  const [state] = useLoad(async (db) => ({ items: await listScheduleItems(db, trip.id), places: await listPlaces(db, trip.id) }), [trip.id, placeId])
+
+  if (state.status === 'loading') return <Loading />
+  if (state.status === 'error') return <LoadError error={state.error} />
+
+  const existing = placeId === undefined ? null : (state.data.places.find((p) => p.id === placeId) ?? null)
+  if (placeId !== undefined && existing === null) {
+    return (
+      <main className="screen-body">
+        <p>장소를 찾지 못했어요. 일정에 넣었거나 지워졌을 수 있어요.</p>
+      </main>
+    )
+  }
+  return <Editor key={placeId ?? 'new'} mode={{ kind: 'place', existing }} defaultDate={params.get('date') ?? ''} items={state.data.items} />
 }

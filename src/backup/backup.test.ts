@@ -139,6 +139,7 @@ async function seed(): Promise<void> {
   await db.put('settings', { key: 'rateProvider', value: 'manual' })
   await db.put('checklistGroups', { id: 'g1', tripId: 't1', name: '서류', order: 0, createdAt: '2026-03-01T10:00' })
   await db.put('checklistItems', { id: 'c1', tripId: 't1', text: '여권', done: true, groupId: 'g1', order: 0, createdAt: '2026-03-01T10:00' })
+  await db.put('savedPlaces', { id: 'p1', tripId: 't1', title: '포트타워', place: '神戸ポートタワー', lat: 34.6826, lng: 135.1867, order: 0, createdAt: '2026-03-01T10:00' })
 }
 
 async function bytesOf(blob: Blob): Promise<number[]> {
@@ -160,6 +161,7 @@ describe('백업 후 다른 폰에서 복원', () => {
       rates: await db.getAll('exchangeRates'),
       checklist: await db.getAll('checklistItems'),
       checklistGroups: await db.getAll('checklistGroups'),
+      places: await db.getAll('savedPlaces'),
     }
 
     const phone = await newPhone()
@@ -177,6 +179,8 @@ describe('백업 후 다른 폰에서 복원', () => {
     expect(await phone.getAll('checklistGroups')).toEqual(before.checklistGroups)
     expect(before.checklist).toHaveLength(1)
     expect(before.checklistGroups).toHaveLength(1)
+    expect(await phone.getAll('savedPlaces')).toEqual(before.places)
+    expect(before.places).toHaveLength(1)
     expect((await phone.get('settings', 'rateProvider'))?.value).toBe('manual')
 
     const r1 = await phone.get('receipts', 'r1')
@@ -284,7 +288,7 @@ describe('복원', () => {
 })
 
 describe('parseBackup', () => {
-  const ok = { app: 'tripcount', format: 1, dbVersion: DB_VERSION, createdAt: 'x', trips: [], scheduleItems: [], expenses: [], receipts: [], categories: [], merchantRules: [], exchangeRates: [], settings: [], checklistItems: [], checklistGroups: [] }
+  const ok = { app: 'tripcount', format: 1, dbVersion: DB_VERSION, createdAt: 'x', trips: [], scheduleItems: [], expenses: [], receipts: [], categories: [], merchantRules: [], exchangeRates: [], settings: [], checklistItems: [], checklistGroups: [], savedPlaces: [] }
   it('이 앱의 백업이 아니면 거절한다', () => {
     expect(() => parseBackup('nope')).toThrow(BackupFormatError)
     expect(() => parseBackup(JSON.stringify({ ...ok, app: 'yomenai' }))).toThrow('TripCount 백업이 아니에요')
@@ -299,6 +303,12 @@ describe('parseBackup', () => {
     expect([parsed.checklistItems, parsed.checklistGroups]).toEqual([[], []])
     expect(() => parseBackup(JSON.stringify(old))).toThrow('checklistItems')
     expect(() => parseBackup(JSON.stringify({ ...old, checklistItems: [] }))).toThrow('checklistGroups')
+  })
+  it('가고 싶은 곳 전(DB v4) 백업은 장소를 빈 목록으로 읽고, 그 뒤 백업에 목록이 없으면 거절한다 (D-133)', () => {
+    const { savedPlaces: _drop, ...old } = ok
+    expect(parseBackup(JSON.stringify({ ...old, dbVersion: 4 })).savedPlaces).toEqual([])
+    expect(parseBackup(JSON.stringify({ ...old, dbVersion: 3, checklistItems: undefined, checklistGroups: undefined })).savedPlaces).toEqual([])
+    expect(() => parseBackup(JSON.stringify(old))).toThrow('savedPlaces')
   })
   it('같은 버전 백업은 받는다', () => {
     expect(parseBackup(JSON.stringify(ok)).app).toBe('tripcount')

@@ -1,6 +1,6 @@
 // 드라이브 백업·복원 — 기록은 JSON 한 파일, 영수증 사진은 장마다 파일 하나로 올리고 받는다 (F-19, D-42·D-43)
-import { CHECKLIST_VERSION, DB_VERSION, ORDER_BY_DRAG_VERSION, upgradeScheduleOrder, type TripCountDatabase } from '../db/index.ts'
-import type { Category, ChecklistGroup, ChecklistItem, ExchangeRate, Expense, MerchantRule, Receipt, ScheduleItem, Setting, Trip } from '../db/schema.ts'
+import { CHECKLIST_VERSION, DB_VERSION, ORDER_BY_DRAG_VERSION, SAVED_PLACES_VERSION, upgradeScheduleOrder, type TripCountDatabase } from '../db/index.ts'
+import type { Category, ChecklistGroup, ChecklistItem, ExchangeRate, Expense, MerchantRule, Receipt, SavedPlace, ScheduleItem, Setting, Trip } from '../db/schema.ts'
 import type { BackupDrive, DriveFile } from './drive.ts'
 import { DEVICE_ID_KEY, getShareLink } from '../share/sync.ts'
 
@@ -34,6 +34,8 @@ export interface BackupData {
   /** 준비물(F-18). DB v4 전 백업에는 없어 읽을 때 빈 목록으로 채운다 (D-85) */
   checklistItems: ChecklistItem[]
   checklistGroups: ChecklistGroup[]
+  /** 가고 싶은 곳(D-133). DB v5 전 백업에는 없어 읽을 때 빈 목록으로 채운다 */
+  savedPlaces: SavedPlace[]
 }
 
 export interface BackupCounts {
@@ -77,8 +79,8 @@ export function countsOf(data: Pick<BackupData, 'trips' | 'expenses' | 'receipts
 
 /** 기기의 기록 전부를 한 번에 읽는다. 사진은 Blob 그대로 receipts 에 남는다 */
 async function readAll(db: TripCountDatabase): Promise<{ data: Omit<BackupData, 'receipts' | 'app' | 'format' | 'dbVersion' | 'createdAt'>; receipts: Receipt[] }> {
-  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'receipts', 'categories', 'merchantRules', 'exchangeRates', 'settings', 'checklistItems', 'checklistGroups'], 'readonly')
-  const [trips, scheduleItems, expenses, receipts, categories, merchantRules, exchangeRates, settings, checklistItems, checklistGroups] = await Promise.all([
+  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'receipts', 'categories', 'merchantRules', 'exchangeRates', 'settings', 'checklistItems', 'checklistGroups', 'savedPlaces'], 'readonly')
+  const [trips, scheduleItems, expenses, receipts, categories, merchantRules, exchangeRates, settings, checklistItems, checklistGroups, savedPlaces] = await Promise.all([
     tx.objectStore('trips').getAll(),
     tx.objectStore('scheduleItems').getAll(),
     tx.objectStore('expenses').getAll(),
@@ -89,10 +91,11 @@ async function readAll(db: TripCountDatabase): Promise<{ data: Omit<BackupData, 
     tx.objectStore('settings').getAll(),
     tx.objectStore('checklistItems').getAll(),
     tx.objectStore('checklistGroups').getAll(),
+    tx.objectStore('savedPlaces').getAll(),
   ])
   await tx.done
   return {
-    data: { trips, scheduleItems, expenses, categories, merchantRules, exchangeRates, settings: settings.filter((s) => !LOCAL_KEYS.has(s.key)), checklistItems, checklistGroups },
+    data: { trips, scheduleItems, expenses, categories, merchantRules, exchangeRates, settings: settings.filter((s) => !LOCAL_KEYS.has(s.key)), checklistItems, checklistGroups, savedPlaces },
     receipts,
   }
 }
@@ -158,12 +161,16 @@ export function parseBackup(text: string): BackupData {
   const lists = ['trips', 'scheduleItems', 'expenses', 'receipts', 'categories', 'merchantRules', 'exchangeRates', 'settings'] as const
   for (const key of lists) if (!isArray(b[key])) throw new BackupFormatError(`${key} 목록이 없어요`)
   if (typeof b.createdAt !== 'string') throw new BackupFormatError('만든 시각이 없어요')
+  let data = raw as BackupData
   if (b.dbVersion < CHECKLIST_VERSION && b.checklistItems === undefined && b.checklistGroups === undefined) {
-    return { ...(raw as BackupData), checklistItems: [], checklistGroups: [] }
+    data = { ...data, checklistItems: [], checklistGroups: [] }
+  } else {
+    if (!isArray(b.checklistItems)) throw new BackupFormatError('checklistItems 목록이 없어요')
+    if (!isArray(b.checklistGroups)) throw new BackupFormatError('checklistGroups 목록이 없어요')
   }
-  if (!isArray(b.checklistItems)) throw new BackupFormatError('checklistItems 목록이 없어요')
-  if (!isArray(b.checklistGroups)) throw new BackupFormatError('checklistGroups 목록이 없어요')
-  return raw as BackupData
+  if (b.dbVersion < SAVED_PLACES_VERSION && b.savedPlaces === undefined) data = { ...data, savedPlaces: [] }
+  else if (!isArray(b.savedPlaces)) throw new BackupFormatError('savedPlaces 목록이 없어요')
+  return data
 }
 
 /** 드라이브에 있는 백업을 받아 읽는다. 복원 전 확인 창에 날짜·건수를 보여 줄 때도 쓴다 */
@@ -207,7 +214,7 @@ export async function restoreBackup(
     scheduleItems = scheduleItems.map((i) => items.get(i.id) ?? i)
     settings = settings.map((s) => links.get(s.key) ?? s)
   }
-  const stores = ['trips', 'scheduleItems', 'expenses', 'receipts', 'categories', 'merchantRules', 'exchangeRates', 'settings', 'checklistItems', 'checklistGroups'] as const
+  const stores = ['trips', 'scheduleItems', 'expenses', 'receipts', 'categories', 'merchantRules', 'exchangeRates', 'settings', 'checklistItems', 'checklistGroups', 'savedPlaces'] as const
   const tx = db.transaction([...stores], 'readwrite')
   const keep = (await tx.objectStore('settings').getAll()).filter((s) => LOCAL_KEYS.has(s.key))
   await Promise.all(stores.map((s) => tx.objectStore(s).clear()))
@@ -221,6 +228,7 @@ export async function restoreBackup(
   for (const v of backup.exchangeRates) puts.push(tx.objectStore('exchangeRates').put(v))
   for (const v of backup.checklistItems) puts.push(tx.objectStore('checklistItems').put(v))
   for (const v of backup.checklistGroups) puts.push(tx.objectStore('checklistGroups').put(v))
+  for (const v of backup.savedPlaces) puts.push(tx.objectStore('savedPlaces').put(v))
   for (const v of [...settings.filter((s) => !LOCAL_KEYS.has(s.key)), ...keep]) puts.push(tx.objectStore('settings').put(v))
   await Promise.all([...puts, tx.done])
   return countsOf(backup)

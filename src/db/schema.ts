@@ -180,6 +180,23 @@ export interface ChecklistGroup {
   createdAt: IsoDateTime
 }
 
+/**
+ * 날짜를 정하지 않고 모아 둔 '가고 싶은 곳' 하나 (D-133). 일정에 넣으면 일정(ScheduleItem)이 되고 모음에서는 빠진다.
+ * 공유 여행에서는 하나씩 맞춰진다
+ */
+export interface SavedPlace {
+  id: string
+  tripId: string
+  title: string
+  place?: string
+  lat?: number
+  lng?: number
+  memo?: string
+  /** 모음 안 순서. 새 장소는 끝에 붙는다 */
+  order: number
+  createdAt: IsoDateTime
+}
+
 /** 환율 공급원, API 키, 마지막 백업 시각 등 앱 설정 (S10) */
 export interface Setting {
   key: string
@@ -240,6 +257,11 @@ export interface TripCountDB extends DBSchema {
   checklistGroups: {
     key: string
     value: ChecklistGroup
+    indexes: { 'by-trip': string }
+  }
+  savedPlaces: {
+    key: string
+    value: SavedPlace
     indexes: { 'by-trip': string }
   }
 }

@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
 import { listExpenses } from '../db/expenses.ts'
 import { openTripCountDB } from '../db/index.ts'
+import { listPlaces } from '../db/places.ts'
 import type { Category, CurrencyCode, Expense, ScheduleItem } from '../db/schema.ts'
 import { deleteScheduleItem, listScheduleItems, moveScheduleItem, moveScheduleItemToDate, restoreScheduleItem, restoreScheduleSlots } from '../db/trips.ts'
 import { sameCurrencyTotal, sumSpending } from '../expense/convert.ts'
@@ -337,6 +338,15 @@ function DragGhost({ item, x, y, toDate }: { item: ScheduleItem; x: number; y: n
   )
 }
 
+/** 날짜 없이 모아 둔 가고 싶은 곳으로 가는 링크(D-133). 보던 날을 들고 가 일정에 넣을 때 그날로 연다 */
+function PlacesLink({ tripId, date, count }: { tripId: string; date: string | undefined; count: number }): React.JSX.Element {
+  return (
+    <Link to={`/trips/${tripId}/schedule/places${date === undefined ? '' : `?date=${date}`}`} className="text-button add-item">
+      <Icon name="star" size={18} /> 가고 싶은 곳{count > 0 ? ` ${count}` : ''}
+    </Link>
+  )
+}
+
 export default function ScheduleScreen(): React.JSX.Element {
   const { trip } = useTrip()
   const [params, setParams] = useSearchParams()
@@ -345,6 +355,7 @@ export default function ScheduleScreen(): React.JSX.Element {
       items: await listScheduleItems(db, trip.id),
       expenses: await listExpenses(db, trip.id),
       categories: new Map((await listCategories(db)).map((c) => [c.id, c] as const)),
+      placeCount: (await listPlaces(db, trip.id)).length,
     }),
     [trip.id],
   )
@@ -554,6 +565,7 @@ export default function ScheduleScreen(): React.JSX.Element {
             <Link to={`/trips/${trip.id}/edit`} className="text-button">
               날짜 정하기
             </Link>
+            <PlacesLink tripId={trip.id} date={undefined} count={state.status === 'ready' ? state.data.placeCount : 0} />
           </div>
         )}
 
@@ -656,6 +668,7 @@ export default function ScheduleScreen(): React.JSX.Element {
                   <Icon name="plus" size={18} /> 일정 추가
                 </Link>
               )}
+              <PlacesLink tripId={trip.id} date={newDate} count={state.data.placeCount} />
               <Link to={`/trips/${trip.id}/schedule/import`} className="text-button add-item">
                 <Icon name="list" size={18} /> 일정 가져오기
               </Link>

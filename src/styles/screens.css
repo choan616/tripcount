@@ -3674,3 +3674,29 @@ input[readonly][inputmode='none'] {
   margin: 0;
   padding-left: 18px;
 }
+
+/* 가고 싶은 곳 모음 (D-133). 줄을 누르면 고치고, 오른쪽 칩으로 일정에 넣는다 */
+.place-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.place-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.place-main {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 12px 0;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.place-add {
+  flex: none;
+  align-self: center;
+}

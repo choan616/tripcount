@@ -487,6 +487,30 @@ describe('파일 검사', () => {
   })
 })
 
+describe('가고 싶은 곳 맞추기 (D-133)', () => {
+  const place = { id: 'p1', tripId: 't1', title: '포트타워', place: '神戸ポートタワー', lat: 34.6826, lng: 135.1867, order: 0, createdAt: '2026-12-20T21:00' }
+
+  it('A 폰에서 모은 장소가 B 폰에 들어오고, B 폰에서 일정에 넣어 빠지면 A 폰에서도 빠진다', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    let a = await phone('A')
+    await a.put('savedPlaces', place)
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    const b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    expect(await b.get('savedPlaces', 'p1')).toEqual(place)
+
+    // B 폰이 일정으로 옮겼다: 일정이 생기고 장소가 빠진다
+    await b.put('scheduleItems', { id: 's9', tripId: 't1', date: '2026-03-11', title: '포트타워', place: '神戸ポートタワー', lat: 34.6826, lng: 135.1867, order: 9 })
+    await b.delete('savedPlaces', 'p1')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    a = await phone('A')
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    expect(await a.get('savedPlaces', 'p1')).toBeUndefined()
+    expect((await a.get('scheduleItems', 's9'))?.title).toBe('포트타워')
+  })
+})
+
 describe('준비물 맞추기 (F-18, D-85)', () => {
   const check = (id: string, text: string, order: number) => ({ id, tripId: 't1', text, done: false, order, createdAt: '2026-03-01T10:00' })
 

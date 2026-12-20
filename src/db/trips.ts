@@ -13,12 +13,12 @@ export async function listScheduleItems(db: TripCountDatabase, tripId: string): 
 }
 
 /**
- * 여행과 거기 딸린 일정·지출·영수증·준비물을 한 트랜잭션으로 지운다.
+ * 여행과 거기 딸린 일정·지출·영수증·준비물·가고 싶은 곳을 한 트랜잭션으로 지운다.
  * 중간에 실패하면 전부 되돌아간다 — 주인 없는 지출이 남으면 결산이 틀어진다.
  * 공유 중인 여행이면 이 기기의 공유 연결만 끊는다. 드라이브 파일과 동행자 기기의 기록은 남는다 (D-49)
  */
 export async function deleteTripCascade(db: TripCountDatabase, tripId: string): Promise<void> {
-  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'receipts', 'checklistItems', 'checklistGroups', 'settings'], 'readwrite')
+  const tx = db.transaction(['trips', 'scheduleItems', 'expenses', 'receipts', 'checklistItems', 'checklistGroups', 'savedPlaces', 'settings'], 'readwrite')
   const range = tripRange(tripId)
   const expenseKeys = await tx.objectStore('expenses').index('by-trip-spentAt').getAllKeys(range)
   const receipts = tx.objectStore('receipts')
@@ -32,6 +32,8 @@ export async function deleteTripCascade(db: TripCountDatabase, tripId: string): 
   for (const id of await checklist.index('by-trip').getAllKeys(tripId)) await checklist.delete(id)
   const groups = tx.objectStore('checklistGroups')
   for (const id of await groups.index('by-trip').getAllKeys(tripId)) await groups.delete(id)
+  const places = tx.objectStore('savedPlaces')
+  for (const id of await places.index('by-trip').getAllKeys(tripId)) await places.delete(id)
   await tx.objectStore('trips').delete(tripId)
   await tx.objectStore('settings').delete(shareKey(tripId))
   await tx.done
@@ -100,17 +102,20 @@ async function putChanged(
 
 /**
  * 일정을 저장한다(S4). 날짜·시작 시간이 그대로거나 시작 시간만 지웠으면 순서도 그대로 두고, 새 일정이거나 둘 중 하나가 바뀌면
- * 그날 시간 순서에 맞는 자리(시간이 없으면 끝)에 넣고 그날 order 를 다시 매긴다. 한 트랜잭션이다 (D-55)
+ * 그날 시간 순서에 맞는 자리(시간이 없으면 끝)에 넣고 그날 order 를 다시 매긴다. 한 트랜잭션이다 (D-55).
+ * fromPlaceId 를 주면 가고 싶은 곳 모음에서 그 장소를 같은 트랜잭션으로 뺀다 — 일정에 넣은 곳은 모음에 남지 않는다 (D-133)
  */
-export async function saveScheduleItem(db: TripCountDatabase, item: ScheduleItem, existing: ScheduleItem | null): Promise<void> {
-  const tx = db.transaction('scheduleItems', 'readwrite')
+export async function saveScheduleItem(db: TripCountDatabase, item: ScheduleItem, existing: ScheduleItem | null, fromPlaceId?: string): Promise<void> {
+  const tx = db.transaction(['scheduleItems', 'savedPlaces'], 'readwrite')
+  const store = tx.objectStore('scheduleItems')
   // 시간만 지운 일정(D-89)도 자리를 지킨다 — 시간이 없어졌다고 그날 끝으로 보내지 않는다
   if (existing !== null && existing.date === item.date && (existing.startTime === item.startTime || item.startTime === undefined)) {
-    await tx.store.put({ ...item, order: existing.order })
+    await store.put({ ...item, order: existing.order })
   } else {
-    const day = sortScheduleItems(await tx.store.index('by-trip-date').getAll([item.tripId, item.date])).filter((i) => i.id !== item.id)
-    await putChanged(tx.store, day, placeItem(day, item), item.id)
+    const day = sortScheduleItems(await store.index('by-trip-date').getAll([item.tripId, item.date])).filter((i) => i.id !== item.id)
+    await putChanged(store, day, placeItem(day, item), item.id)
   }
+  if (fromPlaceId !== undefined) await tx.objectStore('savedPlaces').delete(fromPlaceId)
   await tx.done
 }
 

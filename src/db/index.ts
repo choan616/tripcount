@@ -64,6 +64,11 @@ export const migrations: readonly Migration[] = [
     const groups = db.createObjectStore('checklistGroups', { keyPath: 'id' })
     groups.createIndex('by-trip', 'tripId')
   },
+  // v5 — 날짜 없이 모아 둔 가고 싶은 곳(D-133). 여행 하나의 장소를 by-trip 으로 읽는다
+  (db) => {
+    const places = db.createObjectStore('savedPlaces', { keyPath: 'id' })
+    places.createIndex('by-trip', 'tripId')
+  },
 ]
 
 /** 이 버전 전에 만든 백업·공유 파일의 일정 order 는 옛 정렬(시간 → order) 기준이라 읽을 때 legacyRenumber 로 옮긴다 */
@@ -98,6 +103,9 @@ export function upgradeScheduleOrder(items: readonly ScheduleItem[], settings: r
 
 /** 이 버전부터 준비물 스토어가 있다. 그 전 백업에는 준비물 목록이 없다 */
 export const CHECKLIST_VERSION = 4
+
+/** 이 버전부터 가고 싶은 곳 스토어가 있다. 그 전 백업에는 장소 목록이 없다 */
+export const SAVED_PLACES_VERSION = 5
 
 /** 스키마 버전. 마이그레이션 개수와 같아 한쪽만 올리는 실수가 없다 */
 export const DB_VERSION = migrations.length
