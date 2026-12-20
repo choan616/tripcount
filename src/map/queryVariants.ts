@@ -1,15 +1,44 @@
 // 장소 검색어 바꿔 보기 — 좌표 붙여넣기 읽기, 결과가 없을 때 '본점' 빼기·로마자·가타카나로 다시 찾을 말 만들기 (D-126)
 import { isValidLatLng, type LatLng, type PlaceCandidate, type SearchBox } from './nominatim.ts'
 
+function pair(lat: string | undefined, lng: string | undefined): LatLng | null {
+  if (lat === undefined || lng === undefined) return null
+  const p = { lat: Number(lat), lng: Number(lng) }
+  return isValidLatLng(p) ? p : null
+}
+
+function decoded(text: string): string {
+  try {
+    return decodeURIComponent(text)
+  } catch {
+    return text
+  }
+}
+
 /**
  * '34.6826, 135.1867' 처럼 위도, 경도 순 소수 한 쌍을 읽는다. 어느 지도에서 복사했든 받는다.
- * 앞뒤에 다른 글이 있어도(주소 줄 안 좌표 등) 첫 쌍을 읽는다. 둘 다 소수점이 있어야 한다 — '5-5' 같은 번지와 헷갈리지 않게
+ * 구글 지도 긴 주소(google.com/maps/place/…/@34.68,135.18,17z/data=…!3d34.6826!4d135.1867)는 장소 자리인 !3d…!4d… 를 먼저,
+ * 없으면 화면 가운데인 @위도,경도 를 읽는다(D-127, 주소 모양은 공식 문서가 아니라 실제 주소를 보고 맞춤).
+ * 앞뒤에 다른 글이 있어도 첫 쌍을 읽는다. 둘 다 소수점이 있어야 한다 — '5-5' 같은 번지와 헷갈리지 않게
  */
 export function parseCoords(text: string): LatLng | null {
-  const m = /(-?\d{1,2}\.\d+)\s*[,，\s]\s*(-?\d{1,3}\.\d+)/.exec(text)
-  if (m === null) return null
-  const p = { lat: Number(m[1]), lng: Number(m[2]) }
-  return isValidLatLng(p) ? p : null
+  const t = decoded(text)
+  const place = /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/.exec(t)
+  const fromPlace = pair(place?.[1], place?.[2])
+  if (fromPlace !== null) return fromPlace
+  const at = /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(t)
+  const fromAt = pair(at?.[1], at?.[2])
+  if (fromAt !== null) return fromAt
+  const m = /(-?\d{1,2}\.\d+)\s*[,，\s]\s*(-?\d{1,3}\.\d+)/.exec(t)
+  return pair(m?.[1], m?.[2])
+}
+
+/**
+ * 구글 지도 공유 단축 링크(maps.app.goo.gl/…, goo.gl/maps/…)는 넘겨주는 주소를 브라우저 앱이 읽을 수 없다(다른 사이트 응답).
+ * 붙여 넣으면 사파리에서 한 번 열어 바뀐 긴 주소를 복사해 달라고 안내한다
+ */
+export function isShortMapLink(text: string): boolean {
+  return /(^|\/\/|\s)(maps\.app\.goo\.gl|goo\.gl\/maps)\//i.test(text.trim())
 }
 
 /** 가게 이름 끝에 붙는 말 — 빼면 OSM 이름과 맞을 때가 있다 */
@@ -214,6 +243,8 @@ export type PlaceSearchFn = (query: string, countries: readonly string[], near: 
 
 export type SmartResult =
   | { kind: 'coords'; point: LatLng }
+  /** 구글 지도 단축 링크 — 검색하지 않고 긴 주소를 붙여 넣으라고 안내한다 */
+  | { kind: 'shortLink' }
   /** usedQuery 는 결과를 낸 말. 처음 말과 다르면 화면에 '…(으)로 찾았어요'를 보인다 */
   | { kind: 'places'; results: PlaceCandidate[]; usedQuery: string; tried: string[] }
 
@@ -230,6 +261,7 @@ export async function smartSearch(
 ): Promise<SmartResult> {
   const point = parseCoords(query)
   if (point !== null) return { kind: 'coords', point }
+  if (isShortMapLink(query)) return { kind: 'shortLink' }
   const q = query.trim()
   const tried = [q]
   let results = await search(q, countries, near)

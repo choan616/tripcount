@@ -1,6 +1,6 @@
 // 검색어 바꿔 보기 고정 — 좌표 읽기, 끝말 빼기, 로마자·가타카나 되돌리기, 다시 찾을 말 목록 (D-126)
 import { describe, expect, it } from 'vitest'
-import { hangulToRomaji, parseCoords, retryQueries, romajiToKatakana, smartSearch, stripSuffix } from './queryVariants.ts'
+import { hangulToRomaji, isShortMapLink, parseCoords, retryQueries, romajiToKatakana, smartSearch, stripSuffix } from './queryVariants.ts'
 
 describe('parseCoords', () => {
   it('구글·애플에서 복사한 위도, 경도를 읽는다', () => {
@@ -14,6 +14,27 @@ describe('parseCoords', () => {
     expect(parseCoords('포트타워')).toBeNull()
     expect(parseCoords('34, 135')).toBeNull()
     expect(parseCoords('95.1, 135.2')).toBeNull()
+  })
+})
+
+describe('구글 지도 긴 주소 (D-127)', () => {
+  const long =
+    'https://www.google.com/maps/place/%EA%B3%A0%EB%B2%A0+%ED%8F%AC%ED%8A%B8+%ED%83%80%EC%9B%8C/@34.6826278,135.1845354,17z/data=!3m1!4b1!4m6!3m5!1s0x60008e5e2a!8m2!3d34.6826278!4d135.1867241!16s%2Fm%2F02r'
+  it('장소 자리 !3d·!4d 를 화면 가운데 @ 보다 먼저 읽는다', () => {
+    expect(parseCoords(long)).toEqual({ lat: 34.6826278, lng: 135.1867241 })
+  })
+  it('!3d 가 없으면 @위도,경도', () => {
+    expect(parseCoords('https://www.google.com/maps/@34.6826,135.1845,15z')).toEqual({ lat: 34.6826, lng: 135.1845 })
+  })
+  it('검색 주소의 인코딩된 쉼표(query=34.68%2C135.18)도 읽는다', () => {
+    expect(parseCoords('https://www.google.com/maps/search/?api=1&query=34.6826%2C135.1867')).toEqual({ lat: 34.6826, lng: 135.1867 })
+  })
+  it('단축 링크는 좌표가 없고 단축 링크로 알아본다', () => {
+    expect(parseCoords('https://maps.app.goo.gl/AbCdEf123')).toBeNull()
+    expect(isShortMapLink('https://maps.app.goo.gl/AbCdEf123')).toBe(true)
+    expect(isShortMapLink(' goo.gl/maps/xyz ')).toBe(true)
+    expect(isShortMapLink(long)).toBe(false)
+    expect(isShortMapLink('포트타워')).toBe(false)
   })
 })
 
@@ -70,6 +91,11 @@ describe('smartSearch', () => {
     let calls = 0
     const got = await smartSearch(async () => (calls++, []), '34.69, 135.19', ['JP'], null)
     expect(got).toEqual({ kind: 'coords', point: { lat: 34.69, lng: 135.19 } })
+    expect(calls).toBe(0)
+  })
+  it('단축 링크면 검색하지 않고 알린다', async () => {
+    let calls = 0
+    expect(await smartSearch(async () => (calls++, []), 'https://maps.app.goo.gl/x1', ['JP'], null)).toEqual({ kind: 'shortLink' })
     expect(calls).toBe(0)
   })
   it('처음 말로 나오면 다시 찾지 않는다', async () => {

@@ -23,6 +23,9 @@ const CATEGORIES: readonly { label: string; key: string }[] = [
   { label: '근처 카페', key: '[cafe]' },
   { label: '근처 식당', key: '[restaurant]' },
 ]
+/** 구글 지도 단축 링크를 붙여 넣었을 때 (D-127) */
+const SHORT_LINK_HELP = '짧은 공유 링크(maps.app.goo.gl)는 앱이 위치를 읽을 수 없어요. 그 링크를 사파리에서 한 번 열고, 주소창에 길게 바뀐 주소(google.com/maps/…)를 복사해 붙여 넣어 주세요.'
+
 /** 이보다 멀리서 보면 상자가 너무 커 분류 찾기를 하지 않는다 */
 const CATEGORY_MIN_ZOOM = 14
 const CATEGORY_LIMIT = 10
@@ -40,7 +43,7 @@ function SearchNote({ state }: { state: Extract<SearchState, { status: 'done' }>
     const tried = state.tried.map((q) => `'${q}'`).join(' · ')
     return (
       <p className="field-hint">
-        {tried}(으)로 찾은 곳이 없어요. 지도 데이터(OpenStreetMap)에 없는 가게일 수 있어요. 역·큰 건물 이름으로 찾아 근처를 눌러 찍거나, 다른 지도 앱에서 복사한 좌표(34.68, 135.18)를 붙여 넣어 주세요.
+        {tried}(으)로 찾은 곳이 없어요. 지도 데이터(OpenStreetMap)에 없는 가게일 수 있어요. 역·큰 건물 이름으로 찾아 근처를 눌러 찍거나, 다른 지도 앱에서 복사한 좌표(34.68, 135.18)나 구글 지도 긴 주소를 '지도에서 고르기' 검색 칸에 붙여 넣어 주세요.
       </p>
     )
   }
@@ -93,6 +96,7 @@ function MapPicker({
       // 지금 보는 곳을 먼저(없으면 여행 둘레). viewbox 는 순서만 바꾼다
       const got = await smartSearch(searchPlaces, q, countries, view?.box ?? near, (next) => setSearch({ status: 'searching', query: q, retrying: next }))
       if (got.kind === 'coords') placePin(got.point)
+      else if (got.kind === 'shortLink') setSearch({ status: 'failed', message: SHORT_LINK_HELP })
       else setSearch({ status: 'done', query: q, usedQuery: got.usedQuery, tried: got.tried, results: got.results })
     } catch (e) {
       setSearch({ status: 'failed', message: e instanceof Error ? e.message : String(e) })
@@ -147,9 +151,9 @@ function MapPicker({
           enterKeyHint="search"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="장소 이름이나 좌표(34.68, 135.18)"
-          aria-label="지도에서 찾을 장소 이름이나 좌표"
-          maxLength={200}
+          placeholder="장소 이름, 좌표, 구글 지도 주소"
+          aria-label="지도에서 찾을 장소 이름, 좌표 또는 구글 지도 주소"
+          maxLength={2000}
         />
         <button type="submit" className="route-chip" disabled={text.trim() === '' || busy}>
           {busy && search.query === text.trim() ? searchingLabel(search, '찾기') : '찾기'}
@@ -261,6 +265,7 @@ export function LocationField({
     try {
       const got = await smartSearch(searchPlaces, trimmed, countries, near, (next) => setSearch({ status: 'searching', query: trimmed, retrying: next }))
       if (got.kind === 'coords') choose(got.point)
+      else if (got.kind === 'shortLink') setSearch({ status: 'failed', message: SHORT_LINK_HELP })
       else setSearch({ status: 'done', query: trimmed, usedQuery: got.usedQuery, tried: got.tried, results: got.results })
     } catch (e) {
       setSearch({ status: 'failed', message: e instanceof Error ? e.message : String(e) })
@@ -317,7 +322,7 @@ export function LocationField({
           </button>
         )}
       </div>
-      {trimmed === '' && coords === null && <p className="field-hint">장소나 일정 이름을 적으면 위치를 찾을 수 있어요. 장소 칸에 좌표(34.68, 135.18)를 붙여 넣고 '위치 찾기'를 눌러도 돼요.</p>}
+      {trimmed === '' && coords === null && <p className="field-hint">장소나 일정 이름을 적으면 위치를 찾을 수 있어요. 장소 칸에 좌표(34.68, 135.18)를 붙여 넣고 '위치 찾기'를 눌러도 돼요. 구글 지도 주소는 '지도에서 고르기' 검색 칸에 붙여 넣어 주세요.</p>}
 
       {showKnown && onPickKnown !== undefined && (
         <div className="place-results">
