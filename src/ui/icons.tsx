@@ -10,7 +10,7 @@
 // ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 // THIS SOFTWARE.
 // chevron-*, calendar, check, plus, trash, x 는 Feather 에서 왔다: MIT License, Copyright (c) 2013-present Cole Bemis.
-type IconName = 'back' | 'settings' | 'edit' | 'plus' | 'map' | 'route' | 'calendar' | 'list' | 'chart' | 'up' | 'down' | 'trash' | 'close' | 'camera' | 'image' | 'pen' | 'sync' | 'send' | 'check' | 'move' | 'checklist' | 'backspace' | 'user' | 'users'
+type IconName = 'back' | 'settings' | 'edit' | 'plus' | 'map' | 'route' | 'calendar' | 'list' | 'chart' | 'up' | 'down' | 'trash' | 'close' | 'camera' | 'image' | 'pen' | 'sync' | 'send' | 'check' | 'move' | 'checklist' | 'backspace' | 'user' | 'users' | 'grip'
 
 /** 앱 이름 → Lucide 아이콘. 주석은 Lucide 이름 */
 const PATHS: Record<IconName, React.JSX.Element> = {
@@ -108,6 +108,17 @@ const PATHS: Record<IconName, React.JSX.Element> = {
       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
       <circle cx="9" cy="7" r="4" />
       <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </>
+  ),
+  // grip-vertical
+  grip: (
+    <>
+      <circle cx="9" cy="12" r="1" />
+      <circle cx="9" cy="5" r="1" />
+      <circle cx="9" cy="19" r="1" />
+      <circle cx="15" cy="12" r="1" />
+      <circle cx="15" cy="5" r="1" />
+      <circle cx="15" cy="19" r="1" />
     </>
   ),
 }

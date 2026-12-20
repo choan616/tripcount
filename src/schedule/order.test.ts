@@ -1,7 +1,7 @@
 // 같은 날 일정 순서 고정 — 끌어 옮기기, 시간 있는 일정의 자리, 어긋난 시간, 옛 순서 옮기기 (D-55)
 import { describe, expect, it } from 'vitest'
 import type { ScheduleItem } from '../db/schema.ts'
-import { legacyRenumber, moveItem, outOfOrderTimes, placeItem, retimeMoved, slotAt, swapItems } from './order.ts'
+import { legacyRenumber, moveItem, outOfOrderTimes, placeItem, retimeMoved, slotAt } from './order.ts'
 
 function item(id: string, startTime?: string, order = 0, date = '2026-12-18', tripId = 't1'): ScheduleItem {
   return { id, tripId, date, title: id, order, ...(startTime !== undefined && { startTime }) }
@@ -135,46 +135,5 @@ describe('legacyRenumber', () => {
   })
   it('이미 맞으면 아무것도 돌려주지 않는다', () => {
     expect(legacyRenumber([item('a', '09:00', 0), item('b', undefined, 1)])).toEqual([])
-  })
-})
-
-describe('swapItems (D-120)', () => {
-  const show = (i: ScheduleItem): string => `${i.id}:${i.date}#${i.order}@${i.startTime ?? '-'}${i.endTime !== undefined ? `-${i.endTime}` : ''}`
-  const withEnd = (base: ScheduleItem, endTime: string): ScheduleItem => ({ ...base, endTime })
-
-  it('같은 날 둘 다 시간이 있으면 순서와 시작 시간을 주고받고 끝 시간은 각자 길이를 지킨다', () => {
-    const a = withEnd(item('a', '09:00', 0), '10:00')
-    const b = withEnd(item('b', '14:00', 2), '16:30')
-    const [na, nb] = swapItems(a, b)!
-    expect(show(na)).toBe('a:2026-12-18#2@14:00-15:00')
-    expect(show(nb)).toBe('b:2026-12-18#0@09:00-11:30')
-  })
-  it('다른 날 일정끼리는 날짜도 주고받는다', () => {
-    const a = item('a', '10:00', 1, '2027-01-21')
-    const b = item('b', '15:00', 0, '2027-01-22')
-    const [na, nb] = swapItems(a, b)!
-    expect(show(na)).toBe('a:2027-01-22#0@15:00')
-    expect(show(nb)).toBe('b:2027-01-21#1@10:00')
-  })
-  it('한쪽이라도 시간이 없으면 시간은 그대로 두고 자리만 바꾼다', () => {
-    const a = withEnd(item('a', '09:00', 0), '10:00')
-    const b = item('b', undefined, 3)
-    const [na, nb] = swapItems(a, b)!
-    expect(show(na)).toBe('a:2026-12-18#3@09:00-10:00')
-    expect(show(nb)).toBe('b:2026-12-18#0@-')
-  })
-  it('끝 시간은 23:59 에서 멈춘다', () => {
-    const a = withEnd(item('a', '09:00', 0), '12:00')
-    const b = item('b', '22:00', 1)
-    expect(show(swapItems(a, b)![0])).toBe('a:2026-12-18#1@22:00-23:59')
-  })
-  it('한 번 더 맞바꾸면 처음대로', () => {
-    const a = withEnd(item('a', '09:00', 0, '2027-01-21'), '10:00')
-    const b = withEnd(item('b', '14:00', 2, '2027-01-22'), '16:30')
-    const [na, nb] = swapItems(a, b)!
-    expect(swapItems(na, nb)).toEqual([a, b])
-  })
-  it('같은 일정이면 null', () => {
-    expect(swapItems(item('a'), item('a'))).toBeNull()
   })
 })

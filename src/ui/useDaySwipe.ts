@@ -7,7 +7,7 @@ const EDGE_PX = 12
 const SLIDE_MS = 220
 const BACK_MS = 180
 /** 이 안에서 시작한 손가락은 밀기로 보지 않는다 — 지도는 지도대로 움직이고, 입력칸은 글자 고르기를 한다 */
-const IGNORE = '.day-map-box, input, textarea, select, [contenteditable]'
+const IGNORE = '.day-map-box, .drag-handle, input, textarea, select, [contenteditable]'
 
 interface Options<K> {
   activeKey: K | null

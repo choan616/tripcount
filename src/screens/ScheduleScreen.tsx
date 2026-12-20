@@ -5,7 +5,7 @@ import { listCategories } from '../db/categories.ts'
 import { listExpenses } from '../db/expenses.ts'
 import { openTripCountDB } from '../db/index.ts'
 import type { Category, CurrencyCode, Expense, ScheduleItem } from '../db/schema.ts'
-import { deleteScheduleItem, listScheduleItems, moveScheduleItem, restoreScheduleItem, swapScheduleItems, unswapScheduleItems } from '../db/trips.ts'
+import { deleteScheduleItem, listScheduleItems, moveScheduleItem, moveScheduleItemToDate, restoreScheduleItem, restoreScheduleSlots } from '../db/trips.ts'
 import { sameCurrencyTotal, sumSpending } from '../expense/convert.ts'
 import { formatMoney } from '../money.ts'
 import { mapStops, type MapFocus } from '../map/route.ts'
@@ -29,6 +29,9 @@ import { expenseLabel, ExpenseRow, totalText } from './expenseParts.tsx'
 import NoticeDialog from './NoticeDialog.tsx'
 import { TripHeader, useTrip } from './TripShell.tsx'
 import { FriendSay } from '../ui/Salad.tsx'
+
+/** 날짜 칩의 놓을 자리 id 앞머리 — 일정 id 와 겹치지 않게 (D-121) */
+const DAY_DROP = 'day:'
 
 function dayHeading(tab: DayTab, trip: Parameters<typeof dayOfTrip>[0]): { title: string; sub: string } {
   if (tab.key === 'prep') return { title: '준비 기간', sub: `${formatMonthDay(tab.dates[0]!)} – ${formatMonthDay(tab.dates.at(-1)!)}` }
@@ -73,7 +76,7 @@ export function ItemRow({
   pinNumber,
   onShowOnMap,
   onDelete,
-  swap,
+  handleProps,
   dragProps,
 }: {
   item: ScheduleItem
@@ -93,8 +96,8 @@ export function ItemRow({
   onShowOnMap: (() => void) | undefined
   /** 목록에서 바로 지우기(D-119). 확인 창 없이 지우고 알림의 '되돌리기'로 살린다 */
   onDelete: (() => void) | undefined
-  /** 맞바꾸기 고르는 중(D-120)이면 줄 전체가 고르기 버튼이 되고 편집·지우기는 숨는다. picked 는 먼저 고른 일정 */
-  swap?: { picked: boolean; onPick: () => void } | undefined
+  /** 왼쪽 손잡이(D-121) — 누르자마자 끌린다. 옆 날 미리보기처럼 끌 수 없는 곳은 undefined(모양만 그린다) */
+  handleProps: React.HTMLAttributes<HTMLElement> | undefined
   dragProps: React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
@@ -114,7 +117,10 @@ export function ItemRow({
     </>
   )
   return (
-    <li className="timeline-row" data-swap-picked={swap?.picked || undefined} data-drop-id={item.id} data-drop-active={dropActive || undefined} data-drop-side={dropSide} {...dragProps}>
+    <li className="timeline-row" data-drop-id={item.id} data-drop-active={dropActive || undefined} data-drop-side={dropSide} {...dragProps}>
+      <span className="drag-handle" aria-hidden="true" {...handleProps}>
+        <Icon name="grip" size={18} />
+      </span>
       <div className="timeline-time num" data-off={timeOff || undefined} title={timeOff ? '앞 일정보다 이른 시간이에요' : undefined}>
         {showDate && <div>{formatMonthDay(item.date)}</div>}
         <div>{item.startTime ?? ''}</div>
@@ -122,11 +128,7 @@ export function ItemRow({
       </div>
       <div className="timeline-body">
         <div className="timeline-head">
-          {swap !== undefined ? (
-            <button type="button" className="timeline-main" onClick={swap.onPick} aria-pressed={swap.picked} aria-label={`${item.title} 맞바꾸기로 고르기`}>
-              {mainContent}
-            </button>
-          ) : onShowOnMap !== undefined ? (
+          {onShowOnMap !== undefined ? (
             // 위치가 있는 일정은 누르면 앱 안 지도의 그 핀으로(D-78). 길게 눌러 끌기는 그대로
             <button type="button" className="timeline-main" onClick={onShowOnMap} aria-label={`${item.title} 지도에서 보기`}>
               {mainContent}
@@ -136,20 +138,12 @@ export function ItemRow({
               {mainContent}
             </Link>
           )}
-          {swap !== undefined ? (
-            <span className="swap-mark" aria-hidden="true">
-              {swap.picked && <Icon name="check" size={16} />}
-            </span>
-          ) : (
-            <>
-              <Link to={editPath} className="icon-button" draggable={false} aria-label={`${item.title} 편집`}>
-                <Icon name="edit" size={20} />
-              </Link>
-              <button type="button" className="icon-button timeline-delete" onClick={onDelete} aria-label={`${item.title} 지우기`}>
-                <Icon name="trash" size={20} />
-              </button>
-            </>
-          )}
+          <Link to={editPath} className="icon-button" draggable={false} aria-label={`${item.title} 편집`}>
+            <Icon name="edit" size={20} />
+          </Link>
+          <button type="button" className="icon-button timeline-delete" onClick={onDelete} aria-label={`${item.title} 지우기`}>
+            <Icon name="trash" size={20} />
+          </button>
         </div>
         {expenses.length > 0 && (
           <button type="button" className="spend-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -247,6 +241,7 @@ export function DayPeek({
               pinNumber={mapOpen ? pinNumbers.get(item.id) : undefined}
               onShowOnMap={undefined}
               onDelete={undefined}
+              handleProps={undefined}
               dragProps={{}}
             />
           ))}
@@ -295,7 +290,7 @@ export default function ScheduleScreen(): React.JSX.Element {
   const [moveError, setMoveError] = useState<string | null>(null)
   // 미배정 지출을 길게 눌러 일정 카드에 놓으면 그 일정에 붙인다
   const { drag, bind } = useLongPressDrag<Expense>((expense, itemId) => {
-    if (itemId === null) return
+    if (itemId === null || itemId.startsWith(DAY_DROP)) return
     setMoveError(null)
     openTripCountDB()
       .then(async (db) => {
@@ -318,7 +313,12 @@ export default function ScheduleScreen(): React.JSX.Element {
     })
     return { others, slot: slotAt(mids, y) }
   }
-  const { drag: itemDrag, bind: bindItem } = useLongPressDrag<ScheduleItem>((item, _target, point) => {
+  const { drag: itemDrag, bind: bindItem, bindHandle: bindItemHandle } = useLongPressDrag<ScheduleItem>((item, target, point) => {
+    // 날짜 칩에 놓으면 그날로 옮긴다(D-121). 시간은 그대로, 자리는 그날 시간 순서에 맞춘다
+    if (target?.startsWith(DAY_DROP) === true) {
+      moveToDay(item, target.slice(DAY_DROP.length))
+      return
+    }
     const { slot } = slotFor(item, point.y)
     setOrderError(null)
     openTripCountDB()
@@ -326,6 +326,26 @@ export default function ScheduleScreen(): React.JSX.Element {
       .then(reload)
       .catch((e: unknown) => setOrderError(e instanceof Error ? e.message : String(e)))
   })
+  const moveToDay = (item: ScheduleItem, date: string): void => {
+    if (item.date === date) return
+    setOrderError(null)
+    openTripCountDB()
+      .then(async (db) => {
+        const before = await moveScheduleItemToDate(db, trip.id, item.id, date)
+        reload()
+        if (before === null) return
+        showToast(`'${item.title}' 일정을 ${formatMonthDay(date)}로 옮겼어요`, {
+          label: '되돌리기',
+          run: () => {
+            openTripCountDB()
+              .then((fresh) => restoreScheduleSlots(fresh, [before]))
+              .then(reload)
+              .catch((e: unknown) => setOrderError(`되돌리지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
+          },
+        })
+      })
+      .catch((e: unknown) => setOrderError(e instanceof Error ? e.message : String(e)))
+  }
   // 목록에서 바로 지우기(D-119) — 날짜 밀기·길게 눌러 끌기와 겹치지 않게 편집 옆 휴지통 버튼 한 번으로 지운다.
   // 확인 창 대신 알림의 '되돌리기'로 같은 id 일정과 미배정으로 돌린 지출을 되살린다
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -348,44 +368,6 @@ export default function ScheduleScreen(): React.JSX.Element {
       })
       .catch((e: unknown) => setDeleteError(`지우지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
   }
-  // 맞바꾸기(D-120) — '맞바꾸기'를 누르면 고르는 중이 되고, 일정 둘을 차례로 누르면 자리(날짜·순서, 둘 다 시간이 있으면 시작 시간)를 주고받는다.
-  // 길게 눌러 끌기·옆으로 밀기·편집 옆 버튼과 손짓이 겹치지 않게 따로 켜는 고르기로 둔다. 고르는 중에도 날짜를 넘겨 다른 날 일정을 고를 수 있다
-  const [swapping, setSwapping] = useState(false)
-  const [swapPicked, setSwapPicked] = useState<ScheduleItem | null>(null)
-  const [swapError, setSwapError] = useState<string | null>(null)
-  const stopSwap = (): void => {
-    setSwapping(false)
-    setSwapPicked(null)
-  }
-  const pickForSwap = (item: ScheduleItem): void => {
-    if (swapPicked === null) {
-      setSwapPicked(item)
-      return
-    }
-    if (swapPicked.id === item.id) {
-      setSwapPicked(null)
-      return
-    }
-    const first = swapPicked
-    stopSwap()
-    setSwapError(null)
-    openTripCountDB()
-      .then(async (db) => {
-        const before = await swapScheduleItems(db, trip.id, first.id, item.id)
-        reload()
-        if (before === null) return
-        showToast(`'${first.title}'와 '${item.title}' 자리를 맞바꿨어요`, {
-          label: '되돌리기',
-          run: () => {
-            openTripCountDB()
-              .then((fresh) => unswapScheduleItems(fresh, before))
-              .then(reload)
-              .catch((e: unknown) => setSwapError(`되돌리지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
-          },
-        })
-      })
-      .catch((e: unknown) => setSwapError(`맞바꾸지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
-  }
   const timesOff = outOfOrderTimes(dayItems)
   // 하루 지도 — 좌표가 있는 일정을 화면 순서(D-55) 그대로 번호를 매긴다
   const [mapOpen, setMapOpen] = useDayMapOpen()
@@ -399,7 +381,7 @@ export default function ScheduleScreen(): React.JSX.Element {
   }
   // 놓으면 들어갈 자리를 선으로 보인다. 제자리로 돌아가는 자리면 선을 그리지 않는다
   const dropLine = ((): { id: string; side: 'before' | 'after' } | null => {
-    if (itemDrag === null) return null
+    if (itemDrag === null || itemDrag.over?.startsWith(DAY_DROP) === true) return null
     const { others, slot } = slotFor(itemDrag.item, itemDrag.y)
     const sameDay = dayItems.filter((i) => i.date === itemDrag.item.date)
     if (others.length === 0 || sameDay.findIndex((i) => i.id === itemDrag.item.id) === slot) return null
@@ -459,6 +441,9 @@ export default function ScheduleScreen(): React.JSX.Element {
                 role="tab"
                 aria-selected={tab.key === activeKey}
                 className="day-tab"
+                // 하루짜리 칩은 끌고 온 일정을 놓을 자리(D-121). 준비·기간 밖 칩은 날이 여럿이라 받지 않는다
+                data-drop-id={tab.dates.length === 1 && tab.key !== 'prep' && tab.key !== 'outside' ? `${DAY_DROP}${tab.dates[0]}` : undefined}
+                data-drop-active={itemDrag !== null && itemDrag.over === `${DAY_DROP}${tab.dates[0]}` && itemDrag.item.date !== tab.dates[0] ? true : undefined}
                 onClick={() => setParams({ day: tab.key }, { replace: true })}
               >
                 {tab.label}
@@ -506,21 +491,10 @@ export default function ScheduleScreen(): React.JSX.Element {
             {dayItems.length > 0 && (
               <DayMap stops={stops} missing={missing} tripId={trip.id} open={mapOpen} onToggle={setMapOpen} focus={mapFocus} aside={<RouteLinks items={dayItems} />} />
             )}
-            {dayItems.length > 0 && items.length > 1 && (
-              <div className="timeline-hint-row">
-                <p className="timeline-hint" aria-live="polite">
-                  {!swapping
-                    ? dayItems.length > 1
-                      ? '길게 눌러 끌면 순서를 바꿀 수 있어요'
-                      : ''
-                    : swapPicked === null
-                      ? '맞바꿀 일정 두 개를 차례로 눌러요'
-                      : `'${swapPicked.title}'${swapPicked.date !== active!.dates[0] || active!.dates.length !== 1 ? `(${formatMonthDay(swapPicked.date)})` : ''}와 맞바꿀 일정을 눌러요. 다른 날은 옆으로 넘겨요`}
-                </p>
-                <button type="button" className="text-button swap-toggle" aria-pressed={swapping} onClick={() => (swapping ? stopSwap() : setSwapping(true))}>
-                  {swapping ? '그만' : '맞바꾸기'}
-                </button>
-              </div>
+            {dayItems.length > 0 && (dayItems.length > 1 || tabs.length > 1) && (
+              <p className="timeline-hint">
+                {dayItems.length > 1 ? '왼쪽 손잡이를 끌면 순서가 바뀌고, 위 날짜에 놓으면 그날로 옮겨요' : '왼쪽 손잡이를 끌어 위 날짜에 놓으면 그날로 옮겨요'}
+              </p>
             )}
             {dayItems.length === 0 ? (
               <FriendSay>
@@ -543,8 +517,8 @@ export default function ScheduleScreen(): React.JSX.Element {
                     pinNumber={mapOpen ? pinNumbers.get(item.id) : undefined}
                     onShowOnMap={pinNumbers.has(item.id) ? () => showOnMap(item.id) : undefined}
                     onDelete={() => removeItem(item)}
-                    swap={swapping ? { picked: swapPicked?.id === item.id, onPick: () => pickForSwap(item) } : undefined}
-                    dragProps={swapping ? {} : bindItem(item)}
+                    handleProps={bindItemHandle(item)}
+                    dragProps={bindItem(item)}
                   />
                 ))}
               </ul>
@@ -567,11 +541,6 @@ export default function ScheduleScreen(): React.JSX.Element {
             {orderError !== null && (
               <div className="notice" role="alert">
                 순서를 바꾸지 못했어요. {orderError}
-              </div>
-            )}
-            {swapError !== null && (
-              <div className="notice" role="alert">
-                {swapError}
               </div>
             )}
             {deleteError !== null && (
