@@ -610,3 +610,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 2026-12-20 15:41 choan '배포' → D-127 구글 지도 긴 주소 붙여넣기(고르기 검색 칸, !3d!4d 먼저·@ 다음, 단축 링크는 사파리에서 긴 주소 복사 안내) main cb31960, 테스트 575개·빌드 통과, Actions run 50592399613 completed success. 폰 확인은 checklist.
 - 2026-12-20 15:49 choan '배포' → D-128 장소 칸 구글 지도 주소 붙여넣기 main beb3125, 테스트 578개·빌드 통과, Actions run 50593119078 completed success. 폰 확인은 checklist.
 - 2026-12-20 15:55 choan '배포' → D-129 지도에서 고르기 포털·검색 form 빼기(찾기·엔터가 일정 저장까지 누르던 것) main 254c8de, 테스트 581개·빌드 통과, Actions run 50593553504 completed success. '누르기만으로' 생기는지는 재현 못 함, 폰 확인은 checklist.
+- 2026-12-20 16:09 choan '배포' → D-130 장소 칸 붙여넣기 다듬기 main 4c3444d, 테스트 583개·빌드 통과, Actions run 50594835233 completed success. choan: 다른 앱엔 새 글이 붙는데 트립샐러드엔 아까 붙인 곳만 나옴 — 원인 좁히는 중.
