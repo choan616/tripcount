@@ -250,7 +250,9 @@ export default function TripListScreen(): React.JSX.Element {
     <div className="screen">
       <PinnedHero className="hero hero-list">
         <header className="hero-bar">
-          <h1 className="app-title">TripSalad</h1>
+          <h1 className="app-title">
+            <img src={`${import.meta.env.BASE_URL}icons/wordmark-light.svg`} alt="TripSalad" width={97} height={24} />
+          </h1>
           <Link to="/settings" className="icon-button" aria-label="설정">
             <Icon name="settings" />
           </Link>

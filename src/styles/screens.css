@@ -334,11 +334,16 @@
   min-width: 0;
 }
 
+/* 첫 화면 앱 이름은 워드마크 로고 그림(public/icons/wordmark-light.svg, D-118). 머리 바탕이 모든 테마에서 밝아 밝은 바탕용 판을 쓴다.
+   높이 24px = 대문자 높이 약 15px로 예전 17px 글자보다 조금 크다 */
 .app-title {
   margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  line-height: 0;
+}
+.app-title img {
+  display: block;
+  width: auto;
+  height: 24px;
 }
 .screen-title {
   flex: 1;
