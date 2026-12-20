@@ -78,3 +78,42 @@ export function countryView(countries: readonly string[]): { center: [number, nu
   }
   return null
 }
+
+export interface MapCamera {
+  center: [number, number]
+  zoom: number
+}
+
+/** 이 여행에서 이미 찍은 곳들. 같은 날 점이 있으면 그날 것, 없으면 여행 전체 */
+export function tripPoints(items: readonly Pick<ScheduleItem, 'lat' | 'lng' | 'date' | 'id'>[], date: string, excludeId: string | null): LatLng[] {
+  const placed = items.filter((i) => i.id !== excludeId && hasCoords(i))
+  const sameDay = placed.filter((i) => i.date === date)
+  return (sameDay.length > 0 ? sameDay : placed).map((i) => ({ lat: i.lat!, lng: i.lng! }))
+}
+
+/**
+ * 점들이 다 들어오는 대략의 카메라. 폰 지도 폭(약 300px)에 맞춘다 — MapLibre 는 줌 z 에서 경도 360도가 512·2^z px.
+ * 너무 넓으면(여러 도시) 도시 줌 10 에서 멈추고, 한 점이면 15. 점이 없으면 null
+ */
+export function areaView(points: readonly LatLng[]): MapCamera | null {
+  const b = boundsOf(points)
+  if (b === null) return null
+  const [[w, s], [e, n]] = b
+  const center: [number, number] = [(w + e) / 2, (s + n) / 2]
+  // 위도는 메르카토르로 늘어나므로 대략 1.3배로 친다
+  const span = Math.max(e - w, (n - s) * 1.3)
+  if (span < 1e-6) return { center, zoom: 15 }
+  const zoom = Math.log2((300 * 360) / (512 * span))
+  return { center, zoom: Math.min(15, Math.max(10, Math.round(zoom * 10) / 10)) }
+}
+
+/** 검색이 이 근처 결과를 먼저 보이게 하는 상자(Nominatim viewbox 는 순서만 바꾼다). 너무 좁지 않게 사방 0.3도 이상 넓힌다 */
+export function searchArea(points: readonly LatLng[]): [[number, number], [number, number]] | null {
+  const b = boundsOf(points)
+  if (b === null) return null
+  const pad = 0.3
+  return [
+    [Math.max(-180, b[0][0] - pad), Math.max(-90, b[0][1] - pad)],
+    [Math.min(180, b[1][0] + pad), Math.min(90, b[1][1] + pad)],
+  ]
+}

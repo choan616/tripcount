@@ -27,6 +27,21 @@ function loadMapLib(): Promise<MapLib> {
 }
 
 const LINE_SOURCE = 'tripcount-route'
+/**
+ * 폭 640px 이하 지도에서 MapLibre 는 출처를 펼친 채 띄우고 지도를 끌 때 접는다. 하루 지도는 두 손가락으로만 움직여 거의 안 접혀
+ * 출처 글이 지도를 오래 가렸다. OSMF 출처 지침(osmfoundation.org/wiki/Attribution, 2026-12 확인)은 처음 보인 뒤 5초가 지나거나
+ * 지도를 만지면 접어도 되고 구석 (i) 단추로 다시 볼 수 있으면 된다고 한다 — 그대로 5초 뒤·누르면 접는다
+ */
+export const ATTRIBUTION_SHOW_MS = 5000
+
+/** 펼쳐진 출처(compact)를 (i) 단추로 접는다. 넓은 지도처럼 compact 가 아니면 건드리지 않는다 */
+export function collapseAttribution(root: ParentNode): boolean {
+  const el = root.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact')
+  if (el === null || !el.classList.contains('maplibregl-compact-show')) return false
+  el.classList.remove('maplibregl-compact-show')
+  el.removeAttribute('open')
+  return true
+}
 /** 이만큼 지나도 스타일이 다 안 그려지면 실패로 본다 */
 const LOAD_TIMEOUT_MS = 20_000
 
@@ -71,9 +86,11 @@ export interface MapViewProps {
   onFail?: (reason: string, staleApp?: boolean) => void
   /** 이 번호 핀으로 옮기고 이름 말풍선을 연다. seq 가 바뀔 때마다 */
   focus?: MapFocus | null
+  /** 값이 바뀔 때마다 고르는 핀(pin)으로 지도를 옮긴다 — 검색 결과를 고르면 그곳으로 */
+  centerOnPin?: number
 }
 
-export function MapView({ stops = [], pin = null, onPick, fallbackView = null, cooperative = false, label, refit, onFail, focus = null }: MapViewProps): React.JSX.Element {
+export function MapView({ stops = [], pin = null, onPick, fallbackView = null, cooperative = false, label, refit, onFail, focus = null, centerOnPin }: MapViewProps): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<{ lib: MapLib; map: MlMap } | null>(null)
   const markers = useRef<Marker[]>([])
@@ -97,6 +114,7 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
     let cancelled = false
     let created: MlMap | null = null
     let timer = 0
+    let attribTimer = 0
     setFailed(false)
     setReady(false)
     loadMapLib()
@@ -124,7 +142,10 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
         const bounds = points.length > 1 ? boundsOf(points) : null
         if (bounds !== null) created.fitBounds(bounds, { padding: 48, maxZoom: 16, duration: 0 })
         fittedKey.current = placesKey(s)
-        created.on('click', (e) => pickRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }))
+        created.on('click', (e) => {
+          if (box.current !== null) collapseAttribution(box.current)
+          pickRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng })
+        })
         created.on('load', () => {
           if (cancelled || created === null) return
           created.addSource(LINE_SOURCE, { type: 'geojson', data: lineData([]) })
@@ -139,6 +160,9 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
           window.clearTimeout(timer)
           map.current = { lib, map: created }
           setReady(true)
+          attribTimer = window.setTimeout(() => {
+            if (box.current !== null) collapseAttribution(box.current)
+          }, ATTRIBUTION_SHOW_MS)
         })
         // 스타일 주소를 못 받거나 WebGL 을 못 만들면 바로 실패, 그 밖의 오류(타일·글꼴 하나)는 넘긴다.
         // 그래도 한참 안 뜨면 실패로 본다 — 타일 하나가 실패했다고 지도를 통째로 버리지 않는다
@@ -167,6 +191,7 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
     return () => {
       cancelled = true
       window.clearTimeout(timer)
+      window.clearTimeout(attribTimer)
       markers.current = []
       pinMarker.current = null
       map.current = null
@@ -267,6 +292,16 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 좌표만 본다
   }, [ready, pin?.lat, pin?.lng])
+
+  // 검색 결과를 고르면 그 핀으로 옮긴다. 처음 그릴 때(이미 그 자리에서 열림)는 건너뛴다
+  const lastCenter = useRef(centerOnPin)
+  useEffect(() => {
+    const m = map.current
+    if (!ready || m === null || pin === null || lastCenter.current === centerOnPin) return
+    lastCenter.current = centerOnPin
+    m.map.easeTo({ center: [pin.lng, pin.lat], zoom: Math.max(m.map.getZoom(), 16), duration: 400 })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- centerOnPin 이 바뀔 때만
+  }, [ready, centerOnPin])
 
   return (
     <div className="map-view" role="region" aria-label={label}>

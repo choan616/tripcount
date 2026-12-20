@@ -3165,6 +3165,62 @@ button.notice-link {
   flex: 1;
   min-height: 0;
 }
+/* 지도에서 고르기 안 검색(D-125) — 찾은 곳을 누르면 핀이 그곳으로 가고 지도가 따라간다 */
+.map-picker-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 var(--gutter) 10px;
+}
+.map-picker-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 16px; /* iOS 가 16px 미만 입력란을 확대한다 */
+}
+.map-picker-search .route-chip {
+  align-self: center;
+  flex-shrink: 0;
+  min-height: var(--tap);
+}
+.map-picker-results {
+  position: absolute;
+  top: 8px;
+  left: var(--gutter);
+  right: var(--gutter);
+  z-index: 3;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+}
+.map-picker-results .field-hint,
+.map-picker-results .field-error {
+  margin: 4px 4px 8px;
+}
+.map-picker-results-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 0;
+}
+.map-picker-results-foot .osm-credit {
+  margin: 0;
+}
+
+/* 지도 구석 출처(D-125) — 구석에 더 붙이고 펼친 글을 조금 작게. 5초 뒤·지도를 누르면 (i) 단추로 접힌다(MapView) */
+.map-view .maplibregl-ctrl-attrib.maplibregl-compact {
+  margin: 0 6px 6px 0;
+  font-size: 11px;
+  line-height: 16px;
+}
+
 .map-picker-footer {
   display: flex;
   flex-direction: column;

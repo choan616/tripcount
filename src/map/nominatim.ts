@@ -22,10 +22,18 @@ export interface PlaceCandidate extends LatLng {
   address: string
 }
 
-export function searchUrl(query: string, countries: readonly string[]): string {
+/** [[서, 남], [동, 북]] */
+export type SearchBox = [[number, number], [number, number]]
+
+/**
+ * near 가 있으면 viewbox 로 넘겨 그 근처 결과를 먼저 보인다(공식 문서: viewbox 는 boost 라 순서만 바꾸고, bounded=1 일 때만 거른다).
+ * 여기서는 bounded 를 주지 않아 상자 밖 결과도 그대로 나온다
+ */
+export function searchUrl(query: string, countries: readonly string[], near: SearchBox | null = null): string {
   const params = new URLSearchParams({ q: query.trim(), format: 'jsonv2', limit: String(MAX_RESULTS), 'accept-language': 'ko,ja,en' })
   const codes = countries.filter((c) => /^[A-Za-z]{2}$/.test(c)).map((c) => c.toLowerCase())
   if (codes.length > 0) params.set('countrycodes', codes.join(','))
+  if (near !== null) params.set('viewbox', [near[0][0], near[0][1], near[1][0], near[1][1]].map((v) => v.toFixed(4)).join(','))
   return `${NOMINATIM_SEARCH}?${params.toString()}`
 }
 
@@ -66,9 +74,9 @@ export function createPlaceSearch(deps: { fetch?: Fetch; now?: () => number; sle
   const cache = new Map<string, PlaceCandidate[]>()
   let last = Number.NEGATIVE_INFINITY
 
-  return async function search(query: string, countries: readonly string[]): Promise<PlaceCandidate[]> {
+  return async function search(query: string, countries: readonly string[], near: SearchBox | null = null): Promise<PlaceCandidate[]> {
     if (query.trim() === '') return []
-    const url = searchUrl(query, countries)
+    const url = searchUrl(query, countries, near)
     const hit = cache.get(url)
     if (hit !== undefined) return hit
     const wait = last + 1000 - now()

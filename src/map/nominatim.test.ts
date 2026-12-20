@@ -11,6 +11,12 @@ describe('searchUrl', () => {
     expect(url.searchParams.get('limit')).toBe('5')
     expect(url.searchParams.get('countrycodes')).toBe('jp,kr')
   })
+  it('여행 둘레를 viewbox 로 넘기되 bounded 는 주지 않는다(순서만 바뀌고 밖 결과도 나옴)', () => {
+    const url = new URL(searchUrl('포트타워', ['JP'], [[134.88, 34.38], [135.48, 34.98]]))
+    expect(url.searchParams.get('viewbox')).toBe('134.8800,34.3800,135.4800,34.9800')
+    expect(url.searchParams.has('bounded')).toBe(false)
+    expect(new URL(searchUrl('포트타워', ['JP'])).searchParams.has('viewbox')).toBe(false)
+  })
   it('나라가 없으면 countrycodes 를 빼고 찾는다', () => {
     expect(new URL(searchUrl('Kobe', [])).searchParams.has('countrycodes')).toBe(false)
   })

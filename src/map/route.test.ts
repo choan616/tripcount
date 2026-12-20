@@ -1,7 +1,7 @@
 // 하루 지도 점 고르기 고정 — 좌표 있는 일정만 화면 순서대로 번호, 경계 상자
 import { describe, expect, it } from 'vitest'
 import type { ScheduleItem } from '../db/schema.ts'
-import { boundsOf, countryView, mapStops } from './route.ts'
+import { areaView, boundsOf, countryView, mapStops, searchArea, tripPoints } from './route.ts'
 
 const item = (id: string, order: number, coords?: [number, number]): ScheduleItem => ({
   id,
@@ -48,5 +48,50 @@ describe('countryView', () => {
   it('목록에 있는 첫 나라의 중심', () => {
     expect(countryView(['zz', 'jp'])?.center).toEqual([137.5, 36.5])
     expect(countryView([])).toBeNull()
+  })
+})
+
+describe('tripPoints', () => {
+  const items = [
+    { id: 'a', date: '2027-01-20', lat: 34.68, lng: 135.18 },
+    { id: 'b', date: '2027-01-21', lat: 34.69, lng: 135.19 },
+    { id: 'c', date: '2027-01-21' },
+    { id: 'd', date: '2027-01-21', lat: 34.7, lng: 135.2 },
+  ]
+  it('같은 날 찍은 곳이 있으면 그날 것만, 지금 고치는 일정은 뺀다', () => {
+    expect(tripPoints(items, '2027-01-21', 'd')).toEqual([{ lat: 34.69, lng: 135.19 }])
+  })
+  it('같은 날 찍은 곳이 없으면 여행 전체', () => {
+    expect(tripPoints(items, '2027-01-22', null)).toHaveLength(3)
+    expect(tripPoints([], '2027-01-22', null)).toEqual([])
+  })
+})
+
+describe('areaView', () => {
+  it('점이 없으면 null, 한 점이면 그 점 줌 15', () => {
+    expect(areaView([])).toBeNull()
+    expect(areaView([{ lat: 34.68, lng: 135.18 }])).toEqual({ center: [135.18, 34.68], zoom: 15 })
+  })
+  it('한 도시 안 점들은 도시 줌, 여러 도시는 10 에서 멈춘다', () => {
+    const kobe = areaView([
+      { lat: 34.68, lng: 135.18 },
+      { lat: 34.7, lng: 135.2 },
+    ])!
+    expect(kobe.center[0]).toBeCloseTo(135.19)
+    expect(kobe.zoom).toBeGreaterThan(12)
+    expect(kobe.zoom).toBeLessThanOrEqual(15)
+    expect(areaView([
+      { lat: 34.68, lng: 135.18 },
+      { lat: 35.68, lng: 139.7 },
+    ])!.zoom).toBe(10)
+  })
+})
+
+describe('searchArea', () => {
+  it('찍은 곳 둘레를 사방 0.3도 넓힌다', () => {
+    expect(searchArea([])).toBeNull()
+    const box = searchArea([{ lat: 34.68, lng: 135.18 }])!
+    expect(box[0][0]).toBeCloseTo(134.88)
+    expect(box[1][1]).toBeCloseTo(34.98)
   })
 })

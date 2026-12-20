@@ -4,7 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { openTripCountDB } from '../db/index.ts'
 import type { ScheduleItem } from '../db/schema.ts'
 import { deleteScheduleItem, listScheduleItems, saveScheduleItem } from '../db/trips.ts'
-import { countryView } from '../map/route.ts'
+import { areaView, countryView, searchArea, tripPoints } from '../map/route.ts'
 import { placeSearchUrl } from '../maps.ts'
 import { defaultClock } from '../schedule/clock.ts'
 import { knownPlaces } from '../schedule/copy.ts'
@@ -43,6 +43,7 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
     void navigate(`/trips/${trip.id}/schedule?day=${date}`, { replace: true })
   }
   const back = useBack(`/trips/${trip.id}/schedule?day=${existing?.date ?? defaultDate}`)
+  const nearby = tripPoints(items, form.date, existing?.id ?? null)
 
   async function save(event: React.FormEvent): Promise<void> {
     event.preventDefault()
@@ -168,7 +169,9 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
           countries={trip.countries}
           coords={form.coords}
           onChange={(p) => set('coords', p)}
-          fallbackView={countryView(trip.countries)}
+          // 지도에서 고르기는 이 여행에서 찍은 곳(같은 날 먼저) 둘레에서 열고, 찍은 곳이 없을 때만 나라 전체에서 연다 (D-125)
+          fallbackView={areaView(nearby) ?? countryView(trip.countries)}
+          near={searchArea(nearby)}
           known={knownPlaces(items, existing?.id ?? null, form.date)}
           // 위치만 옮긴다. 장소 칸이 비었을 때만 그곳 이름을 채우고, 일정 이름·시간은 건드리지 않는다 (D-80)
           onPickKnown={(k) => setForm((f) => ({ ...f, coords: k.coords, place: f.place.trim() === '' && k.place !== undefined ? k.place : f.place }))}

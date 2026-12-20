@@ -1,6 +1,6 @@
-// S4 위치 — '위치 찾기'(Nominatim 한 번 검색)로 후보를 고르거나, 지도에서 눌러 핀을 놓거나, 이 여행에서 쓴 위치를 불러와 좌표를 정한다 (v1-2, D-54·56·80)
+// S4 위치 — '위치 찾기'(Nominatim 한 번 검색)로 후보를 고르거나, 지도에서 찾거나 눌러 핀을 놓거나, 이 여행에서 쓴 위치를 불러와 좌표를 정한다 (v1-2, D-54·56·80·125)
 import { useState } from 'react'
-import { createPlaceSearch, type LatLng, type PlaceCandidate } from '../map/nominatim.ts'
+import { createPlaceSearch, type LatLng, type PlaceCandidate, type SearchBox } from '../map/nominatim.ts'
 import { LazyMapView } from '../map/LazyMapView.tsx'
 import type { KnownPlace } from '../schedule/copy.ts'
 import { formatMonthDay, weekdayKo } from '../trip/dates.ts'
@@ -23,15 +23,38 @@ function formatCoords(p: LatLng): string {
 function MapPicker({
   initial,
   fallbackView,
+  query,
+  countries,
+  near,
   onDone,
   onClose,
 }: {
   initial: LatLng | null
   fallbackView: { center: [number, number]; zoom: number } | null
+  /** 검색 칸에 처음 넣어 둘 말(장소 칸, 비었으면 일정 이름) */
+  query: string
+  countries: readonly string[]
+  near: SearchBox | null
   onDone: (p: LatLng) => void
   onClose: () => void
 }): React.JSX.Element {
   const [draft, setDraft] = useState<LatLng | null>(initial)
+  const [text, setText] = useState(query)
+  const [search, setSearch] = useState<SearchState>({ status: 'idle' })
+  /** 검색 결과를 고를 때마다 늘려 지도를 그 핀으로 옮긴다 */
+  const [jump, setJump] = useState(0)
+
+  async function find(): Promise<void> {
+    const q = text.trim()
+    if (q === '') return
+    setSearch({ status: 'searching', query: q })
+    try {
+      setSearch({ status: 'done', query: q, results: await searchPlaces(q, countries, near) })
+    } catch (e) {
+      setSearch({ status: 'failed', message: e instanceof Error ? e.message : String(e) })
+    }
+  }
+
   return (
     <div className="map-picker" role="dialog" aria-modal="true" aria-label="지도에서 위치 고르기">
       <header className="map-picker-bar">
@@ -41,12 +64,74 @@ function MapPicker({
         <h2 className="map-picker-title">지도에서 고르기</h2>
         <span className="icon-button-spacer" />
       </header>
+      <form
+        className="map-picker-search"
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void find()
+        }}
+      >
+        <input
+          type="search"
+          enterKeyHint="search"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="장소 이름(현지어·영어도 돼요)"
+          aria-label="지도에서 찾을 장소"
+          maxLength={100}
+        />
+        <button type="submit" className="route-chip" disabled={text.trim() === '' || search.status === 'searching'}>
+          {search.status === 'searching' ? '찾는 중…' : '찾기'}
+        </button>
+      </form>
       <div className="map-picker-stage">
-        <LazyMapView pin={draft} onPick={setDraft} fallbackView={fallbackView} label="위치를 고를 지도" />
+        <LazyMapView pin={draft} onPick={setDraft} fallbackView={fallbackView} centerOnPin={jump} label="위치를 고를 지도" />
+        {(search.status === 'done' || search.status === 'failed') && (
+          <div className="map-picker-results" aria-live="polite">
+            {search.status === 'failed' ? (
+              <p className="field-error" role="alert">
+                위치를 찾지 못했어요. {search.message}
+              </p>
+            ) : search.results.length === 0 ? (
+              <p className="field-hint">'{search.query}'(으)로 찾은 곳이 없어요. 현지어·영어로 찾거나 지도를 눌러 골라 주세요.</p>
+            ) : (
+              <ul className="place-list">
+                {search.results.map((r) => (
+                  <li key={`${r.lat},${r.lng}`}>
+                    <button
+                      type="button"
+                      className="place-option"
+                      onClick={() => {
+                        setDraft({ lat: r.lat, lng: r.lng })
+                        setJump((n) => n + 1)
+                        setSearch({ status: 'idle' })
+                      }}
+                    >
+                      <span className="row-title">{r.name}</span>
+                      {r.address !== '' && <span className="row-sub">{r.address}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="map-picker-results-foot">
+              <span className="osm-credit">
+                검색:{' '}
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+                  © OpenStreetMap
+                </a>
+              </span>
+              <button type="button" className="text-button" onClick={() => setSearch({ status: 'idle' })}>
+                닫기
+              </button>
+            </div>
+          </div>
+        )}
       </div>
       <footer className="map-picker-footer">
         <p className="field-hint" aria-live="polite">
-          {draft === null ? '지도를 눌러 위치를 골라 주세요. 핀은 끌어서 옮길 수 있어요.' : `고른 위치 ${formatCoords(draft)}`}
+          {draft === null ? '찾거나 지도를 눌러 위치를 골라 주세요. 핀은 끌어서 옮길 수 있어요.' : `고른 위치 ${formatCoords(draft)}`}
         </p>
         <button type="button" className="primary-button" disabled={draft === null} onClick={() => draft !== null && onDone(draft)}>
           이 위치로
@@ -64,6 +149,7 @@ export function LocationField({
   fallbackView,
   known = [],
   onPickKnown,
+  near = null,
 }: {
   /** 찾을 말 — 장소 칸, 비었으면 일정 이름 */
   query: string
@@ -74,6 +160,8 @@ export function LocationField({
   /** 이 여행의 다른 일정에서 쓴 위치(D-80). 비면 '쓴 위치 불러오기'를 숨긴다 */
   known?: readonly KnownPlace[]
   onPickKnown?: (p: KnownPlace) => void
+  /** 이 여행에서 찍은 곳 둘레. 검색이 이 근처 결과를 먼저 보인다 */
+  near?: SearchBox | null
 }): React.JSX.Element {
   const [search, setSearch] = useState<SearchState>({ status: 'idle' })
   const [showKnown, setShowKnown] = useState(false)
@@ -84,7 +172,7 @@ export function LocationField({
     if (trimmed === '') return
     setSearch({ status: 'searching', query: trimmed })
     try {
-      setSearch({ status: 'done', query: trimmed, results: await searchPlaces(trimmed, countries) })
+      setSearch({ status: 'done', query: trimmed, results: await searchPlaces(trimmed, countries, near) })
     } catch (e) {
       setSearch({ status: 'failed', message: e instanceof Error ? e.message : String(e) })
     }
@@ -188,6 +276,9 @@ export function LocationField({
         <MapPicker
           initial={coords}
           fallbackView={fallbackView}
+          query={trimmed}
+          countries={countries}
+          near={near}
           onClose={() => setPicking(false)}
           onDone={(p) => {
             choose(p)
