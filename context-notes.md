@@ -606,3 +606,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 2026-12-20 13:25 choan '배포' → D-123 일정 줄 밀어서 수정·삭제(왼쪽으로 밀면 수정·삭제, 연필·휴지통 뺌, 날짜 넘기기는 줄 바깥에서) main 39330bc(D-122 위로 rebase), 테스트 544개·빌드 통과, Actions run 50580466687 completed	success. 폰 확인은 checklist D-123 항목.
 - 2026-12-20 13:34 choan '배포' → D-124 날짜 넘기기 보완(붙은 머리에서 밀기, 날짜 제목 옆 ‹ ›, 일정 사이 구분선 둘레 보이지 않는 띠) main ad767bc, 테스트 546개·빌드 통과, Actions run 50581292267 completed	success. 폰 확인은 checklist D-124 항목.
 - 2026-12-20 13:50 choan '배포' → D-125 지도 위치 찍기 빠르게(고르기 지도를 여행 둘레에서 열기·지도 안 검색·검색 viewbox 로 여행 근처 먼저·출처 5초 뒤 (i) 로 접기) main 33d6335, 테스트 554개·빌드 통과, Actions run 50582679166 completed	success. 브라우저가 없어 실제 화면은 못 봤고 Nominatim·OpenFreeMap 은 이 환경에서 막혀 직접 못 불렀다. 폰 확인은 checklist.
+- 2026-12-20 14:32 choan '배포' → D-126 위치 찾기 보강(좌표 붙여넣기, 없으면 끝말 빼기·로마자·가타카나로 다시 찾기, 근처 카페·식당 칩, 내 위치) main 5f3b51c, 테스트 570개·빌드 통과, Actions run 50586464807 completed success. 실제 화면·Nominatim 결과는 이 환경에서 못 봤다. 폰 확인은 checklist.
