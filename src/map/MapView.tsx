@@ -88,9 +88,11 @@ export interface MapViewProps {
   focus?: MapFocus | null
   /** 값이 바뀔 때마다 고르는 핀(pin)으로 지도를 옮긴다 — 검색 결과를 고르면 그곳으로 */
   centerOnPin?: number
+  /** 지도가 멈출 때마다 보이는 상자와 줌을 알린다(근처 분류 찾기, D-126) */
+  onViewChange?: (box: [[number, number], [number, number]], zoom: number) => void
 }
 
-export function MapView({ stops = [], pin = null, onPick, fallbackView = null, cooperative = false, label, refit, onFail, focus = null, centerOnPin }: MapViewProps): React.JSX.Element {
+export function MapView({ stops = [], pin = null, onPick, fallbackView = null, cooperative = false, label, refit, onFail, focus = null, centerOnPin, onViewChange }: MapViewProps): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<{ lib: MapLib; map: MlMap } | null>(null)
   const markers = useRef<Marker[]>([])
@@ -107,6 +109,8 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
   const [attempt, setAttempt] = useState(0)
   const failRef = useRef(onFail)
   failRef.current = onFail
+  const viewRef = useRef(onViewChange)
+  viewRef.current = onViewChange
 
   // 지도 만들기 — 한 번만. 처음 보일 곳은 그때의 점들로 정한다
   const firstView = useRef({ stops, pin, fallbackView })
@@ -160,6 +164,19 @@ export function MapView({ stops = [], pin = null, onPick, fallbackView = null, c
           window.clearTimeout(timer)
           map.current = { lib, map: created }
           setReady(true)
+          const report = (): void => {
+            if (created === null) return
+            const b = created.getBounds()
+            viewRef.current?.(
+              [
+                [b.getWest(), b.getSouth()],
+                [b.getEast(), b.getNorth()],
+              ],
+              created.getZoom(),
+            )
+          }
+          created.on('moveend', report)
+          report()
           attribTimer = window.setTimeout(() => {
             if (box.current !== null) collapseAttribution(box.current)
           }, ATTRIBUTION_SHOW_MS)

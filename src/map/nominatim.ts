@@ -29,16 +29,24 @@ export type SearchBox = [[number, number], [number, number]]
  * near 가 있으면 viewbox 로 넘겨 그 근처 결과를 먼저 보인다(공식 문서: viewbox 는 boost 라 순서만 바꾸고, bounded=1 일 때만 거른다).
  * 여기서는 bounded 를 주지 않아 상자 밖 결과도 그대로 나온다
  */
-export function searchUrl(query: string, countries: readonly string[], near: SearchBox | null = null): string {
-  const params = new URLSearchParams({ q: query.trim(), format: 'jsonv2', limit: String(MAX_RESULTS), 'accept-language': 'ko,ja,en' })
+export interface SearchOptions {
+  /** 기본 5 */
+  limit?: number
+  /** near 를 거르는 상자로 쓴다(근처 분류 찾기, D-126). 공식 문서: bounded=1 이고 상자가 충분히 작으면 '[cafe]' 같은 분류만으로 찾을 수 있다 */
+  bounded?: boolean
+}
+
+export function searchUrl(query: string, countries: readonly string[], near: SearchBox | null = null, opts: SearchOptions = {}): string {
+  const params = new URLSearchParams({ q: query.trim(), format: 'jsonv2', limit: String(opts.limit ?? MAX_RESULTS), 'accept-language': 'ko,ja,en' })
   const codes = countries.filter((c) => /^[A-Za-z]{2}$/.test(c)).map((c) => c.toLowerCase())
   if (codes.length > 0) params.set('countrycodes', codes.join(','))
   if (near !== null) params.set('viewbox', [near[0][0], near[0][1], near[1][0], near[1][1]].map((v) => v.toFixed(4)).join(','))
+  if (near !== null && opts.bounded === true) params.set('bounded', '1')
   return `${NOMINATIM_SEARCH}?${params.toString()}`
 }
 
 /** 응답(jsonv2 배열)을 후보로 바꾼다. 좌표가 숫자로 안 읽히는 항목은 버린다 */
-export function parseResults(body: unknown): PlaceCandidate[] {
+export function parseResults(body: unknown, max = MAX_RESULTS): PlaceCandidate[] {
   if (!Array.isArray(body)) return []
   const out: PlaceCandidate[] = []
   for (const raw of body) {
@@ -52,7 +60,7 @@ export function parseResults(body: unknown): PlaceCandidate[] {
     const name = typeof r.name === 'string' && r.name.trim() !== '' ? r.name.trim() : (parts[0] ?? '')
     const rest = parts[0] === name ? parts.slice(1) : parts
     out.push({ name: name === '' ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : name, address: rest.join(', '), lat, lng })
-    if (out.length === MAX_RESULTS) break
+    if (out.length === max) break
   }
   return out
 }
@@ -74,9 +82,9 @@ export function createPlaceSearch(deps: { fetch?: Fetch; now?: () => number; sle
   const cache = new Map<string, PlaceCandidate[]>()
   let last = Number.NEGATIVE_INFINITY
 
-  return async function search(query: string, countries: readonly string[], near: SearchBox | null = null): Promise<PlaceCandidate[]> {
+  return async function search(query: string, countries: readonly string[], near: SearchBox | null = null, opts: SearchOptions = {}): Promise<PlaceCandidate[]> {
     if (query.trim() === '') return []
-    const url = searchUrl(query, countries, near)
+    const url = searchUrl(query, countries, near, opts)
     const hit = cache.get(url)
     if (hit !== undefined) return hit
     const wait = last + 1000 - now()
@@ -96,7 +104,7 @@ export function createPlaceSearch(deps: { fetch?: Fetch; now?: () => number; sle
       }
     }
     if (!res.ok) throw new Error(`위치 검색이 응답하지 않았어요 (${res.status})`)
-    const results = parseResults(await res.json())
+    const results = parseResults(await res.json(), opts.limit ?? MAX_RESULTS)
     cache.set(url, results)
     return results
   }

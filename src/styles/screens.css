@@ -3187,6 +3187,9 @@ button.notice-link {
   flex-shrink: 0;
   min-height: var(--tap);
 }
+.map-picker-chips {
+  padding: 0 var(--gutter) 10px;
+}
 .map-picker-results {
   position: absolute;
   top: 8px;

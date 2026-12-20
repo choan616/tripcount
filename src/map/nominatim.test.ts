@@ -17,6 +17,12 @@ describe('searchUrl', () => {
     expect(url.searchParams.has('bounded')).toBe(false)
     expect(new URL(searchUrl('포트타워', ['JP'])).searchParams.has('viewbox')).toBe(false)
   })
+  it('근처 분류 찾기는 bounded=1·개수를 넘긴다', () => {
+    const url = new URL(searchUrl('[cafe]', ['JP'], [[135.18, 34.68], [135.2, 34.7]], { bounded: true, limit: 10 }))
+    expect(url.searchParams.get('bounded')).toBe('1')
+    expect(url.searchParams.get('limit')).toBe('10')
+    expect(new URL(searchUrl('[cafe]', ['JP'], null, { bounded: true })).searchParams.has('bounded')).toBe(false)
+  })
   it('나라가 없으면 countrycodes 를 빼고 찾는다', () => {
     expect(new URL(searchUrl('Kobe', [])).searchParams.has('countrycodes')).toBe(false)
   })
