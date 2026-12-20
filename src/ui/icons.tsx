@@ -10,12 +10,14 @@
 // ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 // THIS SOFTWARE.
 // chevron-*, calendar, check, plus, trash, x 는 Feather 에서 왔다: MIT License, Copyright (c) 2013-present Cole Bemis.
-type IconName = 'back' | 'settings' | 'edit' | 'plus' | 'map' | 'route' | 'calendar' | 'list' | 'chart' | 'up' | 'down' | 'trash' | 'close' | 'camera' | 'image' | 'pen' | 'sync' | 'send' | 'check' | 'move' | 'checklist' | 'backspace' | 'user' | 'users' | 'grip'
+type IconName = 'back' | 'settings' | 'edit' | 'plus' | 'map' | 'route' | 'calendar' | 'list' | 'chart' | 'up' | 'down' | 'trash' | 'close' | 'camera' | 'image' | 'pen' | 'sync' | 'send' | 'check' | 'move' | 'checklist' | 'backspace' | 'user' | 'users' | 'grip' | 'forward'
 
 /** 앱 이름 → Lucide 아이콘. 주석은 Lucide 이름 */
 const PATHS: Record<IconName, React.JSX.Element> = {
   // chevron-left
   back: <path d="m15 18-6-6 6-6" />,
+  // chevron-right
+  forward: <path d="m9 18 6-6-6-6" />,
   // settings
   settings: (
     <>

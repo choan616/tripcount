@@ -23,6 +23,10 @@
 .hero-schedule {
   background: var(--theme-schedule);
 }
+/* 일정 머리는 옆으로 밀면 날짜를 넘긴다(D-124). 가로 움직임은 앱이 받는다. 칩 줄은 제 옆 스크롤을 그대로 한다 */
+.day-swipe-head {
+  touch-action: pan-y;
+}
 /* 여행 안 화면 머리 배경 그림 (D-83, D-84, D-88). 그림은 src/trip/theme.ts 가 고른다(랜드마크 나라, 없으면 기본 넷 중 하나).
    일정·지출·준비물·결산·지출/일정/여행 입력·영수증 확인 머리에 단다. 첫 화면·설정은 여행 밖이라 테마 머리색만.
    낮 판은 바탕이 빈 투명 판이라 어느 테마 머리색 위에도 얹힌다(D-111).
@@ -901,9 +905,36 @@
 
 .day-heading {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 2px;
   padding: 20px 0 6px;
+}
+.day-heading > .day-total {
+  margin-left: auto;
+  padding-left: 8px;
+}
+/* 날짜 제목 양옆 앞날·다음 날 화살표(D-124). 넘길 날이 없으면 자리만 남긴다 */
+.day-step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 36px;
+  border: 0;
+  padding: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+}
+.day-step:first-child {
+  margin-left: -8px;
+}
+span.day-step {
+  color: var(--ink-sub);
+}
+.day-step[data-empty] {
+  visibility: hidden;
 }
 .day-title {
   margin: 0;
@@ -994,6 +1025,28 @@
   .timeline-front {
     transition: none;
   }
+}
+/* 구분선 둘레 보이지 않는 띠(D-124) — 줄 위·아래 8px 씩, 앞뒤 줄을 합쳐 선 가운데 16px. 여기서 밀면 날짜를 넘긴다.
+   줄마다 clip-path 로 쌓임 맥락이 생겨 뒤 줄이 앞 줄 밖으로 나온 것을 덮으므로, 넘치지 않게 제 줄 안 위·아래에 둔다.
+   앞면 위·아래 여백(10px) 자리라 글자를 가리지 않는다. 줄이 열려 있으면 버튼을 가리지 않게 뺀다 */
+.timeline-row::before,
+.timeline-row::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 8px;
+}
+.timeline-row::before {
+  top: 0;
+}
+.timeline-row::after {
+  bottom: -1px;
+}
+.timeline-row:has(> .timeline-front[data-open])::before,
+.timeline-row:has(> .timeline-front[data-open])::after {
+  display: none;
 }
 .timeline-time {
   width: 40px;

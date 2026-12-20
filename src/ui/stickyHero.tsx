@@ -97,11 +97,24 @@ export function HeroMini({
 }
 
 /** 제목 줄(과 날짜 칩)뿐인 머리 — 통째로 화면 위에 붙인다 */
-export function PinnedHero({ className, children }: { className: string; children: React.ReactNode }): React.JSX.Element {
+export function PinnedHero({
+  className,
+  children,
+  outerRef,
+}: {
+  className: string
+  children: React.ReactNode
+  /** 머리 요소가 필요한 쪽(일정 머리에서 밀어 날짜 넘기기, D-124)에 같은 요소를 넘긴다 */
+  outerRef?: React.RefObject<HTMLElement | null>
+}): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
   useStickyPad(ref)
+  const setRef = (el: HTMLDivElement | null): void => {
+    ref.current = el
+    if (outerRef !== undefined) outerRef.current = el
+  }
   return (
-    <div ref={ref} className={`${className} hero-pinned`.trim()}>
+    <div ref={setRef} className={`${className} hero-pinned`.trim()}>
       {children}
     </div>
   )

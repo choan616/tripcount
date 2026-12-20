@@ -38,4 +38,14 @@ describe('옆 날 내용', () => {
   it('일정 없는 날은 빈 안내', () => {
     expect(render('2027-01-22')).toContain('이날 일정이 없어요')
   })
+  it('제목 양옆에 화살표 자리를 진짜 화면과 같게 두고, 누를 수 없는 모양으로 그린다(D-124)', () => {
+    const html = render('2027-01-21')
+    expect(html.match(/class="day-step"/g)).toHaveLength(2)
+    expect(html).not.toMatch(/<button[^>]*day-step/)
+  })
+  it('첫날은 앞날 화살표 자리만 비워 둔다', () => {
+    const html = render('2027-01-20')
+    expect(html.match(/data-empty="true"/g)).toHaveLength(1)
+    expect(html.indexOf('data-empty')).toBeLessThan(html.indexOf('day-title'))
+  })
 })

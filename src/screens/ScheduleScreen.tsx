@@ -108,6 +108,15 @@ export function ItemRow({
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const editPath = `/trips/${tripId}/schedule/${item.id}`
+  // 구분선 둘레 띠(줄 li 의 ::before·::after)는 날짜 넘기기 자리라 길게 눌러 끌기를 시작하지 않는다(D-124).
+  // 가상 요소를 누르면 대상이 li 자체다
+  const rowDragProps = {
+    ...dragProps,
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.target === e.currentTarget) return
+      dragProps.onPointerDown?.(e)
+    },
+  }
   const mainContent = (
     <>
       <div className="row-title">
@@ -123,7 +132,7 @@ export function ItemRow({
     </>
   )
   return (
-    <li className="timeline-row" data-swipe-id={item.id} data-drop-id={item.id} data-drop-active={dropActive || undefined} data-drop-side={dropSide} {...dragProps}>
+    <li className="timeline-row" data-swipe-id={item.id} data-drop-id={item.id} data-drop-active={dropActive || undefined} data-drop-side={dropSide} {...rowDragProps}>
       {/* 밀면 앞면이 왼쪽으로 물러나고 뒤에 깔린 수정·삭제가 보인다(D-123) */}
       <div className="timeline-front" {...swipeProps}>
       <span className="drag-handle" aria-hidden="true" {...handleProps}>
@@ -180,6 +189,37 @@ export function ItemRow({
 }
 
 /**
+ * 날짜 제목 양옆 앞날·다음 날 화살표(D-124). 목록이 줄로 꽉 차 밀 자리가 없을 때도 한 번 눌러 넘긴다.
+ * 넘길 날이 없거나 옆 날 미리보기(onPick undefined)면 자리만 차지해 제목이 같은 곳에 선다
+ */
+function DayStep({
+  step,
+  target,
+  tabs,
+  onPick,
+}: {
+  step: -1 | 1
+  target: string | null
+  tabs: readonly DayTab[]
+  onPick: ((key: string) => void) | undefined
+}): React.JSX.Element {
+  const icon = step === -1 ? 'back' : 'forward'
+  const label = tabs.find((t) => t.key === target)?.label
+  if (target === null || label === undefined || onPick === undefined) {
+    return (
+      <span className="day-step" aria-hidden="true" data-empty={label === undefined || undefined}>
+        <Icon name={icon} size={18} />
+      </span>
+    )
+  }
+  return (
+    <button type="button" className="day-step" onClick={() => onPick(target)} aria-label={`${step === -1 ? '앞날' : '다음 날'} ${label}로`}>
+      <Icon name={icon} size={18} />
+    </button>
+  )
+}
+
+/**
  * 밀고 있을 때 오늘 내용 옆에 붙어 따라오는 앞날·다음 날 내용(D-92). 보기만 하는 모양이라 누를 수 없고(inert),
  * 지도는 만들지 않고 같은 크기 빈 상자로 둔다 — 넘기고 나면 진짜 화면이 같은 자리에 그려지고 지도를 불러온다
  */
@@ -211,9 +251,11 @@ export function DayPeek({
   return (
     <div className={`day-peek day-peek-${side}`} aria-hidden="true" inert>
       <div className="day-heading">
+        <DayStep step={-1} target={neighborTabKey(tabs, tab.key, -1)} tabs={tabs} onPick={undefined} />
         <h2 className="day-title">
           {heading.title} {heading.sub !== '' && <span className="day-sub">{heading.sub}</span>}
         </h2>
+        <DayStep step={1} target={neighborTabKey(tabs, tab.key, 1)} tabs={tabs} onPick={undefined} />
         {spending.total.count > 0 && <span className="day-total num">{totalText(spending.total, trip.homeCurrency)}</span>}
       </div>
       {dayItems.length > 0 && (
@@ -457,13 +499,14 @@ export default function ScheduleScreen(): React.JSX.Element {
     setNoticeText(scheduleNotice({ tripName: trip.name, dayLabel: single ? koreanDay(active.dates[0]!) : heading.title, items: dayItems, showDate: !single }))
   }
   // 목록을 옆으로 밀면 앞날·다음 날로 넘긴다(D-91). 앞뒤 날 내용이 옆에 붙어 같이 움직인다(D-92). 끌기 중에는 받지 않는다
+  const pickDay = (key: string): void => setParams({ day: key }, { replace: true })
   const prevKey = neighborTabKey(tabs, activeKey, -1)
   const nextKey = neighborTabKey(tabs, activeKey, 1)
-  const { areaRef, trackRef } = useDaySwipe({
+  const { areaRef, trackRef, headRef } = useDaySwipe({
     activeKey,
     prevKey,
     nextKey,
-    onChange: (key) => setParams({ day: key }, { replace: true }),
+    onChange: (key) => pickDay(key),
     blocked: () => itemDrag !== null || drag !== null,
   })
   // 고른 날짜 칩이 칩 줄 가운데 오게 옆으로만 스크롤한다(밀어서 넘긴 날이 칩 줄 밖에 있을 때)
@@ -483,7 +526,7 @@ export default function ScheduleScreen(): React.JSX.Element {
 
   return (
     <>
-      <PinnedHero className={`hero hero-schedule hero-tab ${heroArtClass(trip)}`.trim()}>
+      <PinnedHero className={`hero hero-schedule hero-tab day-swipe-head ${heroArtClass(trip)}`.trim()} outerRef={headRef}>
         <TripHeader trip={trip} />
         {/* 날짜가 없어 칩이 없어도 칩 줄 자리를 남겨 머리 높이가 다른 여행과 같다 */}
         {tabs.length === 0 && (
@@ -538,9 +581,11 @@ export default function ScheduleScreen(): React.JSX.Element {
           })}
           <section aria-label={heading.title}>
             <div className="day-heading">
+              <DayStep step={-1} target={prevKey} tabs={tabs} onPick={pickDay} />
               <h2 className="day-title">
                 {heading.title} {heading.sub !== '' && <span className="day-sub">{heading.sub}</span>}
               </h2>
+              <DayStep step={1} target={nextKey} tabs={tabs} onPick={pickDay} />
               {spending !== null && spending.total.count > 0 && (
                 <span className="day-total num" aria-label={`이날 지출 ${totalText(spending.total, trip.homeCurrency)}`}>
                   {totalText(spending.total, trip.homeCurrency)}

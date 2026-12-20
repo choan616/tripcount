@@ -8,9 +8,10 @@ const SLIDE_MS = 220
 const BACK_MS = 180
 /**
  * 이 안에서 시작한 손가락은 밀기로 보지 않는다 — 지도는 지도대로 움직이고, 입력칸은 글자 고르기를 한다.
- * 일정 줄은 밀면 수정·삭제가 나오므로(D-123) 날짜는 줄 바깥(제목·지도 줄·빈 곳·미배정)에서 민다
+ * 일정 줄 앞면·버튼은 밀면 수정·삭제가 나오므로(D-123) 날짜는 줄 바깥(제목·지도 줄·빈 곳·미배정)과
+ * 줄 사이 구분선 둘레의 보이지 않는 띠(줄 li 의 ::before·::after, 손가락이 닿으면 대상이 li 자체, D-124)에서 민다
  */
-const IGNORE = '.day-map-box, .drag-handle, .timeline-row, input, textarea, select, [contenteditable]'
+const IGNORE = '.day-map-box, .drag-handle, .timeline-front, .swipe-actions, .day-tabs, input, textarea, select, [contenteditable]'
 
 interface Options<K> {
   activeKey: K | null
@@ -30,9 +31,12 @@ interface Options<K> {
 export function useDaySwipe<K>(opts: Options<K>): {
   areaRef: React.RefObject<HTMLElement | null>
   trackRef: React.RefObject<HTMLElement | null>
+  /** 붙은 머리(D-124). 여기서 밀어도 같은 밀기다 — 목록이 줄로 꽉 차도 늘 보이는 밀 자리. 칩 줄(.day-tabs)은 옆 스크롤이라 뺀다 */
+  headRef: React.RefObject<HTMLElement | null>
 } {
   const areaRef = useRef<HTMLElement | null>(null)
   const trackRef = useRef<HTMLElement | null>(null)
+  const headRef = useRef<HTMLElement | null>(null)
   const live = useRef(opts)
   live.current = opts
   /** 옆 날이 제자리로 들어와 날짜를 바꾸는 중 */
@@ -161,18 +165,23 @@ export function useDaySwipe<K>(opts: Options<K>): {
       e.stopPropagation()
     }
 
+    const head = headRef.current
     area.addEventListener('pointerdown', onDown)
+    head?.addEventListener('pointerdown', onDown)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', onCancel)
     document.addEventListener('touchmove', onTouchMove, { passive: false })
     area.addEventListener('click', onClick, true)
+    head?.addEventListener('click', onClick, true)
     return () => {
       area.removeEventListener('pointerdown', onDown)
+      head?.removeEventListener('pointerdown', onDown)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onCancel)
       document.removeEventListener('touchmove', onTouchMove)
+      head?.removeEventListener('click', onClick, true)
       area.removeEventListener('click', onClick, true)
     }
   }, [])
@@ -189,5 +198,5 @@ export function useDaySwipe<K>(opts: Options<K>): {
     }
   }, [opts.activeKey])
 
-  return { areaRef, trackRef }
+  return { areaRef, trackRef, headRef }
 }
