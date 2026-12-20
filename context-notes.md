@@ -609,3 +609,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 2026-12-20 14:32 choan '배포' → D-126 위치 찾기 보강(좌표 붙여넣기, 없으면 끝말 빼기·로마자·가타카나로 다시 찾기, 근처 카페·식당 칩, 내 위치) main 5f3b51c, 테스트 570개·빌드 통과, Actions run 50586464807 completed success. 실제 화면·Nominatim 결과는 이 환경에서 못 봤다. 폰 확인은 checklist.
 - 2026-12-20 15:41 choan '배포' → D-127 구글 지도 긴 주소 붙여넣기(고르기 검색 칸, !3d!4d 먼저·@ 다음, 단축 링크는 사파리에서 긴 주소 복사 안내) main cb31960, 테스트 575개·빌드 통과, Actions run 50592399613 completed success. 폰 확인은 checklist.
 - 2026-12-20 15:49 choan '배포' → D-128 장소 칸 구글 지도 주소 붙여넣기 main beb3125, 테스트 578개·빌드 통과, Actions run 50593119078 completed success. 폰 확인은 checklist.
+- 2026-12-20 15:55 choan '배포' → D-129 지도에서 고르기 포털·검색 form 빼기(찾기·엔터가 일정 저장까지 누르던 것) main 254c8de, 테스트 581개·빌드 통과, Actions run 50593553504 completed success. '누르기만으로' 생기는지는 재현 못 함, 폰 확인은 checklist.
