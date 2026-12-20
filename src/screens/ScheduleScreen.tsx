@@ -20,6 +20,8 @@ import { heroArtClass } from '../trip/theme.ts'
 import { Icon } from '../ui/icons.tsx'
 import { LoadError, Loading } from '../ui/Status.tsx'
 import { useDaySwipe } from '../ui/useDaySwipe.ts'
+import { useRowSwipe } from '../ui/useRowSwipe.ts'
+import { ROW_ACTIONS_PX } from '../schedule/rowSwipe.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { useLongPressDrag } from '../ui/useLongPressDrag.ts'
 import { DAY_DROP, nearestChip } from '../schedule/dayDrop.ts'
@@ -76,6 +78,8 @@ export function ItemRow({
   onDelete,
   handleProps,
   dragProps,
+  swipeProps,
+  onRevealActions,
 }: {
   item: ScheduleItem
   showDate: boolean
@@ -92,11 +96,15 @@ export function ItemRow({
   pinNumber: number | undefined
   /** 위치(좌표)가 있는 일정이면 일정을 누를 때 앱 안 하루 지도에서 이 핀을 보인다(D-73·78). 없으면 누르면 편집으로 간다 */
   onShowOnMap: (() => void) | undefined
-  /** 목록에서 바로 지우기(D-119). 확인 창 없이 지우고 알림의 '되돌리기'로 살린다 */
+  /** 목록에서 바로 지우기(D-119). 확인 창 없이 지우고 알림의 '되돌리기'로 살린다. undefined 면(옆 날 미리보기) 밀어서 나오는 수정·삭제를 그리지 않는다 */
   onDelete: (() => void) | undefined
   /** 왼쪽 손잡이(D-121) — 누르자마자 끌린다. 옆 날 미리보기처럼 끌 수 없는 곳은 undefined(모양만 그린다) */
   handleProps: React.HTMLAttributes<HTMLElement> | undefined
   dragProps: React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
+  /** 줄 앞면을 왼쪽으로 밀어 수정·삭제를 여는 손가락 처리(D-123, `useRowSwipe` 의 bind). 옆 날 미리보기는 undefined */
+  swipeProps: (React.HTMLAttributes<HTMLElement> & { 'data-open'?: boolean }) | undefined
+  /** 키보드로 수정·삭제 버튼에 왔을 때 줄을 열어 버튼이 보이게 한다 */
+  onRevealActions: (() => void) | undefined
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const editPath = `/trips/${tripId}/schedule/${item.id}`
@@ -115,7 +123,9 @@ export function ItemRow({
     </>
   )
   return (
-    <li className="timeline-row" data-drop-id={item.id} data-drop-active={dropActive || undefined} data-drop-side={dropSide} {...dragProps}>
+    <li className="timeline-row" data-swipe-id={item.id} data-drop-id={item.id} data-drop-active={dropActive || undefined} data-drop-side={dropSide} {...dragProps}>
+      {/* 밀면 앞면이 왼쪽으로 물러나고 뒤에 깔린 수정·삭제가 보인다(D-123) */}
+      <div className="timeline-front" {...swipeProps}>
       <span className="drag-handle" aria-hidden="true" {...handleProps}>
         <Icon name="grip" size={18} />
       </span>
@@ -136,12 +146,6 @@ export function ItemRow({
               {mainContent}
             </Link>
           )}
-          <Link to={editPath} className="icon-button" draggable={false} aria-label={`${item.title} 편집`}>
-            <Icon name="edit" size={20} />
-          </Link>
-          <button type="button" className="icon-button timeline-delete" onClick={onDelete} aria-label={`${item.title} 지우기`}>
-            <Icon name="trash" size={20} />
-          </button>
         </div>
         {expenses.length > 0 && (
           <button type="button" className="spend-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -158,6 +162,19 @@ export function ItemRow({
           </ul>
         )}
       </div>
+      </div>
+      {onDelete !== undefined && (
+        <div className="swipe-actions" onFocus={onRevealActions}>
+          <Link to={editPath} className="swipe-action swipe-edit" draggable={false} aria-label={`${item.title} 수정`}>
+            <Icon name="edit" size={20} />
+            <span>수정</span>
+          </Link>
+          <button type="button" className="swipe-action swipe-delete" onClick={onDelete} aria-label={`${item.title} 삭제`}>
+            <Icon name="trash" size={20} />
+            <span>삭제</span>
+          </button>
+        </div>
+      )}
     </li>
   )
 }
@@ -241,6 +258,8 @@ export function DayPeek({
               onDelete={undefined}
               handleProps={undefined}
               dragProps={{}}
+              swipeProps={undefined}
+              onRevealActions={undefined}
             />
           ))}
         </ul>
@@ -359,6 +378,11 @@ export default function ScheduleScreen(): React.JSX.Element {
       .then(reload)
       .catch((e: unknown) => setOrderError(e instanceof Error ? e.message : String(e)))
   }, dayTarget)
+  // 일정 줄을 왼쪽으로 밀면 수정·삭제가 나온다(D-123). 끌기 중에는 받지 않는다
+  const rowSwipe = useRowSwipe({ width: ROW_ACTIONS_PX, blocked: () => itemDrag !== null || drag !== null })
+  const closeRow = rowSwipe.setOpenId
+  // 다른 날로 넘기면 열려 있던 줄을 닫는다
+  useEffect(() => closeRow(null), [activeKey, closeRow])
   const moveToDay = (item: ScheduleItem, date: string): void => {
     if (item.date === date) return
     setOrderError(null)
@@ -379,11 +403,13 @@ export default function ScheduleScreen(): React.JSX.Element {
       })
       .catch((e: unknown) => setOrderError(e instanceof Error ? e.message : String(e)))
   }
-  // 목록에서 바로 지우기(D-119) — 날짜 밀기·길게 눌러 끌기와 겹치지 않게 편집 옆 휴지통 버튼 한 번으로 지운다.
+  // 목록에서 바로 지우기(D-119) — 줄을 왼쪽으로 밀면 나오는 삭제 버튼 한 번으로 지운다(D-123).
   // 확인 창 대신 알림의 '되돌리기'로 같은 id 일정과 미배정으로 돌린 지출을 되살린다
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const removeItem = (item: ScheduleItem): void => {
     setDeleteError(null)
+    // 되돌리면 같은 id 로 돌아오므로 열린 채 되살아나지 않게 닫아 둔다
+    rowSwipe.setOpenId(null)
     openTripCountDB()
       .then(async (db) => {
         const detached = await deleteScheduleItem(db, item)
@@ -524,9 +550,14 @@ export default function ScheduleScreen(): React.JSX.Element {
             {dayItems.length > 0 && (
               <DayMap stops={stops} missing={missing} tripId={trip.id} open={mapOpen} onToggle={setMapOpen} focus={mapFocus} aside={<RouteLinks items={dayItems} />} />
             )}
-            {dayItems.length > 0 && (dayItems.length > 1 || tabs.length > 1) && (
+            {dayItems.length > 0 && (
               <p className="timeline-hint">
-                {dayItems.length > 1 ? '왼쪽 손잡이를 끌면 순서가 바뀌고, 위 날짜에 놓으면 그날로 옮겨요' : '왼쪽 손잡이를 끌어 위 날짜에 놓으면 그날로 옮겨요'}
+                {dayItems.length > 1
+                  ? '왼쪽 손잡이를 끌면 순서가 바뀌고, 위 날짜에 놓으면 그날로 옮겨요. '
+                  : tabs.length > 1
+                    ? '왼쪽 손잡이를 끌어 위 날짜에 놓으면 그날로 옮겨요. '
+                    : ''}
+                일정을 왼쪽으로 밀면 수정·삭제가 나와요
               </p>
             )}
             {dayItems.length === 0 ? (
@@ -552,6 +583,8 @@ export default function ScheduleScreen(): React.JSX.Element {
                     onDelete={() => removeItem(item)}
                     handleProps={bindItemHandle(item)}
                     dragProps={bindItem(item)}
+                    swipeProps={rowSwipe.bind(item.id)}
+                    onRevealActions={() => rowSwipe.setOpenId(item.id)}
                   />
                 ))}
               </ul>

@@ -942,12 +942,58 @@
   padding: 0;
   list-style: none;
 }
+/* 줄은 앞면(.timeline-front)과 그 뒤에 깔린 수정·삭제(.swipe-actions) 두 겹이다(D-123). 앞면이 왼쪽으로 물러나면 버튼이 보인다.
+   물러난 앞면이 왼쪽 여백에 비치지 않게 자르되, 손잡이가 왼쪽·위아래로 넓힌 누르는 자리(D-121)만큼은 남긴다 */
 .timeline-row {
+  position: relative;
+  border-bottom: 1px solid var(--rule);
+  clip-path: inset(-10px 0 -10px -12px);
+}
+.timeline-front {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: flex-start;
   gap: 14px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+  transition: transform 0.18s ease-out;
+}
+.timeline-front[data-open] {
+  transform: translate3d(-144px, 0, 0); /* = ROW_ACTIONS_PX */
+}
+.swipe-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+}
+.swipe-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 72px;
+  border: 0;
+  padding: 0;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.swipe-edit {
+  background: var(--accent-strong);
+}
+.swipe-delete {
+  background: var(--danger);
+}
+@media (prefers-reduced-motion: reduce) {
+  .timeline-front {
+    transition: none;
+  }
 }
 .timeline-time {
   width: 40px;
@@ -1707,10 +1753,6 @@ body:has(.has-fab):has(.update-banner) .toast-region {
   align-items: flex-start;
   gap: 4px;
 }
-/* 목록에서 바로 지우기(D-119) — 편집 옆, 편집보다 옅게 */
-.timeline-delete {
-  color: var(--ink-sub);
-}
 .spend-toggle {
   display: flex;
   align-items: center;
@@ -2154,10 +2196,10 @@ button.fab {
 .timeline-row[data-dragging] {
   opacity: 0.4;
 }
-.timeline-row[data-drop-side='before'] {
+.timeline-row[data-drop-side='before'] > .timeline-front {
   box-shadow: inset 0 3px 0 var(--info);
 }
-.timeline-row[data-drop-side='after'] {
+.timeline-row[data-drop-side='after'] > .timeline-front {
   box-shadow: inset 0 -3px 0 var(--info);
 }
 .timeline-time[data-off] {
@@ -2191,10 +2233,11 @@ button.fab {
   background: var(--accent);
   color: var(--ink);
 }
-.timeline-row[data-drop-active] {
+.timeline-row[data-drop-active] > .timeline-front {
   border-radius: 8px;
   background: var(--info-soft);
   outline: 2px solid var(--info);
+  outline-offset: -2px;
 }
 .drag-ghost {
   position: fixed;

@@ -6,8 +6,11 @@ import { scrollUpAfterSwipe, swipeAxis, swipeOffset, swipeStep } from '../schedu
 const EDGE_PX = 12
 const SLIDE_MS = 220
 const BACK_MS = 180
-/** 이 안에서 시작한 손가락은 밀기로 보지 않는다 — 지도는 지도대로 움직이고, 입력칸은 글자 고르기를 한다 */
-const IGNORE = '.day-map-box, .drag-handle, input, textarea, select, [contenteditable]'
+/**
+ * 이 안에서 시작한 손가락은 밀기로 보지 않는다 — 지도는 지도대로 움직이고, 입력칸은 글자 고르기를 한다.
+ * 일정 줄은 밀면 수정·삭제가 나오므로(D-123) 날짜는 줄 바깥(제목·지도 줄·빈 곳·미배정)에서 민다
+ */
+const IGNORE = '.day-map-box, .drag-handle, .timeline-row, input, textarea, select, [contenteditable]'
 
 interface Options<K> {
   activeKey: K | null
