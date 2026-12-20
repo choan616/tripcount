@@ -603,3 +603,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 2026-12-20 11:38 choan '배포' → D-120 일정 맞바꾸기('맞바꾸기' 버튼으로 둘 고르기, 다른 날도, 둘 다 시간 있으면 시작 시간도, 알림 되돌리기 5초) main f6dccd8, 테스트 536개·빌드 통과, Actions run 50571200871 completed	success. 폰 확인은 checklist D-120 항목.
 - 2026-12-20 13:10 choan '배포' → D-121 끌기 손잡이(줄 왼쪽 손잡이 바로 끌기, 날짜 칩에 놓으면 그날로, 되돌리기 5초, D-120 맞바꾸기 뺌) main 98ec307, 테스트 529개·빌드 통과, Actions run 50579038641 completed	success. 폰 확인은 checklist D-121 항목.
 - 2026-12-20 13:18 choan '배포' → D-122 날짜 칩 놓기 넓히기(머리 안이면 가장 가까운 칩, 손가락 위 'MM.DD(요일)에 놓기' 판) main 3dac713, 테스트 533개·빌드 통과, Actions run 50579905634 completed	success. 폰 확인은 checklist D-121·122 항목.
+- 2026-12-20 13:25 choan '배포' → D-123 일정 줄 밀어서 수정·삭제(왼쪽으로 밀면 수정·삭제, 연필·휴지통 뺌, 날짜 넘기기는 줄 바깥에서) main 39330bc(D-122 위로 rebase), 테스트 544개·빌드 통과, Actions run 50580466687 completed	success. 폰 확인은 checklist D-123 항목.
