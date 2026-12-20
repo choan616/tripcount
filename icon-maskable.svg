@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="TripSalad"><title>TripSalad</title>
+  <!-- 지도: 종이색 땅, 물길, 공원, 흰 길 -->
+          <rect width="512" height="512" fill="#F1F2EE" />
+          <path d="M-40 540 C 120 470, 300 560, 560 450" fill="none" stroke="#DDE0D8" stroke-width="56" />
+          <rect x="34" y="40" width="120" height="96" rx="18" fill="#E3EEC6" />
+          <path d="M-20 380 L 540 150" fill="none" stroke="#FFFFFF" stroke-width="30" />
+          <path d="M360 -20 C 340 160, 430 320, 410 540" fill="none" stroke="#FFFFFF" stroke-width="22" />
+          <path d="M-20 196 L 300 236" fill="none" stroke="#FFFFFF" stroke-width="14" />
+          <path d="M110 -20 L 150 540" fill="none" stroke="#FFFFFF" stroke-width="14" />
+  <g transform="translate(256 256) scale(0.9) translate(-256 -256)">
+    <defs><linearGradient id="pb" x1="0" y1="0" x2="0.85" y2="1"><stop stop-color="#53585A"/><stop offset=".48" stop-color="#2B3033"/><stop offset="1" stop-color="#141719"/></linearGradient><linearGradient id="pf" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="#DDF782"/><stop offset="1" stop-color="#A7CE39"/></linearGradient></defs><ellipse cx="256" cy="450" rx="54" ry="12" fill="#AAB2A5" opacity=".42"/><ellipse cx="256" cy="447" rx="37" ry="6" fill="#AAB2A5" opacity=".38"/><path d="M256 440 C 214 378 132 304 132 212 A124 124 0 0 1 380 212 C 380 304 298 378 256 440 Z" transform="translate(2 3)" fill="#101416" opacity=".66"/><path d="M256 440 C 214 378 132 304 132 212 A124 124 0 0 1 380 212 C 380 304 298 378 256 440 Z" fill="url(#pb)" stroke="#6C7272" stroke-width="2" stroke-linejoin="round"/><path d="M147 198 A109 109 0 0 1 330 126" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="3" stroke-linecap="round"/><rect x="188" y="127" width="136" height="182" rx="23" fill="#101416" opacity=".30"/><rect x="188" y="124" width="136" height="182" rx="22" fill="url(#pf)"/><rect x="206" y="142" width="100" height="40" rx="9" fill="#202428"/><rect x="206" y="200" width="40" height="40" rx="10" fill="#202428"/><rect x="266" y="200" width="40" height="40" rx="10" fill="#202428"/><rect x="206" y="256" width="40" height="40" rx="10" fill="#202428"/><rect x="266" y="256" width="40" height="40" rx="10" fill="#FFFFFF"/>
+  </g>
+</svg>

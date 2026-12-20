@@ -76,7 +76,7 @@ export default defineConfig(({ command, isPreview }) => {
         registerType: 'autoUpdate',
         // 등록은 src/pwa/updates.ts 가 virtual:pwa-register 로 한다(열린 앱의 새 버전 확인)
         injectRegister: false,
-        includeAssets: ['icons/apple-touch-icon.png'],
+        includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon.ico'],
         manifest: {
           name: '트립샐러드 — 여행 가계부',
           short_name: '트립샐러드',
