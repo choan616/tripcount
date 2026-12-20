@@ -51,15 +51,36 @@ export async function travelersInUse(db: TripCountDatabase, tripId: string, trav
   return travelerIds.filter((id) => used.has(id))
 }
 
-/** 일정 하나를 지운다. 거기 붙어 있던 지출은 지우지 않고 미배정으로 돌린다 (F-04) */
-export async function deleteScheduleItem(db: TripCountDatabase, item: Pick<ScheduleItem, 'id'>): Promise<void> {
+/**
+ * 일정 하나를 지운다. 거기 붙어 있던 지출은 지우지 않고 미배정으로 돌린다 (F-04).
+ * 미배정으로 돌린 지출 id 를 돌려준다 — 목록에서 바로 지운 뒤 '되돌리기'(restoreScheduleItem)가 다시 붙인다 (D-119)
+ */
+export async function deleteScheduleItem(db: TripCountDatabase, item: Pick<ScheduleItem, 'id'>): Promise<string[]> {
   const tx = db.transaction(['scheduleItems', 'expenses'], 'readwrite')
   const expenses = tx.objectStore('expenses')
+  const detached: string[] = []
   for (const expense of await expenses.index('by-schedule').getAll(item.id)) {
     const { scheduleItemId: _drop, ...rest } = expense
     await expenses.put(rest)
+    detached.push(expense.id)
   }
   await tx.objectStore('scheduleItems').delete(item.id)
+  await tx.done
+  return detached
+}
+
+/**
+ * 지운 일정을 같은 id·내용으로 되돌리고, 그때 미배정으로 돌린 지출 중 아직 남아 있고 미배정인 것만 다시 붙인다 (D-119).
+ * 그사이 공유 맞추기로 지운 표시가 올라갔어도 같은 id 로 다시 생겨 새 꼬리표가 붙으므로 동행자 폰에도 되살아난다 (D-47)
+ */
+export async function restoreScheduleItem(db: TripCountDatabase, item: ScheduleItem, expenseIds: readonly string[]): Promise<void> {
+  const tx = db.transaction(['scheduleItems', 'expenses'], 'readwrite')
+  await tx.objectStore('scheduleItems').put(item)
+  const expenses = tx.objectStore('expenses')
+  for (const id of expenseIds) {
+    const expense = await expenses.get(id)
+    if (expense !== undefined && expense.scheduleItemId === undefined) await expenses.put({ ...expense, scheduleItemId: item.id })
+  }
   await tx.done
 }
 

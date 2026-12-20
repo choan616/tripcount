@@ -6,7 +6,7 @@ import { openDB } from 'idb'
 import { closeTripCountDB, DB_NAME, openTripCountDB, runMigrations, tripRange, type TripCountDatabase } from '../db/index.ts'
 import type { Category, Expense, ScheduleItem, Trip } from '../db/schema.ts'
 import { deleteExpense } from '../db/expenses.ts'
-import { deleteTripCascade, importScheduleItems, listScheduleItems, moveScheduleItem } from '../db/trips.ts'
+import { deleteScheduleItem, deleteTripCascade, importScheduleItems, listScheduleItems, moveScheduleItem, restoreScheduleItem } from '../db/trips.ts'
 import { entryKey, fingerprint } from './merge.ts'
 import {
   getShareLink,
@@ -211,6 +211,36 @@ describe('맞추기', () => {
     await syncSharedTrip(a, drive, 't1', opts('A'))
     expect(await a.get('scheduleItems', 's1')).toBeUndefined()
     expect((await a.get('expenses', 'e1'))?.scheduleItemId).toBeUndefined()
+  })
+
+  it('목록에서 지운 일정은 동행자 폰에서도 지워지고 지출은 미배정이 된다 (D-119)', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    const a = await phone('A')
+    await deleteScheduleItem(a, item)
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    const b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    expect(await b.get('scheduleItems', 's1')).toBeUndefined()
+    expect((await b.get('expenses', 'e1'))?.scheduleItemId).toBeUndefined()
+  })
+
+  it('맞춘 뒤 되돌린 일정은 동행자 폰에도 지출이 붙은 채로 되살아난다 (D-119)', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    const a = await phone('A')
+    const detached = await deleteScheduleItem(a, item)
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    const b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    expect(await b.get('scheduleItems', 's1')).toBeUndefined()
+    const a2 = await phone('A')
+    await restoreScheduleItem(a2, item, detached)
+    await syncSharedTrip(a2, drive, 't1', opts('A'))
+    const b2 = await phone('B')
+    await syncSharedTrip(b2, drive, 't1', opts('B'))
+    expect(await b2.get('scheduleItems', 's1')).toEqual(item)
+    expect((await b2.get('expenses', 'e1'))?.scheduleItemId).toBe('s1')
   })
 
   it('바뀐 게 없으면 파일을 다시 쓰지 않는다', async () => {

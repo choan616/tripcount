@@ -1283,6 +1283,32 @@ body:has(.has-fab):has(.update-banner) .toast-region {
 .toast-leaving {
   animation: toast-out var(--dur) var(--ease) both;
 }
+/* 되돌리기 버튼이 달린 알림 — 글은 왼쪽, 버튼은 오른쪽 (D-119) */
+.toast-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 6px 4px 18px;
+  text-align: left;
+}
+.toast-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.toast-button {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--surface);
+  font-size: var(--size-body);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 @keyframes toast-in {
   from {
     opacity: 0;
@@ -1680,6 +1706,10 @@ body:has(.has-fab):has(.update-banner) .toast-region {
   display: flex;
   align-items: flex-start;
   gap: 4px;
+}
+/* 목록에서 바로 지우기(D-119) — 편집 옆, 편집보다 옅게 */
+.timeline-delete {
+  color: var(--ink-sub);
 }
 .spend-toggle {
   display: flex;

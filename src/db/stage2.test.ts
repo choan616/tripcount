@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { closeTripCountDB, DB_NAME, openTripCountDB, type TripCountDatabase } from './index.ts'
 import type { Expense, Receipt, ScheduleItem, Trip } from './schema.ts'
-import { deleteScheduleItem, deleteTripCascade, importScheduleItems, listScheduleItems, saveScheduleItem, travelersInUse } from './trips.ts'
+import { deleteScheduleItem, deleteTripCascade, restoreScheduleItem, importScheduleItems, listScheduleItems, saveScheduleItem, travelersInUse } from './trips.ts'
 import {
   addCategory,
   CategoryInUseError,
@@ -109,6 +109,24 @@ describe('여행·일정', () => {
     expect(e1).toBeDefined()
     expect('scheduleItemId' in e1!).toBe(false)
     expect(await db.getAllFromIndex('expenses', 'by-schedule', 's1')).toEqual([])
+  })
+
+  it('되돌리면 같은 일정과 그때 미배정이 된 지출이 다시 붙는다. 그사이 다른 일정에 붙인 지출은 그대로 둔다 (D-119)', async () => {
+    const s1 = item('s1', 't1', '2026-12-18', '10:00')
+    await db.put('scheduleItems', s1)
+    await db.put('scheduleItems', item('s2', 't1', '2026-12-18', '12:00'))
+    await db.put('expenses', expense('e1', 't1', { scheduleItemId: 's1' }))
+    await db.put('expenses', expense('e2', 't1', { scheduleItemId: 's1' }))
+    await db.put('expenses', expense('e3', 't1'))
+    const detached = await deleteScheduleItem(db, s1)
+    expect(detached.sort()).toEqual(['e1', 'e2'])
+    await db.put('expenses', { ...(await db.get('expenses', 'e2'))!, scheduleItemId: 's2' })
+    await db.delete('expenses', 'e1')
+    await restoreScheduleItem(db, s1, [...detached, 'e3'])
+    expect(await db.get('scheduleItems', 's1')).toEqual(s1)
+    expect(await db.get('expenses', 'e1')).toBeUndefined()
+    expect((await db.get('expenses', 'e2'))?.scheduleItemId).toBe('s2')
+    expect((await db.get('expenses', 'e3'))?.scheduleItemId).toBe('s1')
   })
 
   it('시간만 지운 일정은 그날 자리를 지키고 시간 키가 빠진다 (D-89)', async () => {

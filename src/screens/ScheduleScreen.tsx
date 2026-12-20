@@ -1,11 +1,11 @@
-// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, 일정 누르기(위치가 있으면 앱 안 하루 지도의 그 핀, 없으면 편집)와 편집 아이콘, 지도 머리줄의 '동선 열기'(구글 지도), 하루 지도(번호 핀·직선, 처음엔 펼침), 일행에게 알리기(공유 창), 목록을 옆으로 밀어 날짜 넘기기(앞뒤 날이 옆에 붙어 따라옴) (F-03·04·12·27·30, D-54·55·82·91·92)
+// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, 일정 누르기(위치가 있으면 앱 안 하루 지도의 그 핀, 없으면 편집)와 편집·지우기 아이콘(지우면 되돌리기 알림), 지도 머리줄의 '동선 열기'(구글 지도), 하루 지도(번호 핀·직선, 처음엔 펼침), 일행에게 알리기(공유 창), 목록을 옆으로 밀어 날짜 넘기기(앞뒤 날이 옆에 붙어 따라옴) (F-03·04·12·27·30, D-54·55·82·91·92·119)
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
 import { listExpenses } from '../db/expenses.ts'
 import { openTripCountDB } from '../db/index.ts'
 import type { Category, CurrencyCode, Expense, ScheduleItem } from '../db/schema.ts'
-import { listScheduleItems, moveScheduleItem } from '../db/trips.ts'
+import { deleteScheduleItem, listScheduleItems, moveScheduleItem, restoreScheduleItem } from '../db/trips.ts'
 import { sameCurrencyTotal, sumSpending } from '../expense/convert.ts'
 import { formatMoney } from '../money.ts'
 import { mapStops, type MapFocus } from '../map/route.ts'
@@ -22,6 +22,7 @@ import { LoadError, Loading } from '../ui/Status.tsx'
 import { useDaySwipe } from '../ui/useDaySwipe.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { useLongPressDrag } from '../ui/useLongPressDrag.ts'
+import { showToast } from '../ui/toast.ts'
 import { PinnedHero } from '../ui/stickyHero.tsx'
 import { DayMap, useDayMapOpen } from './DayMap.tsx'
 import { expenseLabel, ExpenseRow, totalText } from './expenseParts.tsx'
@@ -71,6 +72,7 @@ function ItemRow({
   timeOff,
   pinNumber,
   onShowOnMap,
+  onDelete,
   dragProps,
 }: {
   item: ScheduleItem
@@ -88,6 +90,8 @@ function ItemRow({
   pinNumber: number | undefined
   /** 위치(좌표)가 있는 일정이면 일정을 누를 때 앱 안 하루 지도에서 이 핀을 보인다(D-73·78). 없으면 누르면 편집으로 간다 */
   onShowOnMap: (() => void) | undefined
+  /** 목록에서 바로 지우기(D-119). 확인 창 없이 지우고 알림의 '되돌리기'로 살린다 */
+  onDelete: (() => void) | undefined
   dragProps: React.HTMLAttributes<HTMLElement> & { 'data-dragging'?: boolean }
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
@@ -128,6 +132,9 @@ function ItemRow({
           <Link to={editPath} className="icon-button" draggable={false} aria-label={`${item.title} 편집`}>
             <Icon name="edit" size={20} />
           </Link>
+          <button type="button" className="icon-button timeline-delete" onClick={onDelete} aria-label={`${item.title} 지우기`}>
+            <Icon name="trash" size={20} />
+          </button>
         </div>
         {expenses.length > 0 && (
           <button type="button" className="spend-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -224,6 +231,7 @@ export function DayPeek({
               timeOff={timesOff.has(item.id)}
               pinNumber={mapOpen ? pinNumbers.get(item.id) : undefined}
               onShowOnMap={undefined}
+              onDelete={undefined}
               dragProps={{}}
             />
           ))}
@@ -303,6 +311,28 @@ export default function ScheduleScreen(): React.JSX.Element {
       .then(reload)
       .catch((e: unknown) => setOrderError(e instanceof Error ? e.message : String(e)))
   })
+  // 목록에서 바로 지우기(D-119) — 날짜 밀기·길게 눌러 끌기와 겹치지 않게 편집 옆 휴지통 버튼 한 번으로 지운다.
+  // 확인 창 대신 알림의 '되돌리기'로 같은 id 일정과 미배정으로 돌린 지출을 되살린다
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const removeItem = (item: ScheduleItem): void => {
+    setDeleteError(null)
+    openTripCountDB()
+      .then(async (db) => {
+        const detached = await deleteScheduleItem(db, item)
+        reload()
+        showToast(`'${item.title}' 일정을 지웠어요`, {
+          label: '되돌리기',
+          run: () => {
+            // 알림이 떠 있는 사이 DB 연결이 바뀌었을 수 있어(백업 복원 등) 다시 연다
+            openTripCountDB()
+              .then((fresh) => restoreScheduleItem(fresh, item, detached))
+              .then(reload)
+              .catch((e: unknown) => setDeleteError(`되돌리지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
+          },
+        })
+      })
+      .catch((e: unknown) => setDeleteError(`지우지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
+  }
   const timesOff = outOfOrderTimes(dayItems)
   // 하루 지도 — 좌표가 있는 일정을 화면 순서(D-55) 그대로 번호를 매긴다
   const [mapOpen, setMapOpen] = useDayMapOpen()
@@ -444,6 +474,7 @@ export default function ScheduleScreen(): React.JSX.Element {
                     timeOff={timesOff.has(item.id)}
                     pinNumber={mapOpen ? pinNumbers.get(item.id) : undefined}
                     onShowOnMap={pinNumbers.has(item.id) ? () => showOnMap(item.id) : undefined}
+                    onDelete={() => removeItem(item)}
                     dragProps={bindItem(item)}
                   />
                 ))}
@@ -467,6 +498,11 @@ export default function ScheduleScreen(): React.JSX.Element {
             {orderError !== null && (
               <div className="notice" role="alert">
                 순서를 바꾸지 못했어요. {orderError}
+              </div>
+            )}
+            {deleteError !== null && (
+              <div className="notice" role="alert">
+                {deleteError}
               </div>
             )}
             {moveError !== null && (
