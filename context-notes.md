@@ -598,3 +598,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 2026-12-19 16:52 choan '배포' → D-115 일정 날짜 밀기 뒤 새 날 맨 위 보이기 main 708aa1f, 테스트 518개·빌드 통과, Actions run 50461856979 completed	success. 폰 확인은 checklist D-115 항목.
 - 2026-12-19 16:55 choan '배포' → D-116 네 탭 머리 높이 150px 맞추기(결산·정산 고르기는 본문으로) main 7f38501, 테스트 518개·빌드 통과, Actions run 50462338033 completed	success. 폰 확인은 checklist D-116 항목.
 - 2026-12-19 18:11 choan '배포' → D-117 지출·결산·준비물 머리 통째로 붙이기·준비물 막대 아래 띄우기·지도 안내 막 가두기 main 6132158, 테스트 520개·빌드 통과, Actions run 50469316733 completed	success. 폰 확인은 checklist D-117 항목.
+- 2026-12-20 10:00 choan '배포' → D-118 첫 화면 앱 이름 글자를 워드마크 로고(wordmark-light.svg)로 main e9a78fd, 테스트 520개·빌드 통과, Actions run 50562504623 completed	success. 폰 확인은 checklist D-118 항목.
