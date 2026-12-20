@@ -613,3 +613,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 2026-12-20 16:09 choan '배포' → D-130 장소 칸 붙여넣기 다듬기 main 4c3444d, 테스트 583개·빌드 통과, Actions run 50594835233 completed success. choan: 다른 앱엔 새 글이 붙는데 트립샐러드엔 아까 붙인 곳만 나옴 — 원인 좁히는 중.
 - 2026-12-20 16:15 choan '배포' → D-131 검색·빈 지도 주소의 @ 를 장소로 안 씀, 받은 주소 안내 main 9e025ed, 테스트 585개·빌드 통과, Actions run 50595295558 completed success. 폰 확인은 checklist.
 - 2026-12-20 16:42 choan '배포' → D-132 일정 끌기 손잡이 빼고 제목 영역 0.5초 길게 눌러 끌기 main 08f79b7, 테스트 586개·빌드 통과, Actions run 50597609531 completed success. 폰 확인은 checklist.
+- 2026-12-20 21:39 choan '배포' → D-133 가고 싶은 곳 모음(savedPlaces DB v5, 공유·백업 포함, 일정에 넣으면 모음에서 빠짐) main 5881327, 테스트 593개·빌드 통과, Actions run 50626349896 completed success. 폰 확인은 checklist.
