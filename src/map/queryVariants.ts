@@ -296,14 +296,28 @@ export function placeNameFromMapLink(url: string): string | null {
   return name === '' ? null : name.slice(0, 100)
 }
 
+export type MapPaste =
+  | { kind: 'coords'; coords: LatLng; name: string | null }
+  /** 단축 링크 — 좌표를 못 읽는다. name 은 링크 앞뒤에 같이 복사된 글(가게 이름일 때가 많다) */
+  | { kind: 'short'; name: string | null }
+
+const LONG_MAP = /^https?:\/\/(www\.)?google\.[a-z.]+\/maps|^https?:\/\/maps\.google\./i
+
 /**
- * 장소 칸에 붙여 넣은 글이 구글 지도 주소면 좌표와 이름을 꺼낸다(D-128). 장소 칸은 100자라 붙이는 순간 잘리기 전에 읽는다.
- * 구글 지도 주소가 아니면 null — 보통 글처럼 붙는다
+ * 장소 칸에 붙여 넣은 글에 구글 지도 주소가 있으면 읽는다(D-128·130). 장소 칸은 100자라 붙이는 순간 잘리기 전에 읽는다.
+ * 주소가 글 가운데 있어도(앱에서 '이름 + 링크'로 복사된 경우) 찾는다. 구글 지도 주소가 없으면 null — 보통 글처럼 붙는다
  */
-export function parseMapPaste(text: string): { coords: LatLng; name: string | null } | null {
-  const t = text.trim()
-  if (!/^https?:\/\/(www\.)?google\.[a-z.]+\/maps|^https?:\/\/maps\.google\./i.test(t)) return null
-  const coords = parseCoords(t)
-  if (coords === null) return null
-  return { coords, name: placeNameFromMapLink(t) }
+export function parseMapPaste(text: string): MapPaste | null {
+  const urls = text.match(/https?:\/\/\S+/g) ?? []
+  const rest = (url: string): string | null => {
+    const r = text.replace(url, ' ').replace(/\s+/g, ' ').trim()
+    return r === '' ? null : r.slice(0, 100)
+  }
+  for (const url of urls) {
+    if (!LONG_MAP.test(url)) continue
+    const coords = parseCoords(url)
+    if (coords !== null) return { kind: 'coords', coords, name: placeNameFromMapLink(url) ?? rest(url) }
+  }
+  for (const url of urls) if (isShortMapLink(url)) return { kind: 'short', name: rest(url) }
+  return null
 }

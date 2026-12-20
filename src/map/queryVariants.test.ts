@@ -123,7 +123,7 @@ describe('장소 칸 구글 지도 주소 붙여넣기 (D-128)', () => {
   const akafuji =
     'https://www.google.com/maps/place/고베+아카후지+본점+燕京ビル+2階+2+Chome-5-10+Kitanagasadori,+Chuo+Ward,+Kobe,+Hyogo+650-0012+일본/@34.691861,135.1899059,16z/data=!4m6!3m5!1s0x60008f55c887d767:0x89fc427315fcdacd!8m2!3d34.691861!4d135.1899059!16s%2Fg%2F11s58z98vc?utm_campaign=ml-sul&amp;g_ep=Eg1tbF8yMDI2MTIxNV8wIJvbDyoASAJQAg%3D%3D'
   it('좌표와 이름(주소·건물 뺀)을 꺼낸다', () => {
-    expect(parseMapPaste(akafuji)).toEqual({ coords: { lat: 34.691861, lng: 135.1899059 }, name: '고베 아카후지 본점' })
+    expect(parseMapPaste(akafuji)).toEqual({ kind: 'coords', coords: { lat: 34.691861, lng: 135.1899059 }, name: '고베 아카후지 본점' })
   })
   it('인코딩된 이름도 풀고, 주소가 없는 이름은 그대로', () => {
     expect(placeNameFromMapLink('https://www.google.com/maps/place/%EA%B3%A0%EB%B2%A0+%ED%8F%AC%ED%8A%B8+%ED%83%80%EC%9B%8C/@34.68,135.18,17z')).toBe('고베 포트 타워')
@@ -133,7 +133,14 @@ describe('장소 칸 구글 지도 주소 붙여넣기 (D-128)', () => {
   it('구글 지도 주소가 아니거나 좌표가 없으면 null(보통 글로 붙는다)', () => {
     expect(parseMapPaste('메리켄 파크')).toBeNull()
     expect(parseMapPaste('34.68, 135.18')).toBeNull()
-    expect(parseMapPaste('https://maps.app.goo.gl/AbC')).toBeNull()
     expect(parseMapPaste('https://www.google.com/maps/place/Somewhere')).toBeNull()
+  })
+  it('이름과 함께 복사된 주소도 찾는다 (D-130)', () => {
+    expect(parseMapPaste(`고베 아카후지 본점\n${akafuji}`)).toMatchObject({ kind: 'coords', name: '고베 아카후지 본점' })
+    expect(parseMapPaste('메리켄 https://www.google.com/maps/@34.68,135.18,15z')).toEqual({ kind: 'coords', coords: { lat: 34.68, lng: 135.18 }, name: '메리켄' })
+  })
+  it('단축 링크는 좌표 없이 알리고, 같이 복사된 글을 이름으로 (D-130)', () => {
+    expect(parseMapPaste('https://maps.app.goo.gl/AbC')).toEqual({ kind: 'short', name: null })
+    expect(parseMapPaste('고베 아카후지 본점\nhttps://maps.app.goo.gl/AbC')).toEqual({ kind: 'short', name: '고베 아카후지 본점' })
   })
 })

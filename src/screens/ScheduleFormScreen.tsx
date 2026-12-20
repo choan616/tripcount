@@ -45,6 +45,8 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
   }
   const back = useBack(`/trips/${trip.id}/schedule?day=${existing?.date ?? defaultDate}`)
   const nearby = tripPoints(items, form.date, existing?.id ?? null)
+  /** 장소 칸에 지도 주소를 붙였을 때 한 줄 안내 (D-130) */
+  const [pasteNote, setPasteNote] = useState<string | null>(null)
 
   async function save(event: React.FormEvent): Promise<void> {
     event.preventDefault()
@@ -162,15 +164,29 @@ function Editor({ existing, defaultDate, items }: { existing: ScheduleItem | nul
             onChange={(e) => set('place', e.target.value)}
             // 구글 지도 긴 주소를 붙이면 100자에서 잘리기 전에 좌표를 꺼내고, 주소 속 장소 이름으로 칸을 채운다 (D-128)
             onPaste={(e) => {
-              const got = parseMapPaste(e.clipboardData.getData('text') || e.clipboardData.getData('text/uri-list'))
+              // 붙여넣기 이벤트에 실려 오는 글만 읽는다 — 클립보드를 따로 읽지 않아 권한 창이 뜨지 않는다 (D-130)
+              const got = parseMapPaste(e.clipboardData.getData('text/plain') || e.clipboardData.getData('text') || e.clipboardData.getData('text/uri-list'))
+              setPasteNote(null)
               if (got === null) return
               e.preventDefault()
-              setForm((f) => ({ ...f, coords: got.coords, place: got.name ?? f.place }))
+              if (got.kind === 'coords') {
+                setForm((f) => ({ ...f, coords: got.coords, place: got.name ?? f.place }))
+                setPasteNote('구글 지도 주소에서 위치를 넣었어요.')
+              } else {
+                // 단축 링크는 칸에 넣지 않는다(100자에서 잘린 링크가 장소 이름으로 남음). 같이 복사된 이름만 넣는다
+                if (got.name !== null) setForm((f) => ({ ...f, place: got.name ?? f.place }))
+                setPasteNote('짧은 공유 링크(maps.app.goo.gl)는 위치를 읽을 수 없어요. 사파리에서 링크를 열고 주소창의 긴 주소를 복사해 붙여 넣어 주세요.')
+              }
             }}
             placeholder="오사카성 또는 구글 지도 주소"
             maxLength={100}
           />
         </label>
+        {pasteNote !== null && (
+          <p className="field-hint" role="status">
+            {pasteNote}
+          </p>
+        )}
         {mapUrl !== null && (
           <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="route-chip">
             <Icon name="map" size={16} /> 지도에서 보기
