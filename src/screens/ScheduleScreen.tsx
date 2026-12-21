@@ -398,12 +398,14 @@ export default function ScheduleScreen(): React.JSX.Element {
   // 날짜 칩은 작아 손가락에 가린다(D-122). 손가락이 붙은 머리(칩 줄 아래 끝까지) 안에 있으면 가로로 가장 가까운 하루짜리 칩을 놓을 자리로 본다
   const dayTarget = (x: number, y: number): string | null => {
     const row = tabsRef.current
-    if (row == null || y > row.getBoundingClientRect().bottom) return null
+    const rowBox = row?.getBoundingClientRect()
+    if (row == null || rowBox == null || y > rowBox.bottom) return null
+    // 칩 줄 기준으로 잰다. PC 처럼 앱이 화면 가운데 폭이면(D-134) 줄 밖으로 밀려 안 보이는 칩도 화면 안에 있다
     const chips = [...row.querySelectorAll<HTMLElement>('[data-drop-id]')].map((el) => {
       const box = el.getBoundingClientRect()
-      return { id: el.dataset.dropId!, left: box.left, right: box.right }
+      return { id: el.dataset.dropId!, left: box.left - rowBox.left, right: box.right - rowBox.left }
     })
-    return nearestChip(chips, x, window.innerWidth)
+    return nearestChip(chips, x - rowBox.left, rowBox.width)
   }
   const { drag: itemDrag, bind: bindItem } = useLongPressDrag<ScheduleItem>((item, target, point) => {
     // 날짜 칩에 놓으면 그날로 옮긴다(D-121). 시간은 그대로, 자리는 그날 시간 순서에 맞춘다

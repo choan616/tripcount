@@ -17,8 +17,9 @@ body {
   overflow: hidden;
 }
 
+/* 바깥 빈 곳(넓은 화면, D-134)은 테마 머리색. 앱 바탕은 #root 가 흰색으로 깐다 */
 body {
-  background: var(--surface);
+  background: var(--keypad);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--size-body);
@@ -29,6 +30,10 @@ body {
 
 #root {
   height: 100%;
+  /* 넓은 화면에서는 폰 폭으로 가운데에 선다 (D-134) */
+  max-width: var(--app-max);
+  margin: 0 auto;
+  background: var(--surface);
   overflow-y: auto;
   /* 세로만 스크롤한다. 몇 px 넘치는 요소가 있어도 화면이 옆으로 밀리지 않게 (D-40) */
   overflow-x: hidden;
@@ -36,6 +41,15 @@ body {
   overscroll-behavior-y: contain;
   /* 화면 위에 붙은 머리 높이(stickyHero.tsx 가 잰다, D-110). scrollIntoView·입력칸 초점 이동이 머리 밑에 숨지 않게 */
   scroll-padding-top: var(--sticky-h, 0px);
+}
+
+/* 넓은 화면에서 앱 기둥 둘레를 옅게 나눈다 (D-134) */
+@media (min-width: 520px) {
+  #root {
+    box-shadow:
+      0 0 0 1px var(--rule),
+      0 0 32px rgba(var(--shadow-rgb), 0.08);
+  }
 }
 
 /* 금액은 고정폭 숫자로 오른쪽 정렬한다 (디자인 원칙 1) */

@@ -1301,8 +1301,8 @@ button.timeline-main {
 .update-banner {
   position: fixed;
   bottom: calc(84px + var(--safe-bottom));
-  left: 12px;
-  right: 12px;
+  left: calc(var(--app-x) + 12px);
+  right: calc(var(--app-x) + 12px);
   z-index: 10;
   display: flex;
   align-items: center;
@@ -1348,8 +1348,8 @@ body:has(.has-fab) .update-banner {
 .toast-region {
   position: fixed;
   bottom: calc(84px + var(--safe-bottom));
-  left: 12px;
-  right: 12px;
+  left: calc(var(--app-x) + 12px);
+  right: calc(var(--app-x) + 12px);
   z-index: 11;
   display: flex;
   justify-content: center;
@@ -1580,7 +1580,7 @@ body:has(.has-fab):has(.update-banner) .toast-region {
 /* 지출 추가 버튼 — 어느 탭에서나 탭 막대 위에 뜬다. 진한 강조색에 테마 아이콘 색, 주 버튼처럼 아래 두께 (D-111) */
 .fab {
   position: fixed;
-  right: 20px;
+  right: calc(var(--app-x) + 20px);
   bottom: calc(84px + var(--safe-bottom));
   z-index: 5;
   display: flex;
@@ -1952,7 +1952,7 @@ body:has(.has-fab):has(.update-banner) .toast-region {
 }
 .fan-item {
   position: fixed;
-  right: 20px;
+  right: calc(var(--app-x) + 20px);
   bottom: calc(84px + var(--safe-bottom));
   z-index: 5;
   display: flex;
@@ -2033,8 +2033,8 @@ button.fab {
 }
 .bottom-sheet {
   position: fixed;
-  left: 0;
-  right: 0;
+  left: var(--app-x);
+  right: var(--app-x);
   bottom: var(--keypad-h, 0px);
   z-index: 31;
   display: flex;
@@ -2527,7 +2527,7 @@ button.fab {
 /* S8 영역 지정 — 사진을 화면 가득 띄우고, 한 손가락으로 사각형을 긋고 두 손가락으로 키운다 */
 .region-picker {
   position: fixed;
-  inset: 0;
+  inset: 0 var(--app-x);
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -3126,7 +3126,7 @@ button.notice-link {
 
 .map-picker {
   position: fixed;
-  inset: 0;
+  inset: 0 var(--app-x);
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -3259,8 +3259,8 @@ input[readonly][inputmode='none'] {
 }
 .keypad-sheet {
   position: fixed;
-  left: 0;
-  right: 0;
+  left: var(--app-x);
+  right: var(--app-x);
   bottom: 0;
   z-index: 41;
   padding: 6px 8px calc(8px + var(--safe-bottom));

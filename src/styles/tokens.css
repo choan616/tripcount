@@ -78,6 +78,10 @@
   --radius: 12px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* 앱 폭 (D-134). PC 처럼 넓은 화면에서는 이 폭으로 가운데에 선다. 폰은 화면 폭 그대로.
+     --app-x 는 넓은 화면의 왼쪽·오른쪽 빈 곳 폭이라, 화면에 붙는(fixed) 띠·버튼·시트가 left/right 에 더한다 */
+  --app-max: 480px;
+  --app-x: max(0px, calc((100vw - var(--app-max)) / 2));
 }
 
 /* 숲 초록 · 노랑 */
