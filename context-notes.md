@@ -616,3 +616,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 2026-12-20 21:39 choan '배포' → D-133 가고 싶은 곳 모음(savedPlaces DB v5, 공유·백업 포함, 일정에 넣으면 모음에서 빠짐) main 5881327, 테스트 593개·빌드 통과, Actions run 50626349896 completed success. 폰 확인은 checklist.
 - 2026-12-21 09:47 choan '배포' → D-134 PC 같은 넓은 화면에서 480px 가운데 기둥, 화면에 붙는 버튼·시트도 기둥 안 main 7fe0444, 테스트 593개·빌드 통과, Actions run 50703259959 completed success. PC 확인은 checklist.
 - 2026-12-21 10:05 choan '배포' → D-135 가고 싶은 곳 모음을 테두리 상자 대신 리스트 줄로, 일정에 넣기는 글자 버튼 main a9c2b3b, 테스트 593개·빌드 통과, Actions run 50705032033 completed success. 폰 확인은 checklist.
+- 2026-12-21 10:09 choan '배포' → D-136 가고 싶은 곳 안내 문구를 머리에서 16px 띄우기 main b3f145e, 테스트 593개·빌드 통과, Actions run 50705551955 completed success. 폰 확인은 checklist.
