@@ -42,17 +42,17 @@ export default function PlacesScreen(): React.JSX.Element {
         {state.status === 'ready' && state.data.length > 0 && (
           <>
             <p className="field-hint">일정에 넣으면 이 목록에서는 빠져요.</p>
-            <ul className="place-list">
+            <ul className="saved-place-list">
               {state.data.map((p) => (
-                <li key={p.id} className="place-row">
-                  <Link to={`/trips/${trip.id}/schedule/places/${p.id}${keep}`} className="place-main" aria-label={`${p.title} 고치기`}>
+                <li key={p.id} className="saved-place-row">
+                  <Link to={`/trips/${trip.id}/schedule/places/${p.id}${keep}`} className="saved-place-main" aria-label={`${p.title} 고치기`}>
                     <div className="row-title">{p.title}</div>
                     {p.place !== undefined && <div className="row-sub">{p.place}</div>}
                     {p.memo !== undefined && <div className="row-memo">{p.memo}</div>}
                   </Link>
                   {date !== undefined && (
-                    <Link to={`/trips/${trip.id}/schedule/new?date=${date}&from=${p.id}`} className="route-chip place-add" aria-label={`${p.title} 일정에 넣기`}>
-                      <Icon name="calendar" size={16} /> 일정에 넣기
+                    <Link to={`/trips/${trip.id}/schedule/new?date=${date}&from=${p.id}`} className="saved-place-add" aria-label={`${p.title} 일정에 넣기`}>
+                      일정에 넣기
                     </Link>
                   )}
                 </li>
