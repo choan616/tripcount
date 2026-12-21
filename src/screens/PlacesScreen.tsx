@@ -41,7 +41,7 @@ export default function PlacesScreen(): React.JSX.Element {
         )}
         {state.status === 'ready' && state.data.length > 0 && (
           <>
-            <p className="field-hint">일정에 넣으면 이 목록에서는 빠져요.</p>
+            <p className="field-hint saved-place-hint">일정에 넣으면 이 목록에서는 빠져요.</p>
             <ul className="saved-place-list">
               {state.data.map((p) => (
                 <li key={p.id} className="saved-place-row">
