@@ -858,10 +858,15 @@
 .day-track {
   position: relative;
 }
-/* 날짜 제목을 뺀 자리(D-137) — 붙은 머리와 첫 줄(합계·지도·일정) 사이를 띄운다 */
+/* 날짜 제목을 뺀 자리(D-137) — 붙은 머리와 첫 줄(합계·일정·빈 안내) 사이를 띄운다.
+   첫 줄이 지도면 본문 위 여백(8px)까지 걷어 머리 바로 아래 붙인다(choan '지도 위의 여백은 삭제'). 지도가 없는 날은 그대로 띄운다 (D-138) */
 .day-track > section,
 .day-peek {
   padding-top: 14px;
+}
+.day-track > section > .day-map:first-child,
+.day-peek > .day-map:first-child {
+  margin-top: -22px;
 }
 .day-peek {
   position: absolute;
