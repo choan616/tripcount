@@ -1,7 +1,7 @@
 // S3 날짜 칩·정렬 고정 — 준비 칩, 기간 밖 칩, 시간 없는 일정의 자리, 처음 열 칩
 import { describe, expect, it } from 'vitest'
 import type { ScheduleItem } from '../db/schema.ts'
-import { dayTabs, initialTabKey, itemsForTab, sortScheduleItems } from './days.ts'
+import { dayTabs, initialTabKey, itemsForTab, newItemDate, sortScheduleItems } from './days.ts'
 
 function item(id: string, date: string, startTime?: string, order = 0): ScheduleItem {
   return { id, tripId: 't1', date, title: id, order, ...(startTime !== undefined && { startTime }) }
@@ -53,5 +53,24 @@ describe('initialTabKey', () => {
   })
   it('칩이 없으면 null', () => {
     expect(initialTabKey([], '2026-12-01')).toBeNull()
+  })
+})
+
+describe('newItemDate', () => {
+  const trip = { prepStartDate: '2026-12-10', startDate: '2026-12-18', endDate: '2026-12-20' }
+  const tabs = dayTabs(trip, [{ id: 'x', tripId: 't', date: '2027-01-05', title: '밀려난 일정', order: 0 }])
+  it('고른 날짜 칩이면 그날', () => {
+    expect(newItemDate(trip, tabs, '2026-12-19', '2026-12-01')).toBe('2026-12-19')
+  })
+  it('준비 칩이면 준비 마지막 날, 기간 밖 칩이면 첫 여행일', () => {
+    expect(newItemDate(trip, tabs, 'prep', '2026-12-01')).toBe('2026-12-17')
+    expect(newItemDate(trip, tabs, 'outside', '2026-12-01')).toBe('2026-12-18')
+  })
+  it('고른 칩이 없으면 처음 열 칩(오늘이 여행 안이면 오늘)', () => {
+    expect(newItemDate(trip, tabs, null, '2026-12-20')).toBe('2026-12-20')
+    expect(newItemDate(trip, tabs, 'nope', '2026-12-01')).toBe('2026-12-18')
+  })
+  it('날짜 없는 여행이면 undefined', () => {
+    expect(newItemDate({}, [], null, '2026-12-01')).toBeUndefined()
   })
 })

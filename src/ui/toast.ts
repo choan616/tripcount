@@ -23,11 +23,11 @@ function clearTimers(): void {
   timers = []
 }
 
-/** 알림을 띄운다. 이미 떠 있으면 새 글로 바꾸고 시간을 처음부터 다시 잰다 */
-export function showToast(text: string, action?: ToastAction): void {
+/** 알림을 띄운다. 이미 떠 있으면 새 글로 바꾸고 시간을 처음부터 다시 잰다. showMs 를 주면 그만큼 보인다(긴 안내 글) */
+export function showToast(text: string, action?: ToastAction, showMs?: number): void {
   clearTimers()
   const id = ++seq
-  const show = action === undefined ? TOAST_SHOW_MS : TOAST_ACTION_MS
+  const show = showMs ?? (action === undefined ? TOAST_SHOW_MS : TOAST_ACTION_MS)
   emit(action === undefined ? { id, text, leaving: false } : { id, text, leaving: false, action })
   timers.push(
     setTimeout(() => {

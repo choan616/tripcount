@@ -1,4 +1,4 @@
-// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, 일정 누르기(위치가 있으면 앱 안 하루 지도의 그 핀, 없으면 편집)와 편집·지우기 아이콘(지우면 되돌리기 알림), 지도 머리줄의 '동선 열기'(구글 지도), 하루 지도(번호 핀·직선, 처음엔 펼침), 일행에게 알리기(공유 창), 목록을 옆으로 밀어 날짜 넘기기(앞뒤 날이 옆에 붙어 따라옴) (F-03·04·12·27·30, D-54·55·82·91·92·119)
+// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, 일정 누르기(위치가 있으면 앱 안 하루 지도의 그 핀, 없으면 편집)와 밀어서 수정·삭제(지우면 되돌리기 알림), 하루 지도(위치 있는 일정이 있으면 늘 작은 창), 사용 안내 토스트, 일행에게 알리기(공유 창), 목록을 옆으로 밀어 날짜 넘기기(앞뒤 날이 옆에 붙어 따라옴) (F-03·04·12·27·30, D-54·55·82·91·92·119·137)
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
@@ -11,7 +11,7 @@ import { sameCurrencyTotal, sumSpending } from '../expense/convert.ts'
 import { formatMoney } from '../money.ts'
 import { mapStops, type MapFocus } from '../map/route.ts'
 import { routeStopCount, routeUrls } from '../maps.ts'
-import { dayTabs, initialTabKey, itemsForTab, type DayTab } from '../schedule/days.ts'
+import { dayTabs, initialTabKey, itemsForTab, newItemDate, type DayTab } from '../schedule/days.ts'
 import { outOfOrderTimes, slotAt } from '../schedule/order.ts'
 import { neighborTabKey } from '../schedule/swipe.ts'
 import { koreanDay, scheduleNotice } from '../schedule/notice.ts'
@@ -26,9 +26,10 @@ import { ROW_ACTIONS_PX } from '../schedule/rowSwipe.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { useLongPressDrag } from '../ui/useLongPressDrag.ts'
 import { DAY_DROP, nearestChip } from '../schedule/dayDrop.ts'
-import { showToast } from '../ui/toast.ts'
+import { currentToast, showToast } from '../ui/toast.ts'
+import { SCHEDULE_GUIDE_MS, scheduleGuide } from '../schedule/guide.ts'
 import { PinnedHero } from '../ui/stickyHero.tsx'
-import { DayMap, useDayMapOpen } from './DayMap.tsx'
+import { DayMap } from './DayMap.tsx'
 import { expenseLabel, ExpenseRow, totalText } from './expenseParts.tsx'
 import NoticeDialog from './NoticeDialog.tsx'
 import { TripHeader, useTrip } from './TripShell.tsx'
@@ -42,7 +43,11 @@ function dayHeading(tab: DayTab, trip: Parameters<typeof dayOfTrip>[0]): { title
   return { title: `${formatMonthDay(date)} ${weekdayKo(date)}`, sub: day === null ? '' : `Day ${day}` }
 }
 
-function RouteLinks({ items }: { items: ScheduleItem[] }): React.JSX.Element | null {
+/**
+ * 구글 지도 '동선 열기'(D-78). 생각보다 쓸모가 적어 화면에서 뺐다(D-137) — 구글 지도 연계는 서비스화 때 다시 본다.
+ * 그때 되살릴 수 있게 코드는 남긴다(지금은 아무 데서도 그리지 않는다)
+ */
+export function RouteLinks({ items }: { items: ScheduleItem[] }): React.JSX.Element | null {
   const urls = routeUrls(items)
   if (urls.length === 0) return null
   const count = routeStopCount(items)
@@ -92,7 +97,7 @@ export function ItemRow({
   dropSide: 'before' | 'after' | undefined
   /** 앞선 일정보다 이른 시간 — 순서는 끌기가 정하고 시간은 표시만 하므로 흐리게 보인다 */
   timeOff: boolean
-  /** 하루 지도를 펼쳤을 때 이 일정의 핀 번호. 위치가 없거나 지도를 접었으면 undefined */
+  /** 하루 지도에서 이 일정의 핀 번호. 위치가 없으면 undefined */
   pinNumber: number | undefined
   /** 위치(좌표)가 있는 일정이면 일정을 누를 때 앱 안 하루 지도에서 이 핀을 보인다(D-73·78). 없으면 누르면 편집으로 간다 */
   onShowOnMap: (() => void) | undefined
@@ -178,33 +183,21 @@ export function ItemRow({
 }
 
 /**
- * 날짜 제목 양옆 앞날·다음 날 화살표(D-124). 목록이 줄로 꽉 차 밀 자리가 없을 때도 한 번 눌러 넘긴다.
- * 넘길 날이 없거나 옆 날 미리보기(onPick undefined)면 자리만 차지해 제목이 같은 곳에 선다
+ * 일정 목록 위 한 줄 — 이날 지출 합계와, 기간 밖 칩이면 그 까닭. 날짜 제목은 위 날짜 칩과 겹쳐 뺐다(D-137).
+ * 보일 것이 없으면 그리지 않는다
  */
-function DayStep({
-  step,
-  target,
-  tabs,
-  onPick,
-}: {
-  step: -1 | 1
-  target: string | null
-  tabs: readonly DayTab[]
-  onPick: ((key: string) => void) | undefined
-}): React.JSX.Element {
-  const icon = step === -1 ? 'back' : 'forward'
-  const label = tabs.find((t) => t.key === target)?.label
-  if (target === null || label === undefined || onPick === undefined) {
-    return (
-      <span className="day-step" aria-hidden="true" data-empty={label === undefined || undefined}>
-        <Icon name={icon} size={18} />
-      </span>
-    )
-  }
+function DaySummary({ tab, total }: { tab: DayTab; total: string | null }): React.JSX.Element | null {
+  const note = tab.key === 'outside' ? '여행 날짜를 바꾸면서 기간 밖으로 밀려난 일정이에요' : null
+  if (note === null && total === null) return null
   return (
-    <button type="button" className="day-step" onClick={() => onPick(target)} aria-label={`${step === -1 ? '앞날' : '다음 날'} ${label}로`}>
-      <Icon name={icon} size={18} />
-    </button>
+    <div className="day-summary">
+      {note !== null && <span className="day-summary-note">{note}</span>}
+      {total !== null && (
+        <span className="day-total num" aria-label={`이날 지출 ${total}`}>
+          {total}
+        </span>
+      )}
+    </div>
   )
 }
 
@@ -220,7 +213,6 @@ export function DayPeek({
   expenses,
   categories,
   trip,
-  mapOpen,
 }: {
   side: 'prev' | 'next'
   tab: DayTab
@@ -229,43 +221,25 @@ export function DayPeek({
   expenses: readonly Expense[]
   categories: ReadonlyMap<string, Category>
   trip: Parameters<typeof dayOfTrip>[0] & { id: string; homeCurrency: CurrencyCode }
-  mapOpen: boolean
 }): React.JSX.Element {
   const dayItems = itemsForTab(tab, tabs, items)
-  const heading = dayHeading(tab, trip)
   const spending = daySpending(tab, tabs, dayItems, items, expenses)
   const { stops, missing } = mapStops(dayItems)
   const pinNumbers = new Map(stops.map((s) => [s.id, s.number] as const))
   const timesOff = outOfOrderTimes(dayItems)
   return (
     <div className={`day-peek day-peek-${side}`} aria-hidden="true" inert>
-      <div className="day-heading">
-        <DayStep step={-1} target={neighborTabKey(tabs, tab.key, -1)} tabs={tabs} onPick={undefined} />
-        <h2 className="day-title">
-          {heading.title} {heading.sub !== '' && <span className="day-sub">{heading.sub}</span>}
-        </h2>
-        <DayStep step={1} target={neighborTabKey(tabs, tab.key, 1)} tabs={tabs} onPick={undefined} />
-        {spending.total.count > 0 && <span className="day-total num">{totalText(spending.total, trip.homeCurrency)}</span>}
-      </div>
-      {dayItems.length > 0 && (
+      <DaySummary tab={tab} total={spending.total.count > 0 ? totalText(spending.total, trip.homeCurrency) : null} />
+      {stops.length > 0 && (
         <div className="day-map">
-          <div className="day-map-head">
-            <span className="day-map-toggle">
-              <Icon name="map" size={18} />
-              <span>지도{stops.length > 0 ? ` · ${stops.length}곳` : ''}</span>
-              <Icon name={mapOpen ? 'up' : 'down'} size={16} />
-            </span>
-            <RouteLinks items={dayItems} />
-          </div>
-          {mapOpen && (stops.length === 0 ? <p className="field-hint">위치가 있는 일정이 없어요. 일정을 눌러 '위치 찾기'로 넣으면 여기에 보여요.</p> : <div className="day-map-box" />)}
-          {mapOpen && missing.length > 0 && (
+          <div className="day-map-box" />
+          {missing.length > 0 && (
             <p className="day-map-missing">
               위치 없는 일정 {missing.length}곳: {missing.map((item) => item.title).join(', ')}
             </p>
           )}
         </div>
       )}
-      {dayItems.length > 1 && <p className="timeline-hint">길게 눌러 끌면 순서를 바꿀 수 있어요</p>}
       {dayItems.length === 0 ? (
         <FriendSay>
           <p className="empty-text">이날 일정이 없어요.</p>
@@ -284,7 +258,7 @@ export function DayPeek({
               dropActive={false}
               dropSide={undefined}
               timeOff={timesOff.has(item.id)}
-              pinNumber={mapOpen ? pinNumbers.get(item.id) : undefined}
+              pinNumber={pinNumbers.get(item.id)}
               onShowOnMap={undefined}
               onDelete={undefined}
               dragProps={{}}
@@ -346,6 +320,9 @@ function PlacesLink({ tripId, date, count }: { tripId: string; date: string | un
     </Link>
   )
 }
+
+/** 안내 토스트를 이번 실행에서 이미 보였는지. 화면을 오갈 때마다 띄우면 성가셔 앱을 연 뒤 한 번만 */
+let guideShown = false
 
 export default function ScheduleScreen(): React.JSX.Element {
   const { trip } = useTrip()
@@ -470,14 +447,12 @@ export default function ScheduleScreen(): React.JSX.Element {
       .catch((e: unknown) => setDeleteError(`지우지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
   }
   const timesOff = outOfOrderTimes(dayItems)
-  // 하루 지도 — 좌표가 있는 일정을 화면 순서(D-55) 그대로 번호를 매긴다
-  const [mapOpen, setMapOpen] = useDayMapOpen()
+  // 하루 지도 — 좌표가 있는 일정을 화면 순서(D-55) 그대로 번호를 매긴다. 켜고 끄는 토글 없이 핀이 있으면 늘 보인다(D-137)
   const { stops, missing } = mapStops(dayItems)
   const pinNumbers = new Map(stops.map((s) => [s.id, s.number] as const))
   /** 목록의 지도 버튼으로 고른 핀. seq 는 같은 핀을 다시 눌러도 다시 옮기게 한다 */
   const [mapFocus, setMapFocus] = useState<MapFocus | null>(null)
   const showOnMap = (id: string): void => {
-    if (!mapOpen) setMapOpen(true)
     setMapFocus((f) => ({ id, seq: (f?.seq ?? 0) + 1 }))
   }
   // 놓으면 들어갈 자리를 선으로 보인다. 제자리로 돌아가는 자리면 선을 그리지 않는다
@@ -522,7 +497,15 @@ export default function ScheduleScreen(): React.JSX.Element {
     row.scrollTo({ left: Math.max(0, left), behavior: firstTabScroll.current ? 'auto' : 'smooth' })
     firstTabScroll.current = false
   }, [activeKey, tabs.length])
-  const newDate = active !== null && active.dates.length > 0 ? (active.key === 'prep' ? active.dates.at(-1)! : active.dates[0]!) : trip.startDate
+  const newDate = newItemDate(trip, tabs, activeKey, todayIso())
+  // 끌기·밀기 안내는 목록 위 글 대신 토스트로 잠깐 보인다(D-137). 앱을 연 뒤 일정이 있는 날을 처음 볼 때 한 번.
+  // 다른 알림(저장·되돌리기)이 떠 있으면 그 알림을 덮지 않고 다음 기회로 미룬다
+  const guideText = state.status === 'ready' ? scheduleGuide(dayItems.length, tabs.length) : null
+  useEffect(() => {
+    if (guideText === null || guideShown || currentToast() !== null) return
+    guideShown = true
+    showToast(guideText, undefined, SCHEDULE_GUIDE_MS)
+  }, [guideText])
 
   return (
     <>
@@ -577,35 +560,12 @@ export default function ScheduleScreen(): React.JSX.Element {
             const key = side === 'prev' ? prevKey : nextKey
             const tab = tabs.find((t) => t.key === key)
             return tab === undefined ? null : (
-              <DayPeek key={side} side={side} tab={tab} tabs={tabs} items={items} expenses={state.data.expenses} categories={categories} trip={trip} mapOpen={mapOpen} />
+              <DayPeek key={side} side={side} tab={tab} tabs={tabs} items={items} expenses={state.data.expenses} categories={categories} trip={trip} />
             )
           })}
           <section aria-label={heading.title}>
-            <div className="day-heading">
-              <DayStep step={-1} target={prevKey} tabs={tabs} onPick={pickDay} />
-              <h2 className="day-title">
-                {heading.title} {heading.sub !== '' && <span className="day-sub">{heading.sub}</span>}
-              </h2>
-              <DayStep step={1} target={nextKey} tabs={tabs} onPick={pickDay} />
-              {spending !== null && spending.total.count > 0 && (
-                <span className="day-total num" aria-label={`이날 지출 ${totalText(spending.total, trip.homeCurrency)}`}>
-                  {totalText(spending.total, trip.homeCurrency)}
-                </span>
-              )}
-            </div>
-            {dayItems.length > 0 && (
-              <DayMap stops={stops} missing={missing} tripId={trip.id} open={mapOpen} onToggle={setMapOpen} focus={mapFocus} aside={<RouteLinks items={dayItems} />} />
-            )}
-            {dayItems.length > 0 && (
-              <p className="timeline-hint">
-                {dayItems.length > 1
-                  ? '일정 이름을 길게 눌러 끌면 순서가 바뀌고, 위 날짜에 놓으면 그날로 옮겨요. '
-                  : tabs.length > 1
-                    ? '일정 이름을 길게 눌러 끌어 위 날짜에 놓으면 그날로 옮겨요. '
-                    : ''}
-                일정을 왼쪽으로 밀면 수정·삭제가 나와요
-              </p>
-            )}
+            <DaySummary tab={active!} total={spending !== null && spending.total.count > 0 ? totalText(spending.total, trip.homeCurrency) : null} />
+            {stops.length > 0 && <DayMap stops={stops} missing={missing} tripId={trip.id} focus={mapFocus} />}
             {dayItems.length === 0 ? (
               <FriendSay>
                 <p className="empty-text">이날 일정이 없어요.</p>
@@ -624,7 +584,7 @@ export default function ScheduleScreen(): React.JSX.Element {
                     dropActive={drag?.over === item.id}
                     dropSide={dropSide(item)}
                     timeOff={timesOff.has(item.id)}
-                    pinNumber={mapOpen ? pinNumbers.get(item.id) : undefined}
+                    pinNumber={pinNumbers.get(item.id)}
                     onShowOnMap={pinNumbers.has(item.id) ? () => showOnMap(item.id) : undefined}
                     onDelete={() => removeItem(item)}
                     dragProps={bindItem(item)}

@@ -1,5 +1,5 @@
 // S4 일정 편집 — 날짜, 시작·종료 시간(앱 안 휠, D-96), 이름, 장소, 위치(좌표), 메모. 장소가 있으면 '지도에서 보기'로 구글 지도를 연다. 이 여행에서 쓴 위치를 불러올 수 있다 (F-03·27, v1-2, D-80).
-// 같은 화면이 날짜·시간 없이 '가고 싶은 곳'을 고치고, 모아 둔 장소를 일정으로 옮긴다 (D-133)
+// 같은 화면이 날짜·시간 없이 '가고 싶은 곳'을 고치고, 모아 둔 장소를 일정으로 옮긴다 (D-133). 새 일정이면 위에 가고 싶은 곳을 칩으로 보여 골라 채운다 (D-137)
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { openTripCountDB } from '../db/index.ts'
@@ -10,6 +10,8 @@ import { areaView, countryView, searchArea, tripPoints } from '../map/route.ts'
 import { parseMapPaste } from '../map/queryVariants.ts'
 import { placeSearchUrl } from '../maps.ts'
 import { defaultClock } from '../schedule/clock.ts'
+import { dayTabs, newItemDate } from '../schedule/days.ts'
+import { todayIso } from '../trip/dates.ts'
 import { knownPlaces } from '../schedule/copy.ts'
 import { clearTime, formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
 import { formToPlace, placeToForm, placeToScheduleForm, validatePlaceForm } from '../schedule/savedPlace.ts'
@@ -49,13 +51,37 @@ function initialForm(mode: Mode, defaultDate: string): ScheduleForm {
   return mode.fromPlace !== null ? placeToScheduleForm(mode.fromPlace, defaultDate) : blank
 }
 
-function Editor({ mode, defaultDate, items }: { mode: Mode; defaultDate: string; items: readonly ScheduleItem[] }): React.JSX.Element {
+function Editor({
+  mode,
+  defaultDate,
+  items,
+  places = [],
+}: {
+  mode: Mode
+  defaultDate: string
+  items: readonly ScheduleItem[]
+  /** 새 일정 화면 위에 칩으로 보일 가고 싶은 곳(D-137). 고르면 그 장소에서 옮겨 오는 일정이 된다 */
+  places?: readonly SavedPlace[]
+}): React.JSX.Element {
   const { trip } = useTrip()
   const navigate = useNavigate()
   const isPlace = mode.kind === 'place'
   const existing = mode.kind === 'schedule' ? mode.existing : null
-  const fromPlace = mode.kind === 'schedule' ? mode.fromPlace : null
+  /** 모음 화면 '일정에 넣기'로 왔으면 그 장소. 새 일정 화면 위 칩으로 고른 장소도 여기 든다(D-137) */
+  const [picked, setPicked] = useState<SavedPlace | null>(mode.kind === 'schedule' ? mode.fromPlace : null)
+  const fromPlace = picked
+  /** 뒤로 가기는 들어온 길을 따른다 — 칩으로 골랐어도 일정 화면에서 왔으면 일정 화면으로 */
+  const cameFromPlaces = mode.kind === 'schedule' && mode.fromPlace !== null
   const [form, setForm] = useState<ScheduleForm>(() => initialForm(mode, defaultDate))
+  // 칩으로 장소를 고르면 이름·장소·위치·메모를 채운다. 적어 둔 날짜·시간은 그대로 (D-137)
+  const pickPlace = (p: SavedPlace): void => {
+    setPicked(p)
+    setForm((f) => ({ ...f, ...placeToForm(p) }))
+  }
+  const unpickPlace = (): void => {
+    setPicked(null)
+    setForm((f) => ({ ...f, title: '', place: '', memo: '', coords: null }))
+  }
   const [errors, setErrors] = useState<ScheduleFormErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -66,7 +92,7 @@ function Editor({ mode, defaultDate, items }: { mode: Mode; defaultDate: string;
   }
   // 장소 모음은 일정 화면에서 보던 날을 들고 다닌다 — 일정에 넣을 때 그날로 연다
   const placesPath = `/trips/${trip.id}/schedule/places${defaultDate === '' ? '' : `?date=${defaultDate}`}`
-  const back = useBack(isPlace || fromPlace !== null ? placesPath : `/trips/${trip.id}/schedule?day=${existing?.date ?? defaultDate}`)
+  const back = useBack(isPlace || cameFromPlaces ? placesPath : `/trips/${trip.id}/schedule?day=${existing?.date ?? defaultDate}`)
   const nearby = tripPoints(items, form.date, existing?.id ?? null)
   /** 장소 칸에 지도 주소를 붙였을 때 한 줄 안내 (D-130) */
   const [pasteNote, setPasteNote] = useState<string | null>(null)
@@ -160,6 +186,28 @@ function Editor({ mode, defaultDate, items }: { mode: Mode; defaultDate: string;
       </PinnedHero>
 
       <main className="screen-body form">
+        {/* 새 일정이면 모아 둔 가고 싶은 곳을 칩으로 보여 바로 고른다. 모음 화면에서 고르고 온 경우엔 보이지 않는다 (D-137) */}
+        {mode.kind === 'schedule' && existing === null && !cameFromPlaces && places.length > 0 && (
+          <div className="field place-pick">
+            <span className="field-label">가고 싶은 곳에서 고르기</span>
+            {picked === null ? (
+              <div className="chip-row">
+                {places.map((p) => (
+                  <button key={p.id} type="button" className="route-chip" onClick={() => pickPlace(p)}>
+                    <Icon name="star" size={16} /> {p.title}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="field-hint place-pick-note" role="status">
+                '{picked.title}'을 가져왔어요. 넣으면 가고 싶은 곳에서 빠져요.{' '}
+                <button type="button" className="text-button" onClick={unpickPlace}>
+                  다시 고르기
+                </button>
+              </p>
+            )}
+          </div>
+        )}
         <label className="field">
           <span className="field-label">{isPlace ? '장소 이름' : '일정 이름'}</span>
           <input
@@ -167,7 +215,8 @@ function Editor({ mode, defaultDate, items }: { mode: Mode; defaultDate: string;
             onChange={(e) => set('title', e.target.value)}
             placeholder={isPlace ? '포트타워 야경' : '점심 · 도톤보리'}
             maxLength={60}
-            autoFocus={mode.existing === null && fromPlace === null}
+            // 고를 장소 칩이 있으면 자판이 칩을 가리지 않게 이름 칸에 바로 들어가지 않는다
+            autoFocus={mode.existing === null && fromPlace === null && places.length === 0}
             {...described('title')}
           />
           <FieldError id="err-title" text={errors.title} />
@@ -314,8 +363,9 @@ export default function ScheduleFormScreen(): React.JSX.Element {
   const { itemId } = useParams()
   const [params] = useSearchParams()
   const from = params.get('from')
+  // 새 일정이면 가고 싶은 곳을 늘 읽어 위에 칩으로 보인다(D-137)
   const [state] = useLoad(
-    async (db) => ({ items: await listScheduleItems(db, trip.id), places: from === null ? [] : await listPlaces(db, trip.id) }),
+    async (db) => ({ items: await listScheduleItems(db, trip.id), places: itemId === undefined ? await listPlaces(db, trip.id) : [] }),
     [trip.id, itemId, from],
   )
 
@@ -332,13 +382,15 @@ export default function ScheduleFormScreen(): React.JSX.Element {
   }
   // 모아 둔 장소에서 왔다(D-133). 그사이 동행자가 넣거나 지웠으면 빈 새 일정으로 연다
   const fromPlace = itemId === undefined && from !== null ? (state.data.places.find((p) => p.id === from) ?? null) : null
-  const asked = params.get('date')
+  // 날짜를 주면 그날, + 메뉴에서 왔으면 보던 날짜 칩(day)의 날, 둘 다 없으면 일정 탭이 처음 여는 날 (D-137)
+  const asked = params.get('date') ?? newItemDate(trip, dayTabs(trip, state.data.items), params.get('day'), todayIso())
   return (
     <Editor
       key={itemId ?? from ?? 'new'}
       mode={{ kind: 'schedule', existing, fromPlace }}
-      defaultDate={asked ?? trip.startDate ?? ''}
+      defaultDate={asked ?? ''}
       items={state.data.items}
+      places={existing === null && fromPlace === null ? state.data.places : []}
     />
   )
 }

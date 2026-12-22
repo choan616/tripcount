@@ -858,6 +858,11 @@
 .day-track {
   position: relative;
 }
+/* 날짜 제목을 뺀 자리(D-137) — 붙은 머리와 첫 줄(합계·지도·일정) 사이를 띄운다 */
+.day-track > section,
+.day-peek {
+  padding-top: 14px;
+}
 .day-peek {
   position: absolute;
   top: 0;
@@ -913,28 +918,20 @@
   margin-left: auto;
   padding-left: 8px;
 }
-/* 날짜 제목 양옆 앞날·다음 날 화살표(D-124). 넘길 날이 없으면 자리만 남긴다 */
-.day-step {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 36px;
-  border: 0;
-  padding: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--ink);
+/* 일정 목록 위 한 줄 — 이날 지출 합계(오른쪽)와 기간 밖 까닭(왼쪽). 날짜 제목은 칩과 겹쳐 뺐다 (D-137) */
+.day-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 0 4px;
 }
-.day-step:first-child {
-  margin-left: -8px;
+.day-summary > .day-total {
+  margin-left: auto;
 }
-span.day-step {
+.day-summary-note {
+  font-size: var(--size-sub);
   color: var(--ink-sub);
-}
-.day-step[data-empty] {
-  visibility: hidden;
 }
 .day-title {
   margin: 0;
@@ -2010,6 +2007,31 @@ body:has(.has-fab):has(.update-banner) .toast-region {
 .fab-fan:not(.is-open) .fan-2 {
   transition-delay: 40ms;
 }
+/* 일정 탭은 맨 앞(왼쪽)에 '일정'을 더해 넷 — 반지름을 늘려 180°·150°·120°·90° 에 둔다. 56px 동그라미끼리 겹치지 않는다 (D-137) */
+.fab-fan.fan-four {
+  --fan-r: 124px;
+}
+.fab-fan.fan-four.is-open .fan-0 {
+  transform: translate(calc(var(--fan-r) * -1), 0) scale(1);
+}
+.fab-fan.fan-four.is-open .fan-1 {
+  transform: translate(calc(var(--fan-r) * -0.866), calc(var(--fan-r) * -0.5)) scale(1);
+  transition-delay: 40ms;
+}
+.fab-fan.fan-four.is-open .fan-2 {
+  transform: translate(calc(var(--fan-r) * -0.5), calc(var(--fan-r) * -0.866)) scale(1);
+  transition-delay: 80ms;
+}
+.fab-fan.fan-four.is-open .fan-3 {
+  transform: translate(0, calc(var(--fan-r) * -1)) scale(1);
+  transition-delay: 120ms;
+}
+.fab-fan.fan-four:not(.is-open) .fan-0 {
+  transition-delay: 120ms;
+}
+.fab-fan.fan-four:not(.is-open) .fan-1 {
+  transition-delay: 80ms;
+}
 /* + 를 45° 돌려 × 로 */
 .fab svg {
   transition: transform var(--dur) var(--ease);
@@ -2257,11 +2279,6 @@ button.fab {
 }
 .timeline-time[data-off] {
   opacity: 0.45;
-}
-.timeline-hint {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--ink-sub);
 }
 /* 끌고 온 일정을 놓을 날짜 칩 */
 .day-tab[data-drop-active] {
@@ -2983,36 +3000,9 @@ button.notice-link {
 }
 
 .day-map {
-  margin: 6px 0 8px;
+  margin: 0 0 8px;
   /* 목록에서 일정을 눌러 카드를 화면에 들일 때 붙은 머리(D-110, #root scroll-padding-top) 아래 조금 띄워 멈춘다 */
   scroll-margin-top: 8px;
-}
-/* 지도 접기 버튼과 구글 지도 '동선 열기'를 한 줄에(D-78) */
-.day-map-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-}
-.day-map-head .chip-row {
-  margin: 0;
-}
-/* 동선 칩이 둘 이상이면 아랫줄로 내려가 지도 위 선에 붙었다 — 지도와 띄운다 */
-.day-map-head + .day-map-box {
-  margin-top: 10px;
-}
-.day-map-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--tap);
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--info);
-  font-size: var(--size-sub);
-  font-weight: 600;
 }
 /* 가로는 화면 끝까지(본문 좌우 여백만큼 밖으로), 평소엔 낮게 두고 '크게 보기'로 키운다 */
 /* isolation: 지도 안 MapLibre 층(두 손가락 안내 막 z-index 99999, 단추 2)을 이 상자 안에 가둔다.
@@ -3044,9 +3034,6 @@ button.notice-link {
   font-size: 13px;
   font-weight: 600;
   box-shadow: 0 1px 4px rgba(var(--shadow-rgb), 0.15);
-}
-.day-map .field-hint {
-  margin: 0;
 }
 .day-map-missing {
   margin: 8px 0 0;
@@ -3680,6 +3667,18 @@ input[readonly][inputmode='none'] {
 /* 공통 .field-hint 의 -8px 이 머리에 글자를 붙여서, 입력 화면(.form)처럼 머리에서 16px 띄운다(D-136) */
 .field-hint.saved-place-hint {
   margin: 8px 0 0;
+}
+/* 새 일정 화면 위 가고 싶은 곳 칩 (D-137) */
+.place-pick .chip-row {
+  margin: 2px 0 0;
+}
+.place-pick-note {
+  margin: 0;
+}
+.place-pick-note .text-button {
+  display: inline;
+  min-height: 0;
+  padding: 0;
 }
 .saved-place-list {
   margin: 4px 0 0;

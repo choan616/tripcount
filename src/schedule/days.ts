@@ -68,3 +68,13 @@ export function initialTabKey(tabs: readonly DayTab[], today: IsoDate): DayTabKe
   const firstDay = tabs.find((t) => t.key !== 'prep' && t.key !== 'outside')
   return (firstDay ?? tabs[0])?.key ?? null
 }
+
+/**
+ * 새 일정의 기본 날짜 — 고른 칩(없으면 처음 열 칩)이 하루짜리면 그날, 준비 칩이면 준비 마지막 날,
+ * 기간 밖 칩이거나 칩이 없으면 첫 여행일. 일정 탭 아래 '일정 추가'와 + 메뉴의 '일정'이 같은 날로 연다
+ */
+export function newItemDate(trip: Pick<Trip, 'startDate'>, tabs: readonly DayTab[], key: string | null, today: IsoDate): IsoDate | undefined {
+  const picked = tabs.find((t) => t.key === key) ?? tabs.find((t) => t.key === initialTabKey(tabs, today))
+  if (picked === undefined || picked.dates.length === 0) return trip.startDate
+  return picked.key === 'prep' ? picked.dates.at(-1) : picked.dates[0]
+}

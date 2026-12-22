@@ -1,4 +1,4 @@
-// 여행 안 화면의 틀 — 여행을 읽어 하위 탭(일정·지출·결산·준비물)에 넘기고, 아래 탭 막대와 지출 추가 메뉴(영수증 찍기·앨범·직접 입력)를 그린다
+// 여행 안 화면의 틀 — 여행을 읽어 하위 탭(일정·지출·결산·준비물)에 넘기고, 아래 탭 막대와 추가 메뉴(일정 탭이면 일정 추가, 영수증 찍기·앨범·직접 입력)를 그린다
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { isConnected } from '../backup/drive.ts'
@@ -92,6 +92,8 @@ export default function TripShell(): React.JSX.Element {
   const editingExpense = useMatch('/trips/:tripId/expenses/:expenseId') !== null
   // S7 영수증 확인도 아래에 저장 버튼이 있다
   const reviewing = useMatch('/trips/:tripId/receipts') !== null
+  // 일정 탭에서는 + 메뉴 맨 앞에 '일정 추가'를 더한다 (D-137)
+  const onSchedule = useMatch('/trips/:tripId/schedule') !== null
   const editing = editingSchedule || editingExpense || reviewing
   // + 메뉴 '직접 입력'은 지금 화면 위에 시트로 연다. 같은 주소에 기록(state)만 하나 쌓아 뒤로 가기로 닫힌다 (D-95)
   const location = useLocation()
@@ -149,6 +151,11 @@ export default function TripShell(): React.JSX.Element {
     setMenuOpen(false)
     void navigate({ pathname: location.pathname, search: location.search }, { state: { entrySheet: { date: day ?? undefined } } })
   }
+  // 일정 추가 — 보던 날짜 칩(day)을 들고 가 편집 화면이 그날로 연다. 칩을 안 골랐으면 편집 화면이 처음 열 칩의 날로 정한다
+  const openSchedule = (): void => {
+    setMenuOpen(false)
+    void navigate(`/trips/${tripId}/schedule/new${day === null ? '' : `?day=${encodeURIComponent(day)}`}`)
+  }
   const closeEntry = useCallback(() => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
     if (idx > 0) void navigate(-1)
@@ -180,9 +187,15 @@ export default function TripShell(): React.JSX.Element {
     <div className={editing ? 'screen' : 'screen has-fab'}>
       <Outlet context={context} />
       {!editing && <div className={menuOpen ? 'fab-scrim is-open' : 'fab-scrim'} onClick={() => setMenuOpen(false)} aria-hidden="true" />}
-      {/* 부채꼴 메뉴 — 추가 버튼 둘레 사분원에 동그라미 셋이 차례로 펼쳐진다. 이름은 동그라미 안 작은 글자로만 (D-93) */}
+      {/* 부채꼴 메뉴 — 추가 버튼 둘레 사분원에 동그라미 셋(일정 탭은 넷)이 차례로 펼쳐진다. 이름은 동그라미 안 작은 글자로만 (D-93·137) */}
       {!editing && (
-        <div className={menuOpen ? 'fab-fan is-open' : 'fab-fan'} role="menu" aria-label="지출 추가" inert={!menuOpen}>
+        <div className={`fab-fan${onSchedule ? ' fan-four' : ''}${menuOpen ? ' is-open' : ''}`} role="menu" aria-label={onSchedule ? '추가' : '지출 추가'} inert={!menuOpen}>
+          {onSchedule && (
+            <button type="button" className="fan-item fan-0" role="menuitem" aria-label="일정 추가" onClick={openSchedule}>
+              <Icon name="calendar" />
+              <span className="fan-label" aria-hidden="true">일정</span>
+            </button>
+          )}
           <label className="fan-item fan-1" role="menuitem" aria-label="영수증 찍기">
             <Icon name="camera" />
             <span className="fan-label" aria-hidden="true">촬영</span>
@@ -200,7 +213,7 @@ export default function TripShell(): React.JSX.Element {
         </div>
       )}
       {!editing && (
-        <button type="button" className="fab" aria-label={menuOpen ? '메뉴 닫기' : '지출 추가'} aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
+        <button type="button" className="fab" aria-label={menuOpen ? '메뉴 닫기' : onSchedule ? '추가' : '지출 추가'} aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
           <Icon name="plus" size={24} />
         </button>
       )}
