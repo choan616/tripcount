@@ -1357,14 +1357,31 @@ body:has(.has-fab) .update-banner {
   justify-content: center;
   pointer-events: none;
 }
-body:has(.has-fab) .toast-region {
-  bottom: calc(152px + var(--safe-bottom));
-}
 body:has(.update-banner) .toast-region {
   bottom: calc(84px + 68px + var(--safe-bottom));
 }
-body:has(.has-fab):has(.update-banner) .toast-region {
-  bottom: calc(152px + 68px + var(--safe-bottom));
+/* + 버튼이 있는 화면은 알림을 버튼 위로 쌓지 않고 버튼 왼쪽 같은 줄에 둔다(D-139, choan '+ 버튼으로 시선을 끌고 겹치는 UI 로 낭비되는 공간을 줄이기').
+   알림 오른쪽 끝은 버튼 가운데까지 들어가 버튼(z-index 5) 뒤에 숨고, 버튼 뒤에서 오른쪽 → 왼쪽으로 미끄러져 나왔다가 버튼 쪽으로 들어간다.
+   새 버전 띠는 버튼 위 줄이라 겹치지 않는다 */
+body:has(.has-fab) .toast-region {
+  bottom: calc(84px + var(--safe-bottom));
+  right: calc(var(--app-x) + 20px + 28px);
+  z-index: 4;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 56px;
+}
+body:has(.has-fab) .toast {
+  /* 버튼에 가리는 28px 과 틈만큼 글자를 안쪽으로 */
+  padding-right: calc(18px + 28px + 4px);
+  text-align: left;
+  animation-name: toast-in-fab;
+}
+body:has(.has-fab) .toast-action {
+  padding-right: calc(6px + 28px + 4px);
+}
+body:has(.has-fab) .toast-leaving {
+  animation-name: toast-out-fab;
 }
 .toast {
   max-width: 100%;
@@ -1430,6 +1447,18 @@ body:has(.has-fab):has(.update-banner) .toast-region {
   to {
     opacity: 0;
     transform: translateY(12px);
+  }
+}
+@keyframes toast-in-fab {
+  from {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+}
+@keyframes toast-out-fab {
+  to {
+    opacity: 0;
+    transform: translateX(56px);
   }
 }
 
