@@ -500,7 +500,9 @@ export default function ScheduleScreen(): React.JSX.Element {
   const newDate = newItemDate(trip, tabs, activeKey, todayIso())
   // 끌기·밀기 안내는 목록 위 글 대신 토스트로 잠깐 보인다(D-137). 앱을 연 뒤 일정이 있는 날을 처음 볼 때 한 번.
   // 다른 알림(저장·되돌리기)이 떠 있으면 그 알림을 덮지 않고 다음 기회로 미룬다
-  const guideText = state.status === 'ready' ? scheduleGuide(dayItems.length, tabs.length) : null
+  // 준비 칩은 일정과 성격이 달라 밀어서 수정·삭제와 아래 버튼 줄을 두지 않는다(D-140). 줄을 누르면 고치고, 새 준비 일정은 + 메뉴 '일정'으로
+  const isPrep = active?.key === 'prep'
+  const guideText = state.status === 'ready' && !isPrep ? scheduleGuide(dayItems.length, tabs.length) : null
   useEffect(() => {
     if (guideText === null || guideShown || currentToast() !== null) return
     guideShown = true
@@ -568,7 +570,7 @@ export default function ScheduleScreen(): React.JSX.Element {
             {stops.length > 0 && <DayMap stops={stops} missing={missing} tripId={trip.id} focus={mapFocus} />}
             {dayItems.length === 0 ? (
               <FriendSay>
-                <p className="empty-text">이날 일정이 없어요.</p>
+                <p className="empty-text">{isPrep ? '준비 기간 일정이 없어요. + 메뉴의 일정으로 넣어요.' : '이날 일정이 없어요.'}</p>
               </FriendSay>
             ) : (
               <ul className="timeline" ref={timelineRef}>
@@ -585,11 +587,12 @@ export default function ScheduleScreen(): React.JSX.Element {
                     dropSide={dropSide(item)}
                     timeOff={timesOff.has(item.id)}
                     pinNumber={pinNumbers.get(item.id)}
-                    onShowOnMap={pinNumbers.has(item.id) ? () => showOnMap(item.id) : undefined}
-                    onDelete={() => removeItem(item)}
+                    // 준비 칩은 밀어서 수정이 없어 누르면 늘 고치기로 간다(D-140)
+                    onShowOnMap={!isPrep && pinNumbers.has(item.id) ? () => showOnMap(item.id) : undefined}
+                    onDelete={isPrep ? undefined : () => removeItem(item)}
                     dragProps={bindItem(item)}
-                    swipeProps={rowSwipe.bind(item.id)}
-                    onRevealActions={() => rowSwipe.setOpenId(item.id)}
+                    swipeProps={isPrep ? undefined : rowSwipe.bind(item.id)}
+                    onRevealActions={isPrep ? undefined : () => rowSwipe.setOpenId(item.id)}
                   />
                 ))}
               </ul>
@@ -624,6 +627,7 @@ export default function ScheduleScreen(): React.JSX.Element {
                 일정에 붙이지 못했어요. {moveError}
               </div>
             )}
+            {!isPrep && (
             <div className="day-actions">
               {newDate !== undefined && (
                 <Link to={`/trips/${trip.id}/schedule/new?date=${newDate}`} className="text-button add-item">
@@ -640,6 +644,7 @@ export default function ScheduleScreen(): React.JSX.Element {
                 </button>
               )}
             </div>
+            )}
           </section>
           </div>
         )}
