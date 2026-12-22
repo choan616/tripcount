@@ -1372,13 +1372,34 @@ body:has(.has-fab) .toast-region {
   min-height: 56px;
 }
 body:has(.has-fab) .toast {
-  /* 버튼에 가리는 28px 과 틈만큼 글자를 안쪽으로 */
-  padding-right: calc(18px + 28px + 4px);
+  /* + 버튼과 같은 높이 56px·둥근 끝의 한 줄(D-141, choan '+ 버튼과 딱 맞으면'). 넘치는 글은 줄임표.
+     버튼에 가리는 28px 과 틈만큼 글자를 안쪽으로 */
+  display: flex;
+  align-items: center;
+  height: 56px;
+  min-height: 0;
+  padding: 0 calc(18px + 28px + 4px) 0 20px;
+  border-radius: 28px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: left;
   animation-name: toast-in-fab;
 }
+body:has(.has-fab) .toast:not(.toast-action) {
+  display: block;
+  line-height: 56px;
+}
+body:has(.has-fab) .toast-guide {
+  line-height: 54px;
+}
 body:has(.has-fab) .toast-action {
-  padding-right: calc(6px + 28px + 4px);
+  padding: 0 calc(6px + 28px + 4px) 0 20px;
+}
+body:has(.has-fab) .toast-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 body:has(.has-fab) .toast-leaving {
   animation-name: toast-out-fab;
