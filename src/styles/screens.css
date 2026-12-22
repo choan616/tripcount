@@ -1379,6 +1379,16 @@ body:has(.has-fab):has(.update-banner) .toast-region {
 .toast-leaving {
   animation: toast-out var(--dur) var(--ease) both;
 }
+/* 사용 안내 알림(일정 탭 끌기·밀기) — 저장 알림보다 가볍게 흰 바탕·옅은 선·보조 글자 (D-138) */
+.toast-guide {
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink-sub);
+  font-size: var(--size-sub);
+  font-weight: 500;
+  line-height: 1.45;
+  box-shadow: 0 2px 10px rgba(var(--shadow-rgb), 0.08);
+}
 /* 되돌리기 버튼이 달린 알림 — 글은 왼쪽, 버튼은 오른쪽 (D-119) */
 .toast-action {
   display: flex;
@@ -3686,32 +3696,14 @@ input[readonly][inputmode='none'] {
   min-height: 0;
   padding: 0;
 }
-/* 일정 편집 위치 칸 '찜한 장소'에서 고르는 아래 시트 — 자주 가는 곳·가고 싶은 곳 두 묶음 (D-138) */
-.saved-pick {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 var(--gutter) calc(16px + var(--safe-bottom));
-}
-.saved-pick .sheet-title {
-  margin: 0 0 4px;
-  font-size: 18px;
-  font-weight: 700;
-}
-.saved-pick-head {
-  margin: 14px 0 0;
-  font-size: var(--size-sub);
-  font-weight: 600;
-  color: var(--ink-sub);
-}
-button.saved-place-main {
-  display: block;
-  width: 100%;
+/* 찜한 장소 '고르기'(일정 편집에서 왔을 때)는 버튼이라 글자 버튼 모양으로 맞춘다 (D-138) */
+button.saved-place-add {
   border: 0;
   background: none;
-  text-align: left;
   font: inherit;
+  font-size: var(--size-sub);
+  font-weight: 600;
+  cursor: pointer;
 }
 /* 위치 칸의 기본 버튼 — 지도에서 고르기 (D-138) */
 .location-pick {

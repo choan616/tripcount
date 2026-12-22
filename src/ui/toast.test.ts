@@ -56,7 +56,8 @@ describe('저장 알림', () => {
   })
 
   it('보일 시간을 주면 그만큼 보인다(긴 안내 글)', () => {
-    showToast('긴 안내', undefined, TOAST_SHOW_MS * 2)
+    showToast('긴 안내', undefined, { ms: TOAST_SHOW_MS * 2, tone: 'guide' })
+    expect(currentToast()?.tone).toBe('guide')
     vi.advanceTimersByTime(TOAST_SHOW_MS)
     expect(currentToast()?.leaving).toBe(false)
     vi.advanceTimersByTime(TOAST_SHOW_MS)

@@ -258,15 +258,13 @@ export function LocationField({
   return (
     <div className="location-field">
       <span className="field-label">위치 (선택)</span>
-      {coords !== null ? (
+      {coords !== null && (
         <div className="location-set">
           <Icon name="map" size={18} />
           <span className="location-text">
             지도에 표시돼요 <span className="num location-coords">{formatCoords(coords)}</span>
           </span>
         </div>
-      ) : (
-        <p className="field-hint">위치를 넣으면 일정 탭 지도에 번호 핀으로 보여요.</p>
       )}
       {/* 위치는 지도에서 고르기가 기본이다(D-138). 검색·지금 위치·좌표 붙여넣기는 그 화면 안에 있다 */}
       <button type="button" className="secondary-button location-pick" onClick={() => setPicking(true)}>
@@ -284,7 +282,6 @@ export function LocationField({
           </button>
         )}
       </div>
-      {coords === null && <p className="field-hint">장소 칸에 구글 지도 주소를 붙여 넣으면 위치와 이름이 바로 들어가요. 좌표(34.68, 135.18)는 지도에서 고르기 검색 칸에 붙여 넣어요.</p>}
 
       {picking && (
         <MapPicker

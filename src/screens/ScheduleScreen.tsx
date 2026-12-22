@@ -504,7 +504,7 @@ export default function ScheduleScreen(): React.JSX.Element {
   useEffect(() => {
     if (guideText === null || guideShown || currentToast() !== null) return
     guideShown = true
-    showToast(guideText, undefined, SCHEDULE_GUIDE_MS)
+    showToast(guideText, undefined, { ms: SCHEDULE_GUIDE_MS, tone: 'guide' })
   }, [guideText])
 
   return (

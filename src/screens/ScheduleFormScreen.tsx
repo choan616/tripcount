@@ -1,7 +1,7 @@
 // S4 일정 편집 — 날짜, 시작·종료 시간(앱 안 휠, D-96), 이름, 장소, 위치(좌표), 메모. 장소가 있으면 '지도에서 보기'로 구글 지도를 연다. 이 여행에서 쓴 위치를 불러올 수 있다 (F-03·27, v1-2, D-80).
-// 같은 화면이 날짜·시간 없이 찜한 장소를 고치고, 모아 둔 장소를 일정으로 옮긴다 (D-133). 위치 칸 '찜한 장소'로 골라 채우고, 저장할 때 자주 가는 곳으로 찜할 수 있다 (D-138)
-import { useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+// 같은 화면이 날짜·시간 없이 찜한 장소를 고치고, 모아 둔 장소를 일정으로 옮긴다 (D-133). 위치 칸 '찜한 장소'로 그 페이지에 가서 골라 오고, 저장할 때 자주 가는 곳으로 찜할 수 있다 (D-138)
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { openTripCountDB } from '../db/index.ts'
 import { deletePlace, listPlaces, savePlace } from '../db/places.ts'
 import type { SavedPlace, ScheduleItem } from '../db/schema.ts'
@@ -13,8 +13,8 @@ import { defaultClock } from '../schedule/clock.ts'
 import { dayTabs, newItemDate } from '../schedule/days.ts'
 import { todayIso } from '../trip/dates.ts'
 import { clearTime, formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
-import { formToPlace, formToRepeatPlace, hasSameRepeat, pickIntoForm, placeToForm, placeToScheduleForm, splitPlaces, validatePlaceForm } from '../schedule/savedPlace.ts'
-import { BottomSheet } from '../ui/BottomSheet.tsx'
+import { formToPlace, formToRepeatPlace, hasSameRepeat, pickIntoForm, placeToForm, placeToScheduleForm, validatePlaceForm } from '../schedule/savedPlace.ts'
+import { clearPendingPick, peekPendingPick, readDraft, type ScheduleDraft } from '../schedule/pickReturn.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { askConfirm } from '../ui/confirm.ts'
 import { Icon } from '../ui/icons.tsx'
@@ -56,36 +56,49 @@ function Editor({
   defaultDate,
   items,
   places = [],
+  draft = null,
+  pickedNow = null,
 }: {
   mode: Mode
   defaultDate: string
   items: readonly ScheduleItem[]
-  /** 위치 칸 '찜한 장소'에서 고를 장소(D-138). 장소 편집 화면은 비운다 */
+  /** 찜한 장소(D-138) — 저장 때 같은 자주 가는 곳이 있는지 보고, 돌아온 고르기를 찾는다. 장소 편집 화면은 비운다 */
   places?: readonly SavedPlace[]
+  /** 찜한 장소 페이지로 떠나기 전 기록에 담아 둔 적던 내용 */
+  draft?: ScheduleDraft | null
+  /** 찜한 장소 페이지에서 방금 고르고 돌아온 장소 */
+  pickedNow?: SavedPlace | null
 }): React.JSX.Element {
   const { trip } = useTrip()
   const navigate = useNavigate()
   const isPlace = mode.kind === 'place'
   const existing = mode.kind === 'schedule' ? mode.existing : null
   /** 모음 화면 '일정에 넣기'로 왔으면 그 장소. 위치 칸 '찜한 장소'에서 고른 장소도 여기 든다(D-138) */
-  const [picked, setPicked] = useState<SavedPlace | null>(mode.kind === 'schedule' ? mode.fromPlace : null)
+  const [picked, setPicked] = useState<SavedPlace | null>(() => {
+    if (mode.kind !== 'schedule') return null
+    if (pickedNow !== null) return pickedNow
+    if (draft !== null) return places.find((p) => p.id === draft.pickedId) ?? null
+    return mode.fromPlace
+  })
   /** 저장하면 모음에서 뺄 장소 — 가고 싶은 곳만. 자주 가는 곳은 남는다(D-138) */
   const fromPlace = picked !== null && picked.repeat !== true ? picked : null
   /** 뒤로 가기·제목은 들어온 길을 따른다 — 찜한 장소에서 골랐어도 일정 화면에서 왔으면 일정 화면으로 */
   const cameFromPlaces = mode.kind === 'schedule' && mode.fromPlace !== null
-  const [form, setForm] = useState<ScheduleForm>(() => initialForm(mode, defaultDate))
-  const [savedOpen, setSavedOpen] = useState(false)
-  const [savedExpanded, setSavedExpanded] = useState(false)
-  // 찜한 장소를 고르면 장소·위치를 채우고, 일정 이름·메모는 비었을 때만 채운다. 날짜·시간은 그대로 (D-138)
-  const pickPlace = (p: SavedPlace): void => {
-    setPicked(p)
-    setForm((f) => pickIntoForm(f, p))
-    setSavedOpen(false)
-  }
+  // 찜한 장소에서 골라 돌아왔으면 적던 내용에 장소·위치를 채우고, 일정 이름·메모는 비었을 때만 채운다. 날짜·시간은 그대로 (D-138)
+  const [form, setForm] = useState<ScheduleForm>(() => {
+    const base = draft?.form ?? initialForm(mode, defaultDate)
+    return pickedNow !== null ? pickIntoForm(base, pickedNow) : base
+  })
   /** 일정을 저장하며 자주 가는 곳으로 찜하기(D-138). 장소 편집 화면에서는 이 장소가 자주 가는 곳인지 */
-  const [repeat, setRepeat] = useState(mode.kind === 'place' && mode.existing?.repeat === true)
+  const [repeat, setRepeat] = useState(draft?.repeat ?? (mode.kind === 'place' && mode.existing?.repeat === true))
   const pickedRepeat = picked?.repeat === true
-  const { repeat: repeatPlaces, wish: wishPlaces } = splitPlaces(places)
+  const location = useLocation()
+  // 찜한 장소 페이지로 간다. 돌아오면(고르기·뒤로) 이 기록에서 적던 내용을 다시 채운다 (D-138)
+  const openSaved = (): void => {
+    const keep: ScheduleDraft = { form, repeat, pickedId: picked?.id ?? null }
+    void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: { scheduleDraft: keep } })
+    void navigate(`/trips/${trip.id}/schedule/places?pick=1${form.date === '' ? '' : `&date=${form.date}`}`)
+  }
   const [errors, setErrors] = useState<ScheduleFormErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -254,7 +267,6 @@ function Editor({
                 </div>
               ))}
             </div>
-            <p className="field-hint">시간을 넣어 두면 나중에 그 시간대 영수증이 이 일정에 모여요.</p>
           </>
         )}
 
@@ -272,15 +284,15 @@ function Editor({
               e.preventDefault()
               if (got.kind === 'coords') {
                 setForm((f) => ({ ...f, coords: got.coords, place: got.name ?? f.place }))
-                setPasteNote(got.name === null ? `구글 지도 주소에서 위치를 넣었어요. 주소에 장소 이름이 없어 이름은 그대로예요. (받은 주소: ${got.url})` : '구글 지도 주소에서 위치를 넣었어요.')
+                setPasteNote(got.name === null ? `위치를 넣었어요. 장소 이름은 직접 적어 주세요. (받은 주소: ${got.url})` : '구글 지도 주소에서 위치를 넣었어요.')
               } else if (got.kind === 'noPlace') {
                 // 검색 화면 주소의 '@'는 보던 화면 가운데라 위치로 쓰지 않는다 (D-131)
                 if (got.name !== null) setForm((f) => ({ ...f, place: got.name ?? f.place }))
-                setPasteNote(`이 주소에는 장소 위치가 없어요. 구글 지도에서 장소를 눌러 장소 화면을 연 뒤 주소를 복사해 주세요. (받은 주소: ${got.url})`)
+                setPasteNote(`위치가 없는 주소예요. 구글 지도에서 장소를 연 뒤 복사해 주세요. (받은 주소: ${got.url})`)
               } else {
                 // 단축 링크는 칸에 넣지 않는다(100자에서 잘린 링크가 장소 이름으로 남음). 같이 복사된 이름만 넣는다
                 if (got.name !== null) setForm((f) => ({ ...f, place: got.name ?? f.place }))
-                setPasteNote('짧은 공유 링크(maps.app.goo.gl)는 위치를 읽을 수 없어요. 사파리에서 링크를 열고 주소창의 긴 주소를 복사해 붙여 넣어 주세요.')
+                setPasteNote('짧은 링크는 위치를 못 읽어요. 사파리에서 열어 주소창의 긴 주소를 붙여 넣어 주세요.')
               }
             }}
             placeholder="오사카성 또는 구글 지도 주소"
@@ -306,12 +318,12 @@ function Editor({
           // 지도에서 고르기는 이 여행에서 찍은 곳(같은 날 먼저) 둘레에서 열고, 찍은 곳이 없을 때만 나라 전체에서 연다 (D-125)
           fallbackView={areaView(nearby) ?? countryView(trip.countries)}
           near={searchArea(nearby)}
-          onOpenSaved={places.length > 0 ? () => setSavedOpen(true) : undefined}
+          onOpenSaved={isPlace ? undefined : openSaved}
         />
 
         {fromPlace !== null && (
           <p className="field-hint place-pick-note" role="status">
-            '{fromPlace.title}'은 넣으면 가고 싶은 곳에서 빠져요.{' '}
+            넣으면 가고 싶은 곳에서 빠져요.{' '}
             <button type="button" className="text-button" onClick={() => setPicked(null)}>
               목록에 남기기
             </button>
@@ -322,8 +334,7 @@ function Editor({
           <label className="check-row">
             <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
             <span>
-              {isPlace ? '자주 가는 곳' : '자주 가는 곳으로 찜하기'}{' '}
-              <span className="sub">{isPlace ? '호텔처럼 여러 번 가는 곳이면 일정에 넣어도 찜한 장소에 남아요' : '호텔처럼 여러 번 갈 곳이면 체크해요. 찜한 장소에서 다시 골라 넣을 수 있어요'}</span>
+              {isPlace ? '자주 가는 곳' : '자주 가는 곳으로 찜하기'} <span className="sub">{isPlace ? '일정에 넣어도 남아요' : '호텔처럼 여러 번 가는 곳'}</span>
             </span>
           </label>
         )}
@@ -356,35 +367,6 @@ function Editor({
           {cameFromPlaces ? '일정에 넣기' : '저장'}
         </button>
       </footer>
-      {savedOpen && (
-        <BottomSheet label="찜한 장소에서 고르기" expanded={savedExpanded} onExpandedChange={setSavedExpanded} onClose={() => setSavedOpen(false)}>
-          <div className="saved-pick">
-            <h2 className="sheet-title">찜한 장소에서 고르기</h2>
-            {(
-              [
-                ['자주 가는 곳', repeatPlaces],
-                ['가고 싶은 곳', wishPlaces],
-              ] as const
-            ).map(([label, list]) =>
-              list.length === 0 ? null : (
-                <section key={label}>
-                  <h3 className="saved-pick-head">{label}</h3>
-                  <ul className="saved-place-list">
-                    {list.map((p) => (
-                      <li key={p.id} className="saved-place-row">
-                        <button type="button" className="saved-place-main" onClick={() => pickPlace(p)}>
-                          <div className="row-title">{p.title}</div>
-                          {p.place !== undefined && p.place !== p.title && <div className="row-sub">{p.place}</div>}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ),
-            )}
-          </div>
-        </BottomSheet>
-      )}
     </form>
   )
 }
@@ -394,6 +376,11 @@ export default function ScheduleFormScreen(): React.JSX.Element {
   const { itemId } = useParams()
   const [params] = useSearchParams()
   const from = params.get('from')
+  const location = useLocation()
+  // 찜한 장소 페이지에서 돌아왔으면 기록 속 적던 내용과 방금 고른 장소 (D-138)
+  const [draft] = useState(() => readDraft(location.state))
+  const [pickedId] = useState(() => peekPendingPick())
+  useEffect(() => clearPendingPick(), [])
   // 찜한 장소를 읽어 위치 칸 '찜한 장소'에서 고르게 한다(D-138)
   const [state] = useLoad(
     async (db) => ({ items: await listScheduleItems(db, trip.id), places: await listPlaces(db, trip.id) }),
@@ -422,6 +409,8 @@ export default function ScheduleFormScreen(): React.JSX.Element {
       defaultDate={asked ?? ''}
       items={state.data.items}
       places={state.data.places}
+      draft={draft}
+      pickedNow={pickedId === null ? null : (state.data.places.find((p) => p.id === pickedId) ?? null)}
     />
   )
 }

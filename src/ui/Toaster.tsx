@@ -20,7 +20,7 @@ export default function Toaster(): React.JSX.Element {
         <button
           key={toast.id}
           type="button"
-          className={toast.leaving ? 'toast toast-leaving' : 'toast'}
+          className={`toast${toast.tone === 'guide' ? ' toast-guide' : ''}${toast.leaving ? ' toast-leaving' : ''}`}
           onClick={dismissToast}
         >
           {toast.text}
