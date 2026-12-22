@@ -1,12 +1,10 @@
-// S4 위치 — '위치 찾기'(Nominatim, 없으면 바꾼 말로 다시)로 후보를 고르거나, 지도에서 찾거나 눌러 핀을 놓거나, 좌표를 붙여 넣거나, 지금 위치·이 여행에서 쓴 위치로 좌표를 정한다 (v1-2, D-54·56·80·125·126)
+// S4 위치 — '지도에서 고르기'(기본, 안에서 검색·바꾼 말로 다시 찾기·좌표 붙여넣기·근처 가게·내 위치)로 핀을 놓거나, 찜한 장소에서 고른다 (v1-2, D-54·56·125·126·138)
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createPlaceSearch, type LatLng, type PlaceCandidate, type SearchBox } from '../map/nominatim.ts'
 import { smartSearch } from '../map/queryVariants.ts'
 import { currentPosition } from '../map/geolocate.ts'
 import { LazyMapView } from '../map/LazyMapView.tsx'
-import type { KnownPlace } from '../schedule/copy.ts'
-import { formatMonthDay, weekdayKo } from '../trip/dates.ts'
 import { Icon } from '../ui/icons.tsx'
 
 
@@ -240,56 +238,22 @@ export function LocationField({
   coords,
   onChange,
   fallbackView,
-  known = [],
-  onPickKnown,
   near = null,
+  onOpenSaved,
 }: {
-  /** 찾을 말 — 장소 칸, 비었으면 일정 이름 */
+  /** 지도에서 고르기 검색 칸에 처음 넣어 둘 말 — 장소 칸, 비었으면 일정 이름 */
   query: string
   countries: readonly string[]
   coords: LatLng | null
   onChange: (p: LatLng | null) => void
   fallbackView: { center: [number, number]; zoom: number } | null
-  /** 이 여행의 다른 일정에서 쓴 위치(D-80). 비면 '쓴 위치 불러오기'를 숨긴다 */
-  known?: readonly KnownPlace[]
-  onPickKnown?: (p: KnownPlace) => void
   /** 이 여행에서 찍은 곳 둘레. 검색이 이 근처 결과를 먼저 보인다 */
   near?: SearchBox | null
+  /** 찜한 장소에서 고르기(D-138). 없으면(찜한 장소가 없거나 장소 편집 화면) 버튼을 숨긴다 */
+  onOpenSaved?: (() => void) | undefined
 }): React.JSX.Element {
-  const [search, setSearch] = useState<SearchState>({ status: 'idle' })
-  const [showKnown, setShowKnown] = useState(false)
   const [picking, setPicking] = useState(false)
-  const [locating, setLocating] = useState(false)
   const trimmed = query.trim()
-
-  async function find(): Promise<void> {
-    if (trimmed === '') return
-    setSearch({ status: 'searching', query: trimmed, retrying: null })
-    try {
-      const got = await smartSearch(searchPlaces, trimmed, countries, near, (next) => setSearch({ status: 'searching', query: trimmed, retrying: next }))
-      if (got.kind === 'coords') choose(got.point)
-      else if (got.kind === 'shortLink') setSearch({ status: 'failed', message: SHORT_LINK_HELP })
-      else setSearch({ status: 'done', query: trimmed, usedQuery: got.usedQuery, tried: got.tried, results: got.results })
-    } catch (e) {
-      setSearch({ status: 'failed', message: e instanceof Error ? e.message : String(e) })
-    }
-  }
-
-  async function locate(): Promise<void> {
-    setLocating(true)
-    try {
-      choose(await currentPosition())
-    } catch (e) {
-      setSearch({ status: 'failed', message: e instanceof Error ? e.message : String(e) })
-    } finally {
-      setLocating(false)
-    }
-  }
-
-  function choose(p: LatLng): void {
-    onChange({ lat: p.lat, lng: p.lng })
-    setSearch({ status: 'idle' })
-  }
 
   return (
     <div className="location-field">
@@ -304,83 +268,23 @@ export function LocationField({
       ) : (
         <p className="field-hint">위치를 넣으면 일정 탭 지도에 번호 핀으로 보여요.</p>
       )}
+      {/* 위치는 지도에서 고르기가 기본이다(D-138). 검색·지금 위치·좌표 붙여넣기는 그 화면 안에 있다 */}
+      <button type="button" className="secondary-button location-pick" onClick={() => setPicking(true)}>
+        <Icon name="map" size={18} /> {coords === null ? '지도에서 고르기' : '지도에서 고치기'}
+      </button>
       <div className="chip-row">
-        {known.length > 0 && onPickKnown !== undefined && (
-          <button type="button" className="route-chip" aria-expanded={showKnown} onClick={() => setShowKnown((v) => !v)}>
-            쓴 위치 불러오기
+        {onOpenSaved !== undefined && (
+          <button type="button" className="route-chip" onClick={onOpenSaved}>
+            <Icon name="star" size={16} /> 찜한 장소
           </button>
         )}
-        <button type="button" className="route-chip" onClick={() => void find()} disabled={trimmed === '' || search.status === 'searching'}>
-          {searchingLabel(search, '위치 찾기')}
-        </button>
-        <button type="button" className="route-chip" onClick={() => setPicking(true)}>
-          {coords === null ? '지도에서 고르기' : '지도에서 고치기'}
-        </button>
-        <button type="button" className="route-chip" onClick={() => void locate()} disabled={locating}>
-          {locating ? '위치 받는 중…' : '지금 위치'}
-        </button>
         {coords !== null && (
           <button type="button" className="text-button" onClick={() => onChange(null)}>
             위치 지우기
           </button>
         )}
       </div>
-      {trimmed === '' && coords === null && <p className="field-hint">장소나 일정 이름을 적으면 위치를 찾을 수 있어요. 장소 칸에 구글 지도 주소를 붙여 넣으면 위치와 이름이 바로 들어가요. 좌표(34.68, 135.18)를 붙여 넣고 '위치 찾기'를 눌러도 돼요.</p>}
-
-      {showKnown && onPickKnown !== undefined && (
-        <div className="place-results">
-          <p className="field-hint">이 여행의 다른 일정에서 쓴 위치예요. 고르면 위치만 들어오고 이름·시간은 그대로예요.</p>
-          <ul className="place-list">
-            {known.map((k) => (
-              <li key={`${k.coords.lat},${k.coords.lng}`}>
-                <button
-                  type="button"
-                  className="place-option"
-                  onClick={() => {
-                    onPickKnown(k)
-                    setShowKnown(false)
-                    setSearch({ status: 'idle' })
-                  }}
-                >
-                  <span className="row-title">{k.name}</span>
-                  <span className="row-sub">
-                    {formatMonthDay(k.date)} ({weekdayKo(k.date)}){k.title !== k.name ? ` · ${k.title}` : ''}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {search.status === 'failed' && (
-        <p className="field-error" role="alert">
-          {search.message}
-        </p>
-      )}
-      {search.status === 'done' && (
-        <div className="place-results" aria-live="polite">
-          <SearchNote state={search} />
-          {search.results.length > 0 && (
-            <ul className="place-list">
-              {search.results.map((r) => (
-                <li key={`${r.lat},${r.lng}`}>
-                  <button type="button" className="place-option" onClick={() => choose(r)}>
-                    <span className="row-title">{r.name}</span>
-                    {r.address !== '' && <span className="row-sub">{r.address}</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="osm-credit">
-            검색:{' '}
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
-              © OpenStreetMap
-            </a>
-          </p>
-        </div>
-      )}
+      {coords === null && <p className="field-hint">장소 칸에 구글 지도 주소를 붙여 넣으면 위치와 이름이 바로 들어가요. 좌표(34.68, 135.18)는 지도에서 고르기 검색 칸에 붙여 넣어요.</p>}
 
       {picking && (
         <MapPicker
@@ -391,7 +295,7 @@ export function LocationField({
           near={near}
           onClose={() => setPicking(false)}
           onDone={(p) => {
-            choose(p)
+            onChange({ lat: p.lat, lng: p.lng })
             setPicking(false)
           }}
         />

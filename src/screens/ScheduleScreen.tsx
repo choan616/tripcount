@@ -312,11 +312,11 @@ function DragGhost({ item, x, y, toDate }: { item: ScheduleItem; x: number; y: n
   )
 }
 
-/** 날짜 없이 모아 둔 가고 싶은 곳으로 가는 링크(D-133). 보던 날을 들고 가 일정에 넣을 때 그날로 연다 */
+/** 찜한 장소(자주 가는 곳·가고 싶은 곳, D-133·138)로 가는 링크. 보던 날을 들고 가 일정에 넣을 때 그날로 연다 */
 function PlacesLink({ tripId, date, count }: { tripId: string; date: string | undefined; count: number }): React.JSX.Element {
   return (
     <Link to={`/trips/${tripId}/schedule/places${date === undefined ? '' : `?date=${date}`}`} className="text-button add-item">
-      <Icon name="star" size={18} /> 가고 싶은 곳{count > 0 ? ` ${count}` : ''}
+      <Icon name="star" size={18} /> 찜한 장소{count > 0 ? ` ${count}` : ''}
     </Link>
   )
 }

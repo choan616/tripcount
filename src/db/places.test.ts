@@ -1,11 +1,11 @@
-// 가고 싶은 곳 저장 동작 고정 — 끝에 붙이기, 고치기, 일정으로 옮기면 모음에서 빠지기, 여행 삭제 연쇄, 폼 변환 (D-133)
+// 찜한 장소 저장 동작 고정 — 끝에 붙이기, 고치기, 일정으로 옮기면 모음에서 빠지기, 자주 가는 곳은 남기기·일정에서 찜하기, 여행 삭제 연쇄, 폼 변환 (D-133·138)
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { closeTripCountDB, DB_NAME, openTripCountDB, type TripCountDatabase } from './index.ts'
 import { deletePlace, listPlaces, savePlace } from './places.ts'
 import type { SavedPlace, Trip } from './schema.ts'
 import { deleteTripCascade, listScheduleItems, saveScheduleItem } from './trips.ts'
-import { formToPlace, placeToForm, placeToScheduleForm, validatePlaceForm } from '../schedule/savedPlace.ts'
+import { formToPlace, formToRepeatPlace, hasSameRepeat, pickIntoForm, placeToForm, placeToScheduleForm, splitPlaces, validatePlaceForm } from '../schedule/savedPlace.ts'
 import { formToItem } from '../schedule/form.ts'
 
 let db: TripCountDatabase
@@ -79,5 +79,59 @@ describe('장소 폼', () => {
   it('이름이 없으면 저장하지 않는다', () => {
     expect(validatePlaceForm({ title: '  ', place: '고베', memo: '', coords: null })).toEqual({ title: '장소 이름을 적어 주세요' })
     expect(validatePlaceForm({ title: '포트타워', place: '', memo: '', coords: null })).toEqual({})
+  })
+})
+
+describe('자주 가는 곳 (D-138)', () => {
+  const form = { date: '2027-01-21', startTime: '09:00', endTime: '', title: '호텔 출발', place: '고베 호텔', memo: '조식 7시', coords: { lat: 34.69, lng: 135.19 } }
+
+  it('일정을 저장하며 찜하면 같은 트랜잭션으로 찜한 장소 끝에 자주 가는 곳이 붙는다', async () => {
+    await savePlace(db, place('w', '포트타워'), true)
+    const hotel = formToRepeatPlace(form, { id: 'h', tripId: 't1', createdAt: '2026-12-22T15:00' })!
+    expect(hotel).toMatchObject({ title: '고베 호텔', place: '고베 호텔', lat: 34.69, lng: 135.19, repeat: true })
+    expect(hotel.memo).toBeUndefined()
+    await saveScheduleItem(db, formToItem(form, { id: 's1', tripId: 't1', order: 0 }), null, undefined, hotel)
+    const list = await listPlaces(db, 't1')
+    expect(list.map((p) => [p.id, p.order])).toEqual([
+      ['w', 0],
+      ['h', 1],
+    ])
+    expect((await listScheduleItems(db, 't1')).map((i) => i.title)).toEqual(['호텔 출발'])
+  })
+  it('장소·위치가 없으면 찜할 게 없다', () => {
+    expect(formToRepeatPlace({ ...form, place: '', coords: null }, { id: 'h', tripId: 't1', createdAt: '' })).toBeNull()
+  })
+  it('장소 칸이 비면 일정 이름으로 찜한다', () => {
+    expect(formToRepeatPlace({ ...form, place: '' }, { id: 'h', tripId: 't1', createdAt: '' })?.title).toBe('호텔 출발')
+  })
+  it('같은 좌표(없으면 같은 이름)의 자주 가는 곳이 있으면 같은 곳으로 본다', () => {
+    const saved = [place('h', '고베 호텔', { repeat: true, lat: 34.69, lng: 135.19 }), place('n', '라멘집', { repeat: true })]
+    expect(hasSameRepeat(saved, place('x', '호텔', { lat: 34.690001, lng: 135.19 }))).toBe(true)
+    expect(hasSameRepeat(saved, place('x', '라멘집'))).toBe(true)
+    expect(hasSameRepeat(saved, place('x', '포트타워', { lat: 34.68, lng: 135.18 }))).toBe(false)
+    expect(hasSameRepeat([place('w', '라멘집')], place('x', '라멘집'))).toBe(false)
+  })
+  it('자주 가는 곳과 가고 싶은 곳으로 나눈다', () => {
+    const { repeat, wish } = splitPlaces([place('a', 'A', { order: 1 }), place('h', '호텔', { repeat: true, order: 2 }), place('b', 'B', { order: 0 })])
+    expect(repeat.map((p) => p.id)).toEqual(['h'])
+    expect(wish.map((p) => p.id)).toEqual(['b', 'a'])
+  })
+  it('장소 폼에서 자주 가는 곳을 고르면 repeat 이 붙는다', () => {
+    expect(formToPlace({ title: '호텔', place: '', memo: '', coords: null }, { id: 'h', tripId: 't1', order: 0, createdAt: '' }, true).repeat).toBe(true)
+    expect(formToPlace({ title: '호텔', place: '', memo: '', coords: null }, { id: 'h', tripId: 't1', order: 0, createdAt: '' }).repeat).toBeUndefined()
+  })
+  it('고르면 장소·위치는 바꾸고, 일정 이름·메모는 비었을 때만 채운다', () => {
+    const hotel = place('h', '고베 호텔', { repeat: true, place: '고베 호텔', lat: 34.69, lng: 135.19, memo: '체크인 3시' })
+    const filled = pickIntoForm({ ...form, place: '', memo: '', coords: null }, hotel)
+    expect(filled).toMatchObject({ title: '호텔 출발', place: '고베 호텔', memo: '체크인 3시', coords: { lat: 34.69, lng: 135.19 }, startTime: '09:00' })
+    const blank = pickIntoForm({ ...form, title: '', place: '', memo: '', coords: null }, hotel)
+    expect(blank.title).toBe('고베 호텔')
+    // 장소 칸이 없는 장소는 이름을 장소 칸에 넣는다(일정 이름은 따로 적었으니)
+    expect(pickIntoForm({ ...form, place: '' }, place('w', '포트타워')).place).toBe('포트타워')
+  })
+  it('자주 가는 곳은 일정에 넣어도 남는다(모음에서 빼지 않는 쪽은 화면이 정한다)', async () => {
+    await savePlace(db, place('h', '고베 호텔', { repeat: true }), true)
+    await saveScheduleItem(db, formToItem(form, { id: 's1', tripId: 't1', order: 0 }), null)
+    expect((await listPlaces(db, 't1')).map((p) => p.id)).toEqual(['h'])
   })
 })

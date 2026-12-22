@@ -1,7 +1,7 @@
 // 여행·일정 저장 — 여러 스토어에 걸치는 쓰기(여행 삭제, 동행자 빼기 검사)만 모은다. 단건 get/put 은 화면이 db 를 직접 쓴다
 import type { TripCountDatabase } from './index.ts'
 import { tripRange } from './index.ts'
-import type { ScheduleItem } from './schema.ts'
+import type { SavedPlace, ScheduleItem } from './schema.ts'
 import { sortScheduleItems } from '../schedule/days.ts'
 import { moveItem, placeItem, retimeMoved } from '../schedule/order.ts'
 import { planImport, type ImportEntry, type ImportPlan } from '../schedule/import.ts'
@@ -103,9 +103,10 @@ async function putChanged(
 /**
  * 일정을 저장한다(S4). 날짜·시작 시간이 그대로거나 시작 시간만 지웠으면 순서도 그대로 두고, 새 일정이거나 둘 중 하나가 바뀌면
  * 그날 시간 순서에 맞는 자리(시간이 없으면 끝)에 넣고 그날 order 를 다시 매긴다. 한 트랜잭션이다 (D-55).
- * fromPlaceId 를 주면 가고 싶은 곳 모음에서 그 장소를 같은 트랜잭션으로 뺀다 — 일정에 넣은 곳은 모음에 남지 않는다 (D-133)
+ * fromPlaceId 를 주면 가고 싶은 곳 모음에서 그 장소를 같은 트랜잭션으로 뺀다 — 일정에 넣은 곳은 모음에 남지 않는다 (D-133).
+ * newPlace 를 주면 찜한 장소 끝에 같은 트랜잭션으로 더한다 — 일정을 저장하며 '자주 가는 곳으로 찜하기'를 체크했을 때 (D-138)
  */
-export async function saveScheduleItem(db: TripCountDatabase, item: ScheduleItem, existing: ScheduleItem | null, fromPlaceId?: string): Promise<void> {
+export async function saveScheduleItem(db: TripCountDatabase, item: ScheduleItem, existing: ScheduleItem | null, fromPlaceId?: string, newPlace?: SavedPlace): Promise<void> {
   const tx = db.transaction(['scheduleItems', 'savedPlaces'], 'readwrite')
   const store = tx.objectStore('scheduleItems')
   // 시간만 지운 일정(D-89)도 자리를 지킨다 — 시간이 없어졌다고 그날 끝으로 보내지 않는다
@@ -116,6 +117,11 @@ export async function saveScheduleItem(db: TripCountDatabase, item: ScheduleItem
     await putChanged(store, day, placeItem(day, item), item.id)
   }
   if (fromPlaceId !== undefined) await tx.objectStore('savedPlaces').delete(fromPlaceId)
+  if (newPlace !== undefined) {
+    const places = tx.objectStore('savedPlaces')
+    const all = await places.index('by-trip').getAll(newPlace.tripId)
+    await places.put({ ...newPlace, order: all.reduce((max, p) => Math.max(max, p.order), -1) + 1 })
+  }
   await tx.done
 }
 

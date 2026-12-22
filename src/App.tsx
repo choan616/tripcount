@@ -1,4 +1,4 @@
-// 화면 라우팅 — S1 여행 목록, S2 여행 만들기·편집, 여행 안 탭(S3 일정·S4 일정 편집·가고 싶은 곳, S5 지출 목록·S6 지출 입력·S7 영수증 확인, S9 결산·정산, 준비물), S10 설정
+// 화면 라우팅 — S1 여행 목록, S2 여행 만들기·편집, 여행 안 탭(S3 일정·S4 일정 편집·찜한 장소, S5 지출 목록·S6 지출 입력·S7 영수증 확인, S9 결산·정산, 준비물), S10 설정
 import { useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ChecklistScreen from './screens/ChecklistScreen.tsx'

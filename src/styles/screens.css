@@ -3666,12 +3666,18 @@ input[readonly][inputmode='none'] {
    장소 검색 결과의 .place-list(테두리 상자)와 이름을 나눠, 일정 목록처럼 테두리 없는 줄로 둔다(D-135) */
 /* 공통 .field-hint 의 -8px 이 머리에 글자를 붙여서, 입력 화면(.form)처럼 머리에서 16px 띄운다(D-136) */
 .field-hint.saved-place-hint {
-  margin: 8px 0 0;
-}
-/* 새 일정 화면 위 가고 싶은 곳 칩 (D-137) */
-.place-pick .chip-row {
   margin: 2px 0 0;
 }
+/* 찜한 장소 두 묶음(자주 가는 곳·가고 싶은 곳) 제목. 첫 묶음은 머리에서 16px, 다음 묶음은 목록에서 24px (D-138) */
+.saved-place-head {
+  margin: 16px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.saved-place-section + .saved-place-section .saved-place-head {
+  margin-top: 24px;
+}
+/* 찜한 장소에서 고른 가고 싶은 곳 안내 줄 (D-138) */
 .place-pick-note {
   margin: 0;
 }
@@ -3679,6 +3685,42 @@ input[readonly][inputmode='none'] {
   display: inline;
   min-height: 0;
   padding: 0;
+}
+/* 일정 편집 위치 칸 '찜한 장소'에서 고르는 아래 시트 — 자주 가는 곳·가고 싶은 곳 두 묶음 (D-138) */
+.saved-pick {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--gutter) calc(16px + var(--safe-bottom));
+}
+.saved-pick .sheet-title {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.saved-pick-head {
+  margin: 14px 0 0;
+  font-size: var(--size-sub);
+  font-weight: 600;
+  color: var(--ink-sub);
+}
+button.saved-place-main {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+}
+/* 위치 칸의 기본 버튼 — 지도에서 고르기 (D-138) */
+.location-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin: 6px 0 0;
 }
 .saved-place-list {
   margin: 4px 0 0;
