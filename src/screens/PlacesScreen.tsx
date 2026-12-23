@@ -1,20 +1,28 @@
-// 찜한 장소 — 자주 가는 곳(일정에 넣어도 남음)과 가고 싶은 곳(넣으면 빠짐) 두 묶음. 누르면 고치고, '일정에 넣기'로 고른 날 일정이 된다.
+// 찜한 장소 — 머리 아래 칩으로 '가고 싶은 곳'(자주 가는 곳 + 아직 안 넣은 곳)과 '일정에 넣은 곳'을 나눠 본다(D-142). 가고 싶은 곳은 '일정 +'로
+// 고른 날 일정이 되고, 일정에 넣은 곳은 '일정 −'로 일정에서 빼면(지우고 5초 되돌리기) 다시 가고 싶은 곳이다. 줄을 누르면 장소(넣은 곳은 일정)를 고친다.
 // 일정 편집 위치 칸에서 오면(?pick=1) '고르기'로 장소를 골라 적던 일정으로 돌아간다 (D-133·138)
+import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { openTripCountDB } from '../db/index.ts'
 import { listPlaces } from '../db/places.ts'
+import { deleteScheduleItem, listScheduleItems, restoreScheduleItem } from '../db/trips.ts'
 import type { SavedPlace } from '../db/schema.ts'
-import { splitPlaces } from '../schedule/savedPlace.ts'
+import { placeLists, type ScheduledPlace } from '../schedule/savedPlace.ts'
 import { setPendingPick } from '../schedule/pickReturn.ts'
+import { formatMonthDay, weekdayKo } from '../trip/dates.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { Icon } from '../ui/icons.tsx'
 import { FriendSay } from '../ui/Salad.tsx'
 import { LoadError, Loading } from '../ui/Status.tsx'
+import { showToast } from '../ui/toast.ts'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { PinnedHero } from '../ui/stickyHero.tsx'
 import { useTrip } from './TripShell.tsx'
 
-function PlaceRows({
+type ListKey = 'want' | 'scheduled'
+
+function WantRows({
   list,
   tripId,
   date,
@@ -25,7 +33,7 @@ function PlaceRows({
   tripId: string
   date: string | undefined
   keep: string
-  /** 일정 편집에서 고르러 왔으면 '일정에 넣기' 대신 '고르기' */
+  /** 일정 편집에서 고르러 왔으면 '일정 +' 대신 '고르기' */
   onPick: ((p: SavedPlace) => void) | undefined
 }): React.JSX.Element {
   return (
@@ -33,7 +41,10 @@ function PlaceRows({
       {list.map((p) => (
         <li key={p.id} className="saved-place-row">
           <Link to={`/trips/${tripId}/schedule/places/${p.id}${keep}`} className="saved-place-main" aria-label={`${p.title} 고치기`}>
-            <div className="row-title">{p.title}</div>
+            <div className="row-title">
+              {p.title}
+              {p.repeat === true && <span className="saved-place-tag">자주 가는 곳</span>}
+            </div>
             {p.place !== undefined && p.place !== p.title && <div className="row-sub">{p.place}</div>}
             {p.memo !== undefined && <div className="row-memo">{p.memo}</div>}
           </Link>
@@ -43,8 +54,51 @@ function PlaceRows({
             </button>
           ) : date !== undefined && (
             <Link to={`/trips/${tripId}/schedule/new?date=${date}&from=${p.id}`} className="saved-place-add" aria-label={`${p.title} 일정에 넣기`}>
-              일정에 넣기
+              일정 +
             </Link>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** '01.21 수 · 18:00' */
+function when(item: ScheduledPlace['item']): string {
+  const day = `${formatMonthDay(item.date)} ${weekdayKo(item.date)}`
+  return item.startTime === undefined ? day : `${day} · ${item.startTime}`
+}
+
+function ScheduledRows({
+  list,
+  tripId,
+  onPick,
+  onRemove,
+}: {
+  list: readonly ScheduledPlace[]
+  tripId: string
+  onPick: ((p: SavedPlace) => void) | undefined
+  onRemove: (s: ScheduledPlace) => void
+}): React.JSX.Element {
+  return (
+    <ul className="saved-place-list">
+      {list.map((s) => (
+        <li key={s.item.id} className="saved-place-row">
+          <Link to={`/trips/${tripId}/schedule/${s.item.id}`} className="saved-place-main" aria-label={`${s.item.title} 일정 고치기`}>
+            <div className="row-title">{s.place.title}</div>
+            <div className="row-sub num">
+              {when(s.item)}
+              {s.item.title !== s.place.title && ` · ${s.item.title}`}
+            </div>
+          </Link>
+          {onPick !== undefined ? (
+            <button type="button" className="saved-place-add" onClick={() => onPick(s.place)} aria-label={`${s.place.title} 고르기`}>
+              고르기
+            </button>
+          ) : (
+            <button type="button" className="saved-place-add" onClick={() => onRemove(s)} aria-label={`${s.place.title} 일정에서 빼기`}>
+              일정 −
+            </button>
           )}
         </li>
       ))}
@@ -54,12 +108,13 @@ function PlaceRows({
 
 export default function PlacesScreen(): React.JSX.Element {
   const { trip } = useTrip()
-  const [params] = useSearchParams()
-  const [state] = useLoad((db) => listPlaces(db, trip.id), [trip.id])
+  const [params, setParams] = useSearchParams()
+  const [state, reload] = useLoad(async (db) => placeLists(await listPlaces(db, trip.id), await listScheduleItems(db, trip.id)), [trip.id])
   // 일정 화면에서 보던 날. 일정에 넣을 때 그날로 열고, 편집 화면에서 날짜를 바꿀 수 있다
   const date = params.get('date') ?? trip.startDate
   // 일정 편집 위치 칸에서 왔다(D-138). 고르면 적던 일정으로 돌아가 장소를 채운다
   const picking = params.get('pick') === '1'
+  const list: ListKey = params.get('list') === 'scheduled' ? 'scheduled' : 'want'
   const keep = `?${new URLSearchParams({ ...(date === undefined ? {} : { date }), ...(picking ? { pick: '1' } : {}) }).toString()}`.replace(/\?$/, '')
   const navigate = useNavigate()
   const pick = (p: SavedPlace): void => {
@@ -70,10 +125,38 @@ export default function PlacesScreen(): React.JSX.Element {
     else void navigate(`/trips/${trip.id}/schedule/new${date === undefined ? '' : `?date=${date}`}`, { replace: true })
   }
   const back = useBack(`/trips/${trip.id}/schedule${date === undefined ? '' : `?day=${date}`}`)
+  const showList = (key: ListKey): void => {
+    const next = new URLSearchParams(params)
+    if (key === 'scheduled') next.set('list', 'scheduled')
+    else next.delete('list')
+    setParams(next, { replace: true })
+  }
+  // 일정 − : 그 일정을 지워 가고 싶은 곳으로 돌린다. 확인 창 대신 알림의 '되돌리기'로 같은 일정과 붙어 있던 지출을 살린다 (D-119 와 같음)
+  const [removeError, setRemoveError] = useState<string | null>(null)
+  const remove = (s: ScheduledPlace): void => {
+    setRemoveError(null)
+    openTripCountDB()
+      .then(async (db) => {
+        const detached = await deleteScheduleItem(db, s.item)
+        reload()
+        showToast(`'${s.place.title}' 일정을 뺐어요`, {
+          label: '되돌리기',
+          run: () => {
+            openTripCountDB()
+              .then((fresh) => restoreScheduleItem(fresh, s.item, detached))
+              .then(reload)
+              .catch((e: unknown) => setRemoveError(`되돌리지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
+          },
+        })
+      })
+      .catch((e: unknown) => setRemoveError(`일정에서 빼지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
+  }
+  const counts = state.status === 'ready' ? { want: state.data.want.length, scheduled: state.data.scheduled.length } : null
 
   return (
     <div className="screen-fill">
-      <PinnedHero className={`hero hero-entry ${heroArtClass(trip)}`.trim()}>
+      {/* 여행 안 네 탭처럼 머리 높이를 고정하고(D-116), 아래쪽에 목록 칩을 붙인다 (D-142) */}
+      <PinnedHero className={`hero hero-schedule hero-tab ${heroArtClass(trip)}`.trim()}>
         <header className="hero-bar">
           <button type="button" className="icon-button" aria-label="뒤로" onClick={back}>
             <Icon name="back" />
@@ -81,32 +164,49 @@ export default function PlacesScreen(): React.JSX.Element {
           <h1 className="screen-title">{picking ? '찜한 장소에서 고르기' : '찜한 장소'}</h1>
           <span className="icon-button-spacer" />
         </header>
+        <div role="tablist" aria-label="목록" className="day-tabs">
+          {(
+            [
+              ['want', '가고 싶은 곳'],
+              ['scheduled', '일정에 넣은 곳'],
+            ] as const
+          ).map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={key === list} className="day-tab" onClick={() => showList(key)}>
+              {label}
+              {counts !== null && counts[key] > 0 && <span className="num"> {counts[key]}</span>}
+            </button>
+          ))}
+        </div>
       </PinnedHero>
 
       <main className="screen-body">
         {state.status === 'loading' && <Loading />}
         {state.status === 'error' && <LoadError error={state.error} />}
-        {state.status === 'ready' && state.data.length === 0 && (
+        {removeError !== null && (
+          <p className="field-error" role="alert">
+            {removeError}
+          </p>
+        )}
+        {state.status === 'ready' && list === 'want' && state.data.want.length === 0 && (
           <FriendSay>
-            <p className="empty-text">호텔처럼 자주 가는 곳, 날짜를 아직 못 정한 가고 싶은 곳을 모아 두세요. '일정에 넣기'로 고른 날 일정이 돼요.</p>
+            <p className="empty-text">
+              {state.data.scheduled.length === 0
+                ? "호텔처럼 자주 가는 곳, 날짜를 아직 못 정한 가고 싶은 곳을 모아 두세요. '일정 +'로 고른 날 일정이 돼요."
+                : '가고 싶은 곳을 모두 일정에 넣었어요.'}
+            </p>
           </FriendSay>
         )}
-        {state.status === 'ready' &&
-          state.data.length > 0 &&
-          (
-            [
-              ['자주 가는 곳', '일정에 넣어도 여기에 남아요.', splitPlaces(state.data).repeat],
-              ['가고 싶은 곳', '일정에 넣으면 이 목록에서는 빠져요.', splitPlaces(state.data).wish],
-            ] as const
-          ).map(([label, hint, list]) =>
-            list.length === 0 ? null : (
-              <section key={label} className="saved-place-section">
-                <h2 className="saved-place-head">{label}</h2>
-                <p className="field-hint saved-place-hint">{hint}</p>
-                <PlaceRows list={list} tripId={trip.id} date={date} keep={keep} onPick={picking ? pick : undefined} />
-              </section>
-            ),
-          )}
+        {state.status === 'ready' && list === 'want' && state.data.want.length > 0 && (
+          <WantRows list={state.data.want} tripId={trip.id} date={date} keep={keep} onPick={picking ? pick : undefined} />
+        )}
+        {state.status === 'ready' && list === 'scheduled' && state.data.scheduled.length === 0 && (
+          <FriendSay>
+            <p className="empty-text">찜한 장소에서 일정에 넣은 곳이 여기 모여요. '일정 −'로 빼면 가고 싶은 곳으로 돌아가요.</p>
+          </FriendSay>
+        )}
+        {state.status === 'ready' && list === 'scheduled' && state.data.scheduled.length > 0 && (
+          <ScheduledRows list={state.data.scheduled} tripId={trip.id} onPick={picking ? pick : undefined} onRemove={remove} />
+        )}
       </main>
 
       <footer className="screen-footer">

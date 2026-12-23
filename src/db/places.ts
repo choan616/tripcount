@@ -1,4 +1,4 @@
-// 가고 싶은 곳(D-133) 읽기·쓰기. 일정으로 옮기기는 saveScheduleItem(fromPlaceId) 가 한 트랜잭션으로 한다
+// 찜한 장소(D-133·138) 읽기·쓰기. 일정에 넣으면 일정이 savedPlaceId 로 장소를 가리킨다(D-142, saveScheduleItem)
 import type { TripCountDatabase } from './index.ts'
 import type { SavedPlace } from './schema.ts'
 import { sortPlaces } from '../schedule/savedPlace.ts'

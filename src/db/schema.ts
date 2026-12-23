@@ -59,6 +59,8 @@ export interface ScheduleItem {
   lat?: number
   lng?: number
   memo?: string
+  /** 이 일정을 만든 찜한 장소 id (D-142). 가고 싶은 곳은 이 표시가 있는 동안 찜한 장소의 '일정에 넣은 곳'에 보인다 */
+  savedPlaceId?: string
   /** 같은 날 안에서의 순서 */
   order: number
 }
@@ -181,8 +183,9 @@ export interface ChecklistGroup {
 }
 
 /**
- * 찜한 장소 하나 (D-133·138). 날짜를 정하지 않고 모아 둔 '가고 싶은 곳'은 일정에 넣으면 일정(ScheduleItem)이 되고 모음에서는 빠진다.
- * repeat 이면 호텔처럼 여러 번 가는 '자주 가는 곳'이라 일정에 넣어도 남는다. 공유 여행에서는 하나씩 맞춰진다
+ * 찜한 장소 하나 (D-133·138·142). 날짜를 정하지 않고 모아 둔 '가고 싶은 곳'은 일정에 넣으면 일정(ScheduleItem.savedPlaceId 로 이어짐)이 되고
+ * '가고 싶은 곳' 목록에서 '일정에 넣은 곳' 목록으로 옮겨 보인다. 그 일정을 빼면(지우면) 다시 가고 싶은 곳이다.
+ * repeat 이면 호텔처럼 여러 번 가는 '자주 가는 곳'이라 일정에 넣어도 가고 싶은 곳 쪽에 남는다. 공유 여행에서는 하나씩 맞춰진다
  */
 export interface SavedPlace {
   id: string
@@ -192,7 +195,7 @@ export interface SavedPlace {
   lat?: number
   lng?: number
   memo?: string
-  /** 자주 가는 곳(D-138). 일정에 넣어도 모음에서 빠지지 않는다. 없으면 가고 싶은 곳 */
+  /** 자주 가는 곳(D-138). 일정에 넣어도 가고 싶은 곳 목록에서 빠지지 않는다. 없으면 가고 싶은 곳 */
   repeat?: true
   /** 모음 안 순서. 새 장소는 끝에 붙는다 */
   order: number

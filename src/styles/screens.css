@@ -3729,18 +3729,13 @@ input[readonly][inputmode='none'] {
 
 /* 가고 싶은 곳 모음 (D-133). 줄을 누르면 고치고, 오른쪽 글자 버튼으로 일정에 넣는다.
    장소 검색 결과의 .place-list(테두리 상자)와 이름을 나눠, 일정 목록처럼 테두리 없는 줄로 둔다(D-135) */
-/* 공통 .field-hint 의 -8px 이 머리에 글자를 붙여서, 입력 화면(.form)처럼 머리에서 16px 띄운다(D-136) */
-.field-hint.saved-place-hint {
-  margin: 2px 0 0;
-}
-/* 찜한 장소 두 묶음(자주 가는 곳·가고 싶은 곳) 제목. 첫 묶음은 머리에서 16px, 다음 묶음은 목록에서 24px (D-138) */
-.saved-place-head {
-  margin: 16px 0 0;
-  font-size: 15px;
-  font-weight: 700;
-}
-.saved-place-section + .saved-place-section .saved-place-head {
-  margin-top: 24px;
+/* 자주 가는 곳 표시 — 가고 싶은 곳 칩 목록에서 늘 남는 장소를 이름 옆에 작게 (D-142) */
+.saved-place-tag {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-sub);
+  white-space: nowrap;
 }
 /* 찜한 장소에서 고른 가고 싶은 곳 안내 줄 (D-138) */
 .place-pick-note {

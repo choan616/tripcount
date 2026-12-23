@@ -1,6 +1,7 @@
-// 찜한 장소(가고 싶은 곳 D-133, 자주 가는 곳 D-138) 폼 값 ↔ SavedPlace, 장소를 일정 폼으로 옮기기, 일정에서 자주 가는 곳 만들기 — 화면과 떼어 테스트로 고정한다
-import type { SavedPlace } from '../db/schema.ts'
+// 찜한 장소(가고 싶은 곳 D-133, 자주 가는 곳 D-138, 두 칩 목록 D-142) 폼 값 ↔ SavedPlace, 장소를 일정 폼으로 옮기기, 일정에서 자주 가는 곳 만들기 — 화면과 떼어 테스트로 고정한다
+import type { SavedPlace, ScheduleItem } from '../db/schema.ts'
 import { hasCoords } from '../map/route.ts'
+import { sortScheduleItems } from './days.ts'
 import type { ScheduleForm } from './form.ts'
 
 /** 장소 폼은 일정 폼에서 날짜·시간만 뺀 것이다. 같은 편집 화면을 쓴다 */
@@ -39,10 +40,31 @@ export function sortPlaces(list: readonly SavedPlace[]): SavedPlace[] {
   return [...list].sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
 }
 
-/** 찜한 장소를 자주 가는 곳과 가고 싶은 곳으로 나눈다. 각자 모음 순서 그대로 (D-138) */
-export function splitPlaces(list: readonly SavedPlace[]): { repeat: SavedPlace[]; wish: SavedPlace[] } {
-  const sorted = sortPlaces(list)
-  return { repeat: sorted.filter((p) => p.repeat === true), wish: sorted.filter((p) => p.repeat !== true) }
+/** '일정에 넣은 곳' 한 줄 — 찜한 장소에서 넣은 일정과 그 장소 (D-142) */
+export interface ScheduledPlace {
+  item: ScheduleItem
+  place: SavedPlace
+}
+
+/**
+ * 찜한 장소 화면의 두 칩 목록 (D-142).
+ * want(가고 싶은 곳): 자주 가는 곳(늘 남음) 먼저, 그다음 아직 어느 일정도 가리키지 않는 가고 싶은 곳. 각자 모음 순서.
+ * scheduled(일정에 넣은 곳): 찜한 장소를 가리키는 일정을 날짜·그날 순서대로. 가리키는 장소가 지워졌으면 뺀다.
+ * 자주 가는 곳은 일정에 넣은 만큼 scheduled 에도 줄이 생긴다
+ */
+export function placeLists(places: readonly SavedPlace[], items: readonly ScheduleItem[]): { want: SavedPlace[]; scheduled: ScheduledPlace[] } {
+  const byId = new Map(places.map((p) => [p.id, p] as const))
+  const scheduled: ScheduledPlace[] = []
+  for (const item of sortScheduleItems(items)) {
+    const place = item.savedPlaceId === undefined ? undefined : byId.get(item.savedPlaceId)
+    if (place !== undefined) scheduled.push({ item, place })
+  }
+  const linked = new Set(scheduled.map((s) => s.place.id))
+  const sorted = sortPlaces(places)
+  return {
+    want: [...sorted.filter((p) => p.repeat === true), ...sorted.filter((p) => p.repeat !== true && !linked.has(p.id))],
+    scheduled,
+  }
 }
 
 /**

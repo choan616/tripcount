@@ -78,10 +78,12 @@ function Editor({
     if (mode.kind !== 'schedule') return null
     if (pickedNow !== null) return pickedNow
     if (draft !== null) return places.find((p) => p.id === draft.pickedId) ?? null
+    // 찜한 장소에서 넣은 일정을 고치면 그 장소와 이어진 채로 연다 (D-142)
+    if (mode.existing?.savedPlaceId !== undefined) return places.find((p) => p.id === mode.existing!.savedPlaceId) ?? null
     return mode.fromPlace
   })
-  /** 저장하면 모음에서 뺄 장소 — 가고 싶은 곳만. 자주 가는 곳은 남는다(D-138) */
-  const fromPlace = picked !== null && picked.repeat !== true ? picked : null
+  /** 이번에 새로 이어 '일정에 넣은 곳'으로 옮길 가고 싶은 곳. 자주 가는 곳은 가고 싶은 곳에 남는다(D-138·142) */
+  const fromPlace = picked !== null && picked.repeat !== true && picked.id !== existing?.savedPlaceId ? picked : null
   /** 뒤로 가기·제목은 들어온 길을 따른다 — 찜한 장소에서 골랐어도 일정 화면에서 왔으면 일정 화면으로 */
   const cameFromPlaces = mode.kind === 'schedule' && mode.fromPlace !== null
   // 찜한 장소에서 골라 돌아왔으면 적던 내용에 장소·위치를 채우고, 일정 이름·메모는 비었을 때만 채운다. 날짜·시간은 그대로 (D-138)
@@ -128,11 +130,12 @@ function Editor({
     try {
       // 순서는 saveScheduleItem 이 정한다 — 날짜·시작 시간이 바뀌면 그날 시간 순서 자리로 (D-55)
       const item = formToItem(form, { id: existing?.id ?? crypto.randomUUID(), tripId: trip.id, order: existing?.order ?? 0 }, existing ?? undefined)
+      // 찜한 장소에서 넣었거나 골랐으면 그 장소를 가리킨다 — 찜한 장소 화면 '일정에 넣은 곳'에 보인다 (D-142)
+      if (picked !== null) item.savedPlaceId = picked.id
       // 자주 가는 곳으로 찜하기 — 이미 같은 곳이 있으면 더하지 않는다 (D-138)
       const candidate = repeat && !pickedRepeat ? formToRepeatPlace(form, { id: crypto.randomUUID(), tripId: trip.id, createdAt: nowLocal() }) : null
       const newPlace = candidate !== null && !hasSameRepeat(places, candidate) ? candidate : undefined
-      // 가고 싶은 곳에서 왔으면 같은 트랜잭션으로 모음에서 뺀다 (D-133)
-      await saveScheduleItem(await openTripCountDB(), item, existing, fromPlace?.id, newPlace)
+      await saveScheduleItem(await openTripCountDB(), item, existing, newPlace)
       if (newPlace !== undefined) showToast(`'${newPlace.title}'을 자주 가는 곳에 찜했어요`)
       else if (fromPlace !== null) showToast('가고 싶은 곳에서 일정으로 옮겼어요')
       backToDay(item.date)
@@ -323,9 +326,9 @@ function Editor({
 
         {fromPlace !== null && (
           <p className="field-hint place-pick-note" role="status">
-            넣으면 가고 싶은 곳에서 빠져요.{' '}
+            넣으면 '일정에 넣은 곳'으로 옮겨요.{' '}
             <button type="button" className="text-button" onClick={() => setPicked(null)}>
-              목록에 남기기
+              가고 싶은 곳에 남기기
             </button>
           </p>
         )}

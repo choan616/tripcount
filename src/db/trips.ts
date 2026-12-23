@@ -103,10 +103,10 @@ async function putChanged(
 /**
  * 일정을 저장한다(S4). 날짜·시작 시간이 그대로거나 시작 시간만 지웠으면 순서도 그대로 두고, 새 일정이거나 둘 중 하나가 바뀌면
  * 그날 시간 순서에 맞는 자리(시간이 없으면 끝)에 넣고 그날 order 를 다시 매긴다. 한 트랜잭션이다 (D-55).
- * fromPlaceId 를 주면 가고 싶은 곳 모음에서 그 장소를 같은 트랜잭션으로 뺀다 — 일정에 넣은 곳은 모음에 남지 않는다 (D-133).
+ * 찜한 장소에서 넣은 일정은 item.savedPlaceId 로 그 장소와 이어지고 장소는 지우지 않는다 — 찜한 장소 화면이 '일정에 넣은 곳'으로 보인다 (D-142, D-133 의 지우기를 바꿈).
  * newPlace 를 주면 찜한 장소 끝에 같은 트랜잭션으로 더한다 — 일정을 저장하며 '자주 가는 곳으로 찜하기'를 체크했을 때 (D-138)
  */
-export async function saveScheduleItem(db: TripCountDatabase, item: ScheduleItem, existing: ScheduleItem | null, fromPlaceId?: string, newPlace?: SavedPlace): Promise<void> {
+export async function saveScheduleItem(db: TripCountDatabase, item: ScheduleItem, existing: ScheduleItem | null, newPlace?: SavedPlace): Promise<void> {
   const tx = db.transaction(['scheduleItems', 'savedPlaces'], 'readwrite')
   const store = tx.objectStore('scheduleItems')
   // 시간만 지운 일정(D-89)도 자리를 지킨다 — 시간이 없어졌다고 그날 끝으로 보내지 않는다
@@ -116,7 +116,6 @@ export async function saveScheduleItem(db: TripCountDatabase, item: ScheduleItem
     const day = sortScheduleItems(await store.index('by-trip-date').getAll([item.tripId, item.date])).filter((i) => i.id !== item.id)
     await putChanged(store, day, placeItem(day, item), item.id)
   }
-  if (fromPlaceId !== undefined) await tx.objectStore('savedPlaces').delete(fromPlaceId)
   if (newPlace !== undefined) {
     const places = tx.objectStore('savedPlaces')
     const all = await places.index('by-trip').getAll(newPlace.tripId)

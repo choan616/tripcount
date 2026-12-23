@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { closeTripCountDB, DB_NAME, openTripCountDB, type TripCountDatabase } from './index.ts'
 import { deletePlace, listPlaces, savePlace } from './places.ts'
 import type { SavedPlace, Trip } from './schema.ts'
-import { deleteTripCascade, listScheduleItems, saveScheduleItem } from './trips.ts'
-import { formToPlace, formToRepeatPlace, hasSameRepeat, pickIntoForm, placeToForm, placeToScheduleForm, splitPlaces, validatePlaceForm } from '../schedule/savedPlace.ts'
+import { deleteScheduleItem, deleteTripCascade, listScheduleItems, saveScheduleItem } from './trips.ts'
+import { formToPlace, formToRepeatPlace, hasSameRepeat, pickIntoForm, placeLists, placeToForm, placeToScheduleForm, validatePlaceForm } from '../schedule/savedPlace.ts'
 import { formToItem } from '../schedule/form.ts'
 
 let db: TripCountDatabase
@@ -53,13 +53,21 @@ describe('가고 싶은 곳 저장', () => {
     expect((await listPlaces(db, 't1')).map((p) => p.id)).toEqual(['p1', 'p3'])
   })
 
-  it('일정에 넣으면 일정이 생기고 같은 장소는 모음에서 빠진다', async () => {
+  it('일정에 넣으면 일정이 그 장소를 가리키고, 장소는 가고 싶은 곳에서 일정에 넣은 곳으로 옮겨 보인다 (D-142)', async () => {
     const saved = await savePlace(db, place('p1', '포트타워', { place: '神戸ポートタワー', lat: 34.6826, lng: 135.1867, memo: '해 질 녘' }), true)
     const form = placeToScheduleForm(saved, '2027-01-21')
     expect(form).toEqual({ date: '2027-01-21', startTime: '', endTime: '', title: '포트타워', place: '神戸ポートタワー', memo: '해 질 녘', coords: { lat: 34.6826, lng: 135.1867 } })
-    await saveScheduleItem(db, formToItem({ ...form, startTime: '18:00' }, { id: 's1', tripId: 't1', order: 0 }), null, saved.id)
-    expect(await listPlaces(db, 't1')).toEqual([])
-    expect(await listScheduleItems(db, 't1')).toMatchObject([{ id: 's1', date: '2027-01-21', startTime: '18:00', title: '포트타워', place: '神戸ポートタワー', lat: 34.6826, lng: 135.1867, memo: '해 질 녘' }])
+    await saveScheduleItem(db, { ...formToItem({ ...form, startTime: '18:00' }, { id: 's1', tripId: 't1', order: 0 }), savedPlaceId: saved.id }, null)
+    const places = await listPlaces(db, 't1')
+    expect(places.map((p) => p.id)).toEqual(['p1'])
+    const items = await listScheduleItems(db, 't1')
+    expect(items).toMatchObject([{ id: 's1', date: '2027-01-21', startTime: '18:00', title: '포트타워', place: '神戸ポートタワー', lat: 34.6826, lng: 135.1867, memo: '해 질 녘', savedPlaceId: 'p1' }])
+    const lists = placeLists(places, items)
+    expect(lists.want).toEqual([])
+    expect(lists.scheduled.map((s) => [s.item.id, s.place.id])).toEqual([['s1', 'p1']])
+    // 일정 − 로 일정을 지우면 다시 가고 싶은 곳이다
+    await deleteScheduleItem(db, items[0]!)
+    expect(placeLists(await listPlaces(db, 't1'), await listScheduleItems(db, 't1')).want.map((p) => p.id)).toEqual(['p1'])
   })
 
   it('여행을 지우면 모은 장소도 지워진다', async () => {
@@ -90,7 +98,7 @@ describe('자주 가는 곳 (D-138)', () => {
     const hotel = formToRepeatPlace(form, { id: 'h', tripId: 't1', createdAt: '2026-12-22T15:00' })!
     expect(hotel).toMatchObject({ title: '고베 호텔', place: '고베 호텔', lat: 34.69, lng: 135.19, repeat: true })
     expect(hotel.memo).toBeUndefined()
-    await saveScheduleItem(db, formToItem(form, { id: 's1', tripId: 't1', order: 0 }), null, undefined, hotel)
+    await saveScheduleItem(db, formToItem(form, { id: 's1', tripId: 't1', order: 0 }), null, hotel)
     const list = await listPlaces(db, 't1')
     expect(list.map((p) => [p.id, p.order])).toEqual([
       ['w', 0],
@@ -111,10 +119,24 @@ describe('자주 가는 곳 (D-138)', () => {
     expect(hasSameRepeat(saved, place('x', '포트타워', { lat: 34.68, lng: 135.18 }))).toBe(false)
     expect(hasSameRepeat([place('w', '라멘집')], place('x', '라멘집'))).toBe(false)
   })
-  it('자주 가는 곳과 가고 싶은 곳으로 나눈다', () => {
-    const { repeat, wish } = splitPlaces([place('a', 'A', { order: 1 }), place('h', '호텔', { repeat: true, order: 2 }), place('b', 'B', { order: 0 })])
-    expect(repeat.map((p) => p.id)).toEqual(['h'])
-    expect(wish.map((p) => p.id)).toEqual(['b', 'a'])
+  it('가고 싶은 곳 칩은 자주 가는 곳 먼저, 일정에 넣은 곳 칩은 날짜·순서대로 (D-142)', () => {
+    const places = [place('a', 'A', { order: 1 }), place('h', '호텔', { repeat: true, order: 2 }), place('b', 'B', { order: 0 }), place('c', 'C', { order: 3 })]
+    const item = (id: string, date: string, order: number, savedPlaceId?: string) => ({ id, tripId: 't1', date, title: id, order, ...(savedPlaceId !== undefined && { savedPlaceId }) })
+    const { want, scheduled } = placeLists(places, [
+      item('x2', '2027-01-22', 0, 'h'),
+      item('x1', '2027-01-21', 1, 'c'),
+      item('x0', '2027-01-21', 0, 'h'),
+      item('plain', '2027-01-21', 2),
+      item('gone', '2027-01-21', 3, 'deleted-place'),
+    ])
+    // 자주 가는 곳은 일정에 넣어도 남고, 넣은 가고 싶은 곳(C)은 빠진다
+    expect(want.map((p) => p.id)).toEqual(['h', 'b', 'a'])
+    // 찜한 장소를 가리키는 일정만, 지워진 장소를 가리키면 뺀다
+    expect(scheduled.map((s) => [s.item.id, s.place.id])).toEqual([
+      ['x0', 'h'],
+      ['x1', 'c'],
+      ['x2', 'h'],
+    ])
   })
   it('장소 폼에서 자주 가는 곳을 고르면 repeat 이 붙는다', () => {
     expect(formToPlace({ title: '호텔', place: '', memo: '', coords: null }, { id: 'h', tripId: 't1', order: 0, createdAt: '' }, true).repeat).toBe(true)
