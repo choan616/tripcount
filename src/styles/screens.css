@@ -703,16 +703,16 @@
 .primary-button,
 .keypad-done,
 .time-sheet-done {
-  box-shadow: 0 4px 0 var(--accent-shade);
+  box-shadow: 0 3px 0 var(--accent-shade);
   transition: transform 80ms var(--ease), box-shadow 80ms var(--ease);
 }
 .primary-button {
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 .primary-button:not(:disabled):active,
 .keypad-done:active,
 .time-sheet-done:active {
-  transform: translateY(3px);
+  transform: translateY(2px);
   box-shadow: 0 1px 0 var(--accent-shade);
 }
 
