@@ -17,4 +17,11 @@ describe('작은 지도 그림', () => {
     expect(renderToStaticMarkup(createElement(PlaceThumb, { lat: undefined, lng: undefined }))).toBe('<span class="place-thumb is-empty" aria-hidden="true"></span>')
     expect(renderToStaticMarkup(createElement(PlaceThumb, { lat: 34.68, lng: 135.18 }))).toBe('<span class="place-thumb" aria-hidden="true"><span class="place-thumb-pin"></span></span>')
   })
+  it('onOpen 을 주면 위치 있는 지도는 크게 보기 버튼, 위치가 없으면 그대로 빈 상자 (D-146)', () => {
+    const open = (): void => undefined
+    expect(renderToStaticMarkup(createElement(PlaceThumb, { lat: 34.68, lng: 135.18, onOpen: open, label: '포트타워' }))).toBe(
+      '<button type="button" class="place-thumb" aria-label="포트타워 지도 크게 보기"><span class="place-thumb-pin"></span></button>',
+    )
+    expect(renderToStaticMarkup(createElement(PlaceThumb, { lat: undefined, lng: undefined, onOpen: open, label: 'x' }))).toBe('<span class="place-thumb is-empty" aria-hidden="true"></span>')
+  })
 })

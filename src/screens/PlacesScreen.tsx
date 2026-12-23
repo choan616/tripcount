@@ -1,5 +1,5 @@
 // 찜한 장소 — 머리 아래 칩으로 '가고 싶은 곳'(자주 가는 곳 + 아직 안 넣은 곳)과 '일정에 넣은 곳'(장소·위치 있는 일정 전부)을 나눠 본다(D-142).
-// 가고 싶은 곳은 '일정 +'로 고른 날 일정이 되고, 일정에 넣은 곳은 '일정 −'로 일정에서 빼면(지우고 5초 되돌리기) 가고 싶은 곳으로 간다. 줄을 누르면 장소(넣은 곳은 일정)를 고친다.
+// 가고 싶은 곳은 '일정 +'로 고른 날 일정이 되고, 일정에 넣은 곳은 '일정 −'로 일정에서 빼면(지우고 5초 되돌리기) 가고 싶은 곳으로 간다. 줄을 누르면 장소(넣은 곳은 일정)를 고치고, 줄 앞 작은 지도를 누르면 큰 지도로 본다(D-144·146).
 // 일정 편집 위치 칸에서 오면(?pick=1) '고르기'로 장소를 골라 적던 일정으로 돌아간다 (D-133·138)
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -20,9 +20,12 @@ import { showToast } from '../ui/toast.ts'
 import { useBack } from '../ui/useBack.ts'
 import { useLoad } from '../ui/useLoad.ts'
 import { PinnedHero } from '../ui/stickyHero.tsx'
+import { PlaceMapViewer } from './PlaceMapViewer.tsx'
 import { useTrip } from './TripShell.tsx'
 
 type ListKey = 'want' | 'scheduled'
+/** 큰 지도로 볼 곳 (D-146) */
+type MapTarget = { title: string; lat: number; lng: number }
 
 function WantRows({
   list,
@@ -30,11 +33,14 @@ function WantRows({
   date,
   keep,
   onPick,
+  onMap,
 }: {
   list: readonly SavedPlace[]
   tripId: string
   date: string | undefined
   keep: string
+  /** 작은 지도를 누르면 큰 지도를 연다 (D-146) */
+  onMap: (m: MapTarget) => void
   /** 일정 편집에서 고르러 왔으면 '일정 +' 대신 '고르기' */
   onPick: ((p: SavedPlace) => void) | undefined
 }): React.JSX.Element {
@@ -42,8 +48,8 @@ function WantRows({
     <ul className="saved-place-list">
       {list.map((p) => (
         <li key={p.id} className="saved-place-row">
+          <PlaceThumb lat={p.lat} lng={p.lng} label={p.title} onOpen={hasCoords(p) ? () => onMap({ title: p.title, lat: p.lat!, lng: p.lng! }) : undefined} />
           <Link to={`/trips/${tripId}/schedule/places/${p.id}${keep}`} className="saved-place-main" aria-label={`${p.title} 고치기`}>
-            <PlaceThumb lat={p.lat} lng={p.lng} />
             <div className="saved-place-text">
               <div className="row-title">
                 {p.title}
@@ -79,9 +85,11 @@ function ScheduledRows({
   tripId,
   onPick,
   onRemove,
+  onMap,
 }: {
   list: readonly ScheduledPlace[]
   tripId: string
+  onMap: (m: MapTarget) => void
   onPick: ((p: SavedPlace) => void) | undefined
   onRemove: (s: ScheduledPlace) => void
 }): React.JSX.Element {
@@ -91,8 +99,8 @@ function ScheduledRows({
         const title = scheduledTitle(s)
         return (
           <li key={s.item.id} className="saved-place-row">
+            <PlaceThumb lat={s.item.lat} lng={s.item.lng} label={title} onOpen={hasCoords(s.item) ? () => onMap({ title, lat: s.item.lat!, lng: s.item.lng! }) : undefined} />
             <Link to={`/trips/${tripId}/schedule/${s.item.id}`} className="saved-place-main" aria-label={`${s.item.title} 일정 고치기`}>
-              <PlaceThumb lat={s.item.lat} lng={s.item.lng} />
               <div className="saved-place-text">
                 <div className="row-title">{title}</div>
                 <div className="row-sub num">
@@ -167,6 +175,7 @@ export default function PlacesScreen(): React.JSX.Element {
       })
       .catch((e: unknown) => setRemoveError(`일정에서 빼지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
   }
+  const [mapOf, setMapOf] = useState<MapTarget | null>(null)
   const counts = state.status === 'ready' ? { want: state.data.want.length, scheduled: state.data.scheduled.length } : null
 
   return (
@@ -209,7 +218,7 @@ export default function PlacesScreen(): React.JSX.Element {
           </FriendSay>
         )}
         {state.status === 'ready' && list === 'want' && state.data.want.length > 0 && (
-          <WantRows list={state.data.want} tripId={trip.id} date={date} keep={keep} onPick={picking ? pick : undefined} />
+          <WantRows list={state.data.want} tripId={trip.id} date={date} keep={keep} onPick={picking ? pick : undefined} onMap={setMapOf} />
         )}
         {state.status === 'ready' && list === 'scheduled' && state.data.scheduled.length === 0 && (
           <FriendSay>
@@ -217,7 +226,7 @@ export default function PlacesScreen(): React.JSX.Element {
           </FriendSay>
         )}
         {state.status === 'ready' && list === 'scheduled' && state.data.scheduled.length > 0 && (
-          <ScheduledRows list={state.data.scheduled} tripId={trip.id} onPick={picking ? pick : undefined} onRemove={remove} />
+          <ScheduledRows list={state.data.scheduled} tripId={trip.id} onPick={picking ? pick : undefined} onRemove={remove} onMap={setMapOf} />
         )}
         {/* 작은 지도는 OpenFreeMap 타일을 그린 그림이라 출처를 적는다 (D-144) */}
         {state.status === 'ready' && (list === 'want' ? state.data.want.some(hasCoords) : state.data.scheduled.some((s) => hasCoords(s.item))) && (
@@ -228,6 +237,8 @@ export default function PlacesScreen(): React.JSX.Element {
           </p>
         )}
       </main>
+
+      {mapOf !== null && <PlaceMapViewer title={mapOf.title} lat={mapOf.lat} lng={mapOf.lng} onClose={() => setMapOf(null)} />}
 
       <footer className="screen-footer">
         <Link to={`/trips/${trip.id}/schedule/places/new${keep}`} className="primary-button">
