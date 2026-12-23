@@ -12,7 +12,7 @@ type MapLib = typeof import('maplibre-gl')
 let loading: Promise<MapLib> | null = null
 
 /** 지도 라이브러리는 처음 지도를 열 때만 받는다 — 앱 시작 묶음에 넣지 않는다 */
-function loadMapLib(): Promise<MapLib> {
+export function loadMapLib(): Promise<MapLib> {
   // 워커 주소는 공식 빠른 시작대로 Vite 의 ?worker&url 로 넘긴다 — 라이브러리 기본값(import.meta.url 옆 파일)은 묶은 뒤 경로가 맞지 않는다
   loading ??= Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'), import('maplibre-gl/dist/maplibre-gl.css')])
     .then(([lib, worker]) => {

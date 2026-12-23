@@ -1,0 +1,103 @@
+// 찜한 장소 줄 앞 작은 지도 그림(D-144) — 숨은 MapLibre 지도 하나로 장소마다 한 장씩 차례로 그려 JPEG 로 담아 두고(localStorage), 다음부터는 담아 둔 그림을 바로 쓴다.
+// 구글 사진은 저장이 안 되고 유료 키가 들어 버렸다. 이 그림은 OpenFreeMap 타일이라 출처(OpenStreetMap 등)를 목록 아래 적는다
+import type { Map as MlMap } from 'maplibre-gl'
+
+/** 그림 상자(CSS px). 목록에는 절반 크기로 보여 레티나에서도 또렷하다 */
+export const THUMB_PX = 112
+/** 동네 골목이 보일 만큼 — 하루 지도의 한 점 보기(15)보다 조금 넓게 */
+export const THUMB_ZOOM = 14.5
+const KEY_PREFIX = 'tripcount.placeThumb.v1:'
+/** 한 장 그리는 데 이만큼 넘으면(오프라인·타일 못 받음) 이번엔 건너뛰고 담지 않는다 */
+const RENDER_TIMEOUT_MS = 15_000
+
+/** 같은 곳(약 1m)은 같은 그림을 쓴다 */
+export function thumbKey(lat: number, lng: number): string {
+  return `${KEY_PREFIX}${lat.toFixed(5)},${lng.toFixed(5)}`
+}
+
+export function cachedThumb(lat: number, lng: number): string | null {
+  try {
+    return localStorage.getItem(thumbKey(lat, lng))
+  } catch {
+    return null
+  }
+}
+
+function storeThumb(lat: number, lng: number, url: string): void {
+  try {
+    localStorage.setItem(thumbKey(lat, lng), url)
+  } catch {
+    // 저장 공간이 차면 담지 않고 이번 화면에서만 쓴다
+  }
+}
+
+let mapPromise: Promise<MlMap> | null = null
+let queue: Promise<unknown> = Promise.resolve()
+
+function hiddenMap(): Promise<MlMap> {
+  mapPromise ??= import('./MapView.tsx')
+    .then(async ({ loadMapLib, MAP_STYLE }) => {
+      const lib = await loadMapLib()
+      const box = document.createElement('div')
+      box.setAttribute('aria-hidden', 'true')
+      box.style.cssText = `position:fixed;left:-10000px;top:0;width:${THUMB_PX}px;height:${THUMB_PX}px;pointer-events:none`
+      document.body.appendChild(box)
+      const map = new lib.Map({
+        container: box,
+        style: MAP_STYLE,
+        center: [0, 0],
+        zoom: THUMB_ZOOM,
+        interactive: false,
+        attributionControl: false,
+        pixelRatio: 1,
+        fadeDuration: 0,
+        // 그린 뒤 캔버스를 읽으려면 그림을 지우지 않게 둔다
+        canvasContextAttributes: { preserveDrawingBuffer: true },
+      })
+      await new Promise<void>((resolve, reject) => {
+        const timer = window.setTimeout(() => reject(new Error('지도 시간 초과')), RENDER_TIMEOUT_MS)
+        map.once('load', () => {
+          window.clearTimeout(timer)
+          resolve()
+        })
+      })
+      return map
+    })
+    .catch((e: unknown) => {
+      mapPromise = null // 오프라인이었으면 다음에 다시 만든다
+      throw e
+    })
+  return mapPromise
+}
+
+function drawOne(map: MlMap, lat: number, lng: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('타일 시간 초과')), RENDER_TIMEOUT_MS)
+    map.once('idle', () => {
+      window.clearTimeout(timer)
+      try {
+        resolve(map.getCanvas().toDataURL('image/jpeg', 0.82))
+      } catch (e) {
+        reject(e instanceof Error ? e : new Error(String(e)))
+      }
+    })
+    map.jumpTo({ center: [lng, lat], zoom: THUMB_ZOOM })
+    map.triggerRepaint()
+  })
+}
+
+/** 담아 둔 그림이 없으면 차례를 기다려 그린다. 그리지 못하면 null — 화면은 빈 상자를 그대로 둔다 */
+export function requestThumb(lat: number, lng: number): Promise<string | null> {
+  const hit = cachedThumb(lat, lng)
+  if (hit !== null) return Promise.resolve(hit)
+  const job = queue.then(async () => {
+    const again = cachedThumb(lat, lng)
+    if (again !== null) return again
+    const map = await hiddenMap()
+    const url = await drawOne(map, lat, lng)
+    storeThumb(lat, lng, url)
+    return url
+  })
+  queue = job.catch(() => undefined)
+  return job.catch(() => null)
+}

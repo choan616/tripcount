@@ -9,6 +9,8 @@ import { listScheduleItems, undoUnschedule, unscheduleItem } from '../db/trips.t
 import type { SavedPlace } from '../db/schema.ts'
 import { itemToWishPlace, placeLists, scheduledTitle, type ScheduledPlace } from '../schedule/savedPlace.ts'
 import { setPendingPick } from '../schedule/pickReturn.ts'
+import { PlaceThumb } from '../map/PlaceThumb.tsx'
+import { hasCoords } from '../map/route.ts'
 import { formatMonthDay, nowLocal, weekdayKo } from '../trip/dates.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { Icon } from '../ui/icons.tsx'
@@ -41,12 +43,15 @@ function WantRows({
       {list.map((p) => (
         <li key={p.id} className="saved-place-row">
           <Link to={`/trips/${tripId}/schedule/places/${p.id}${keep}`} className="saved-place-main" aria-label={`${p.title} 고치기`}>
-            <div className="row-title">
-              {p.title}
-              {p.repeat === true && <span className="saved-place-tag">자주 가는 곳</span>}
+            <PlaceThumb lat={p.lat} lng={p.lng} />
+            <div className="saved-place-text">
+              <div className="row-title">
+                {p.title}
+                {p.repeat === true && <span className="saved-place-tag">자주 가는 곳</span>}
+              </div>
+              {p.place !== undefined && p.place !== p.title && <div className="row-sub">{p.place}</div>}
+              {p.memo !== undefined && <div className="row-memo">{p.memo}</div>}
             </div>
-            {p.place !== undefined && p.place !== p.title && <div className="row-sub">{p.place}</div>}
-            {p.memo !== undefined && <div className="row-memo">{p.memo}</div>}
           </Link>
           {onPick !== undefined ? (
             <button type="button" className="saved-place-add" onClick={() => onPick(p)} aria-label={`${p.title} 고르기`}>
@@ -87,10 +92,13 @@ function ScheduledRows({
         return (
           <li key={s.item.id} className="saved-place-row">
             <Link to={`/trips/${tripId}/schedule/${s.item.id}`} className="saved-place-main" aria-label={`${s.item.title} 일정 고치기`}>
-              <div className="row-title">{title}</div>
-              <div className="row-sub num">
-                {when(s.item)}
-                {s.item.title !== title && ` · ${s.item.title}`}
+              <PlaceThumb lat={s.item.lat} lng={s.item.lng} />
+              <div className="saved-place-text">
+                <div className="row-title">{title}</div>
+                <div className="row-sub num">
+                  {when(s.item)}
+                  {s.item.title !== title && ` · ${s.item.title}`}
+                </div>
               </div>
             </Link>
             {/* 고르는 페이지에서는 찜한 장소에서 넣은 줄만 고를 수 있다. 직접 적은 일정은 고를 장소가 없다 */}
@@ -210,6 +218,14 @@ export default function PlacesScreen(): React.JSX.Element {
         )}
         {state.status === 'ready' && list === 'scheduled' && state.data.scheduled.length > 0 && (
           <ScheduledRows list={state.data.scheduled} tripId={trip.id} onPick={picking ? pick : undefined} onRemove={remove} />
+        )}
+        {/* 작은 지도는 OpenFreeMap 타일을 그린 그림이라 출처를 적는다 (D-144) */}
+        {state.status === 'ready' && (list === 'want' ? state.data.want.some(hasCoords) : state.data.scheduled.some((s) => hasCoords(s.item))) && (
+          <p className="place-thumb-credit">
+            지도 © <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> ©{' '}
+            <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> ©{' '}
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>
+          </p>
         )}
       </main>
 
