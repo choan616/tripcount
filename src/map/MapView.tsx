@@ -5,8 +5,8 @@ import type { GeoJSONSource, Map as MlMap, Marker } from 'maplibre-gl'
 import type { LatLng } from './nominatim.ts'
 import { boundsOf, type MapFocus, type MapStop } from './route.ts'
 
-/** 공식 빠른 시작(openfreemap.org/quick_start, 2026-12 확인)의 스타일. 키·가입 없음. 출처 표기는 스타일이 지도 구석에 넣는다 */
-export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
+/** OpenFreeMap 기본 스타일 중 bright(openfreemap.org/quick_start, 2026-12 확인). liberty 는 아이콘·건물이 많아 복잡해 바꿨다(D-149). 키·가입 없음. 출처 표기는 스타일이 지도 구석에 넣는다 */
+export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/bright'
 
 type MapLib = typeof import('maplibre-gl')
 let loading: Promise<MapLib> | null = null

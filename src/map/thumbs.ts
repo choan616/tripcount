@@ -6,7 +6,9 @@ import type { Map as MlMap } from 'maplibre-gl'
 export const THUMB_PX = 112
 /** 동네 골목이 보일 만큼 — 하루 지도의 한 점 보기(15)보다 조금 넓게 */
 export const THUMB_ZOOM = 14.5
-const KEY_PREFIX = 'tripcount.placeThumb.v1:'
+/** v2: 지도 스타일을 bright 로 바꿔(D-149) liberty 로 그린 v1 그림은 다시 그린다 */
+const KEY_PREFIX = 'tripcount.placeThumb.v2:'
+const OLD_KEY_PREFIXES = ['tripcount.placeThumb.v1:']
 /** 한 장 그리는 데 이만큼 넘으면(오프라인·타일 못 받음) 이번엔 건너뛰고 담지 않는다 */
 const RENDER_TIMEOUT_MS = 15_000
 
@@ -31,12 +33,27 @@ function storeThumb(lat: number, lng: number, url: string): void {
   }
 }
 
+/** 예전 스타일로 그려 둔 그림을 지워 저장 공간을 비운다 */
+export function dropOldThumbs(): void {
+  try {
+    const old: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k !== null && OLD_KEY_PREFIXES.some((p) => k.startsWith(p))) old.push(k)
+    }
+    for (const k of old) localStorage.removeItem(k)
+  } catch {
+    // 저장소를 못 쓰면 지울 것도 없다
+  }
+}
+
 let mapPromise: Promise<MlMap> | null = null
 let queue: Promise<unknown> = Promise.resolve()
 
 function hiddenMap(): Promise<MlMap> {
   mapPromise ??= import('./MapView.tsx')
     .then(async ({ loadMapLib, MAP_STYLE }) => {
+      dropOldThumbs()
       const lib = await loadMapLib()
       const box = document.createElement('div')
       box.setAttribute('aria-hidden', 'true')
