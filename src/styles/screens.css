@@ -3791,6 +3791,27 @@ button.saved-place-add {
   flex: 1;
   min-width: 0;
 }
+/* 같은 곳 일정 묶음의 '일정 N개' — 눌러서 일정 줄을 펼치고 접는다 (D-148) */
+.saved-place-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-sub);
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* 찜한 장소 줄의 작은 지도는 줄 위쪽에 붙인다 — 일정 줄을 펼쳐도 이름 옆에 남는다 (D-148) */
+.saved-place-row > .place-thumb {
+  align-self: flex-start;
+  margin-top: 12px;
+}
 /* 같은 곳 일정이 여럿인 줄의 일정 한 개 (D-147). 누르면 그 일정을 고친다 */
 .saved-place-visit {
   display: block;

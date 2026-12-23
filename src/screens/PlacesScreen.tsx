@@ -98,6 +98,14 @@ function ScheduledRows({
   onPick: ((p: SavedPlace) => void) | undefined
   onRemove: (s: ScheduledPlace) => void
 }): React.JSX.Element {
+  // 펼친 묶음(첫 일정 id). 처음엔 모두 접혀 있다 (D-148)
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
+  const toggle = (id: string): void =>
+    setOpen((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
   return (
     <ul className="saved-place-list">
       {list.map((s) => {
@@ -115,18 +123,27 @@ function ScheduledRows({
                 </div>
               </Link>
             ) : (
-              // 같은 곳의 일정이 여럿이면 한 줄에 일정마다 아래 줄을 두고, 그 줄을 누르면 그 일정을 고친다 (D-147)
+              // 같은 곳의 일정이 여럿이면 이름 옆 '일정 N개'를 눌러 일정마다 아래 줄을 펼치고, 그 줄을 누르면 그 일정을 고친다 (D-147·148)
               <div className="saved-place-main">
                 <div className="saved-place-text">
                   <div className="row-title">
                     {title}
-                    <span className="saved-place-tag num">일정 {s.items.length}개</span>
+                    <button
+                      type="button"
+                      className="saved-place-count num"
+                      aria-expanded={open.has(first.id)}
+                      onClick={() => toggle(first.id)}
+                    >
+                      일정 {s.items.length}개
+                      <Icon name={open.has(first.id) ? 'up' : 'down'} size={14} />
+                    </button>
                   </div>
-                  {s.items.map((item) => (
-                    <Link key={item.id} to={`/trips/${tripId}/schedule/${item.id}`} className="row-sub num saved-place-visit" aria-label={`${item.title} 일정 고치기`}>
-                      {visitText(item, title)}
-                    </Link>
-                  ))}
+                  {open.has(first.id) &&
+                    s.items.map((item) => (
+                      <Link key={item.id} to={`/trips/${tripId}/schedule/${item.id}`} className="row-sub num saved-place-visit" aria-label={`${item.title} 일정 고치기`}>
+                        {visitText(item, title)}
+                      </Link>
+                    ))}
                 </div>
               </div>
             )}
