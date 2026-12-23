@@ -1639,7 +1639,7 @@ body:has(.has-fab) .toast-leaving {
   pointer-events: none;
 }
 
-/* 지출 추가 버튼 — 어느 탭에서나 탭 막대 위에 뜬다. 진한 강조색에 테마 아이콘 색, 주 버튼처럼 아래 두께 (D-111) */
+/* 지출 추가 버튼 — 어느 탭에서나 탭 막대 위에 뜬다. 진한 강조색에 테마 아이콘 색 (D-111). 둥근 버튼이라 아래 두께 없이 뜬 그림자만 준다 (D-150) */
 .fab {
   position: fixed;
   right: calc(var(--app-x) + 20px);
@@ -1653,12 +1653,10 @@ body:has(.has-fab) .toast-leaving {
   border-radius: 28px;
   background: var(--accent-strong);
   color: var(--fab-icon);
-  box-shadow:
-    0 4px 0 var(--accent-shade),
-    0 6px 14px rgba(var(--shadow-rgb), 0.2);
+  box-shadow: 0 6px 14px rgba(var(--shadow-rgb), 0.2);
   transition: transform 80ms var(--ease), box-shadow 80ms var(--ease);
 }
-/* + 버튼 위 오른쪽에 얹은 잎 한 장 (D-113). 버튼과 같이 눌려 들어가고 × 로 돌 때는 그대로 */
+/* + 버튼 위 오른쪽에 얹은 잎 한 장 (D-113). 버튼과 같이 눌리고 × 로 돌 때는 그대로 */
 .fab::after {
   content: '';
   position: absolute;
@@ -1671,10 +1669,8 @@ body:has(.has-fab) .toast-leaving {
   pointer-events: none;
 }
 .fab:active {
-  transform: translateY(3px);
-  box-shadow:
-    0 1px 0 var(--accent-shade),
-    0 2px 6px rgba(var(--shadow-rgb), 0.2);
+  transform: translateY(2px);
+  box-shadow: 0 2px 6px rgba(var(--shadow-rgb), 0.2);
 }
 
 /* S6 지출 입력 */
