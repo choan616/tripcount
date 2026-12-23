@@ -690,8 +690,8 @@
   height: 52px;
   border: 0;
   border-radius: var(--radius);
-  background: var(--accent-strong);
-  color: var(--on-accent);
+  background: var(--primary);
+  color: var(--on-primary);
   font-size: 16px;
   font-weight: 700;
   text-decoration: none;
@@ -3366,8 +3366,8 @@ input[readonly][inputmode='none'] {
   font-size: 18px;
 }
 .keypad-done {
-  background: var(--accent-strong);
-  color: var(--on-accent);
+  background: var(--primary);
+  color: var(--on-primary);
   font-size: 17px;
   font-weight: 700;
 }
@@ -3401,8 +3401,8 @@ input[readonly][inputmode='none'] {
   padding: 0 18px;
   border: 0;
   border-radius: 10px;
-  background: var(--accent-strong);
-  color: var(--on-accent);
+  background: var(--primary);
+  color: var(--on-primary);
   font-size: 17px;
   font-weight: 700;
   touch-action: manipulation;
