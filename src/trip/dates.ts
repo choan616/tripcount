@@ -79,3 +79,10 @@ export function tripLengthDays(trip: Pick<Trip, 'startDate' | 'endDate'>): numbe
   if (trip.startDate === undefined) return null
   return diffDays(trip.startDate, trip.endDate ?? trip.startDate) + 1
 }
+
+/** 지금 기기 시각 '2026-12-23T09:40' — 찜한 장소 createdAt 에 쓴다 */
+export function nowLocal(): string {
+  const d = new Date()
+  const pad = (v: number): string => String(v).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}

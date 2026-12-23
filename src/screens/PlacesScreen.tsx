@@ -1,15 +1,15 @@
-// 찜한 장소 — 머리 아래 칩으로 '가고 싶은 곳'(자주 가는 곳 + 아직 안 넣은 곳)과 '일정에 넣은 곳'을 나눠 본다(D-142). 가고 싶은 곳은 '일정 +'로
-// 고른 날 일정이 되고, 일정에 넣은 곳은 '일정 −'로 일정에서 빼면(지우고 5초 되돌리기) 다시 가고 싶은 곳이다. 줄을 누르면 장소(넣은 곳은 일정)를 고친다.
+// 찜한 장소 — 머리 아래 칩으로 '가고 싶은 곳'(자주 가는 곳 + 아직 안 넣은 곳)과 '일정에 넣은 곳'(장소·위치 있는 일정 전부)을 나눠 본다(D-142).
+// 가고 싶은 곳은 '일정 +'로 고른 날 일정이 되고, 일정에 넣은 곳은 '일정 −'로 일정에서 빼면(지우고 5초 되돌리기) 가고 싶은 곳으로 간다. 줄을 누르면 장소(넣은 곳은 일정)를 고친다.
 // 일정 편집 위치 칸에서 오면(?pick=1) '고르기'로 장소를 골라 적던 일정으로 돌아간다 (D-133·138)
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { openTripCountDB } from '../db/index.ts'
 import { listPlaces } from '../db/places.ts'
-import { deleteScheduleItem, listScheduleItems, restoreScheduleItem } from '../db/trips.ts'
+import { listScheduleItems, undoUnschedule, unscheduleItem } from '../db/trips.ts'
 import type { SavedPlace } from '../db/schema.ts'
-import { placeLists, type ScheduledPlace } from '../schedule/savedPlace.ts'
+import { itemToWishPlace, placeLists, scheduledTitle, type ScheduledPlace } from '../schedule/savedPlace.ts'
 import { setPendingPick } from '../schedule/pickReturn.ts'
-import { formatMonthDay, weekdayKo } from '../trip/dates.ts'
+import { formatMonthDay, nowLocal, weekdayKo } from '../trip/dates.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { Icon } from '../ui/icons.tsx'
 import { FriendSay } from '../ui/Salad.tsx'
@@ -82,26 +82,32 @@ function ScheduledRows({
 }): React.JSX.Element {
   return (
     <ul className="saved-place-list">
-      {list.map((s) => (
-        <li key={s.item.id} className="saved-place-row">
-          <Link to={`/trips/${tripId}/schedule/${s.item.id}`} className="saved-place-main" aria-label={`${s.item.title} 일정 고치기`}>
-            <div className="row-title">{s.place.title}</div>
-            <div className="row-sub num">
-              {when(s.item)}
-              {s.item.title !== s.place.title && ` · ${s.item.title}`}
-            </div>
-          </Link>
-          {onPick !== undefined ? (
-            <button type="button" className="saved-place-add" onClick={() => onPick(s.place)} aria-label={`${s.place.title} 고르기`}>
-              고르기
-            </button>
-          ) : (
-            <button type="button" className="saved-place-add" onClick={() => onRemove(s)} aria-label={`${s.place.title} 일정에서 빼기`}>
-              일정 −
-            </button>
-          )}
-        </li>
-      ))}
+      {list.map((s) => {
+        const title = scheduledTitle(s)
+        return (
+          <li key={s.item.id} className="saved-place-row">
+            <Link to={`/trips/${tripId}/schedule/${s.item.id}`} className="saved-place-main" aria-label={`${s.item.title} 일정 고치기`}>
+              <div className="row-title">{title}</div>
+              <div className="row-sub num">
+                {when(s.item)}
+                {s.item.title !== title && ` · ${s.item.title}`}
+              </div>
+            </Link>
+            {/* 고르는 페이지에서는 찜한 장소에서 넣은 줄만 고를 수 있다. 직접 적은 일정은 고를 장소가 없다 */}
+            {onPick !== undefined ? (
+              s.place !== null && (
+                <button type="button" className="saved-place-add" onClick={() => onPick(s.place!)} aria-label={`${title} 고르기`}>
+                  고르기
+                </button>
+              )
+            ) : (
+              <button type="button" className="saved-place-add" onClick={() => onRemove(s)} aria-label={`${title} 일정에서 빼기`}>
+                일정 −
+              </button>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -131,19 +137,21 @@ export default function PlacesScreen(): React.JSX.Element {
     else next.delete('list')
     setParams(next, { replace: true })
   }
-  // 일정 − : 그 일정을 지워 가고 싶은 곳으로 돌린다. 확인 창 대신 알림의 '되돌리기'로 같은 일정과 붙어 있던 지출을 살린다 (D-119 와 같음)
+  // 일정 − : 그 일정을 지워 가고 싶은 곳으로 돌린다. 찜한 장소와 이어지지 않은 일정은 그 장소를 가고 싶은 곳에 새로 더한다.
+  // 확인 창 대신 알림의 '되돌리기'로 같은 일정과 붙어 있던 지출을 살리고 더한 장소를 지운다 (D-119 와 같음)
   const [removeError, setRemoveError] = useState<string | null>(null)
   const remove = (s: ScheduledPlace): void => {
     setRemoveError(null)
     openTripCountDB()
       .then(async (db) => {
-        const detached = await deleteScheduleItem(db, s.item)
+        const wish = s.place === null ? itemToWishPlace(s.item, { id: crypto.randomUUID(), tripId: trip.id, createdAt: nowLocal() }) : undefined
+        const detached = await unscheduleItem(db, s.item, wish)
         reload()
-        showToast(`'${s.place.title}' 일정을 뺐어요`, {
+        showToast(`'${scheduledTitle(s)}' 일정을 뺐어요`, {
           label: '되돌리기',
           run: () => {
             openTripCountDB()
-              .then((fresh) => restoreScheduleItem(fresh, s.item, detached))
+              .then((fresh) => undoUnschedule(fresh, s.item, detached, wish?.id))
               .then(reload)
               .catch((e: unknown) => setRemoveError(`되돌리지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
           },
@@ -189,11 +197,7 @@ export default function PlacesScreen(): React.JSX.Element {
         )}
         {state.status === 'ready' && list === 'want' && state.data.want.length === 0 && (
           <FriendSay>
-            <p className="empty-text">
-              {state.data.scheduled.length === 0
-                ? "호텔처럼 자주 가는 곳, 날짜를 아직 못 정한 가고 싶은 곳을 모아 두세요. '일정 +'로 고른 날 일정이 돼요."
-                : '가고 싶은 곳을 모두 일정에 넣었어요.'}
-            </p>
+            <p className="empty-text">호텔처럼 자주 가는 곳, 날짜를 아직 못 정한 가고 싶은 곳을 모아 두세요. '일정 +'로 고른 날 일정이 돼요.</p>
           </FriendSay>
         )}
         {state.status === 'ready' && list === 'want' && state.data.want.length > 0 && (
@@ -201,7 +205,7 @@ export default function PlacesScreen(): React.JSX.Element {
         )}
         {state.status === 'ready' && list === 'scheduled' && state.data.scheduled.length === 0 && (
           <FriendSay>
-            <p className="empty-text">찜한 장소에서 일정에 넣은 곳이 여기 모여요. '일정 −'로 빼면 가고 싶은 곳으로 돌아가요.</p>
+            <p className="empty-text">장소나 위치가 있는 일정이 여기 모여요. '일정 −'로 빼면 가고 싶은 곳으로 옮겨요.</p>
           </FriendSay>
         )}
         {state.status === 'ready' && list === 'scheduled' && state.data.scheduled.length > 0 && (

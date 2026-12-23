@@ -11,7 +11,7 @@ import { parseMapPaste } from '../map/queryVariants.ts'
 import { placeSearchUrl } from '../maps.ts'
 import { defaultClock } from '../schedule/clock.ts'
 import { dayTabs, newItemDate } from '../schedule/days.ts'
-import { todayIso } from '../trip/dates.ts'
+import { nowLocal, todayIso } from '../trip/dates.ts'
 import { clearTime, formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
 import { formToPlace, formToRepeatPlace, hasSameRepeat, pickIntoForm, placeToForm, placeToScheduleForm, validatePlaceForm } from '../schedule/savedPlace.ts'
 import { clearPendingPick, peekPendingPick, readDraft, type ScheduleDraft } from '../schedule/pickReturn.ts'
@@ -33,12 +33,6 @@ function FieldError({ id, text }: { id: string; text: string | undefined }): Rea
       {text}
     </p>
   )
-}
-
-function nowLocal(): string {
-  const d = new Date()
-  const pad = (v: number): string => String(v).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 /** 일정을 고치거나(모아 둔 장소에서 옮겨 오는 것 포함), 날짜 없는 가고 싶은 곳을 고친다 (D-133) */

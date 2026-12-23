@@ -40,17 +40,23 @@ export function sortPlaces(list: readonly SavedPlace[]): SavedPlace[] {
   return [...list].sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
 }
 
-/** '일정에 넣은 곳' 한 줄 — 찜한 장소에서 넣은 일정과 그 장소 (D-142) */
+/** '일정에 넣은 곳' 한 줄 — 장소가 있는 일정과, 찜한 장소에서 넣었으면 그 장소 (D-142) */
 export interface ScheduledPlace {
   item: ScheduleItem
-  place: SavedPlace
+  /** 이 일정을 만든 찜한 장소. 찜한 장소와 이어지지 않은 일정(직접 적은 일정·D-142 전에 넣은 일정)은 null */
+  place: SavedPlace | null
+}
+
+/** 줄 이름 — 찜한 장소 이름, 없으면 일정의 장소 칸, 그것도 없으면 일정 이름 */
+export function scheduledTitle(s: ScheduledPlace): string {
+  return s.place?.title ?? s.item.place ?? s.item.title
 }
 
 /**
  * 찜한 장소 화면의 두 칩 목록 (D-142).
  * want(가고 싶은 곳): 자주 가는 곳(늘 남음) 먼저, 그다음 아직 어느 일정도 가리키지 않는 가고 싶은 곳. 각자 모음 순서.
- * scheduled(일정에 넣은 곳): 찜한 장소를 가리키는 일정을 날짜·그날 순서대로. 가리키는 장소가 지워졌으면 뺀다.
- * 자주 가는 곳은 일정에 넣은 만큼 scheduled 에도 줄이 생긴다
+ * scheduled(일정에 넣은 곳): 이 여행 일정 중 찜한 장소를 가리키거나 장소 칸·위치가 있는 것을 날짜·그날 순서대로(choan 2026-12-23 '기존의 일정에 추가한 것들이 나오도록').
+ * 지워진 장소를 가리키는 일정은 장소 칸·위치가 있을 때만 이어지지 않은 일정으로 보인다. 자주 가는 곳은 일정에 넣은 만큼 scheduled 에도 줄이 생긴다
  */
 export function placeLists(places: readonly SavedPlace[], items: readonly ScheduleItem[]): { want: SavedPlace[]; scheduled: ScheduledPlace[] } {
   const byId = new Map(places.map((p) => [p.id, p] as const))
@@ -58,13 +64,29 @@ export function placeLists(places: readonly SavedPlace[], items: readonly Schedu
   for (const item of sortScheduleItems(items)) {
     const place = item.savedPlaceId === undefined ? undefined : byId.get(item.savedPlaceId)
     if (place !== undefined) scheduled.push({ item, place })
+    else if ((item.place ?? '') !== '' || hasCoords(item)) scheduled.push({ item, place: null })
   }
-  const linked = new Set(scheduled.map((s) => s.place.id))
+  const linked = new Set(scheduled.flatMap((s) => (s.place === null ? [] : [s.place.id])))
   const sorted = sortPlaces(places)
   return {
     want: [...sorted.filter((p) => p.repeat === true), ...sorted.filter((p) => p.repeat !== true && !linked.has(p.id))],
     scheduled,
   }
+}
+
+/**
+ * 찜한 장소와 이어지지 않은 일정을 '일정 −'로 뺄 때 가고 싶은 곳으로 옮길 장소 (D-142). 일정 이름·장소 칸·위치·메모를 그대로 옮긴다 —
+ * 다시 '일정 +' 하면 placeToScheduleForm 이 같은 칸을 채운다
+ */
+export function itemToWishPlace(item: ScheduleItem, base: Pick<SavedPlace, 'id' | 'tripId' | 'createdAt'>): SavedPlace {
+  const p: SavedPlace = { ...base, title: item.title, order: 0 }
+  if (item.place !== undefined) p.place = item.place
+  if (item.memo !== undefined) p.memo = item.memo
+  if (hasCoords(item)) {
+    p.lat = item.lat
+    p.lng = item.lng
+  }
+  return p
 }
 
 /**

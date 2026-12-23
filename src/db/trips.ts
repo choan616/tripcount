@@ -86,6 +86,35 @@ export async function restoreScheduleItem(db: TripCountDatabase, item: ScheduleI
   await tx.done
 }
 
+/**
+ * 찜한 장소 '일정 −'(D-142). 일정을 지우고(붙은 지출은 미배정으로) wish 를 주면 같은 트랜잭션으로 가고 싶은 곳 끝에 더한다 —
+ * 찜한 장소와 이어지지 않은 일정을 빼면 그 장소가 가고 싶은 곳으로 간다. 미배정으로 돌린 지출 id 를 돌려준다(undoUnschedule 이 쓴다)
+ */
+export async function unscheduleItem(db: TripCountDatabase, item: Pick<ScheduleItem, 'id'>, wish?: SavedPlace): Promise<string[]> {
+  const tx = db.transaction(['scheduleItems', 'expenses', 'savedPlaces'], 'readwrite')
+  const expenses = tx.objectStore('expenses')
+  const detached: string[] = []
+  for (const expense of await expenses.index('by-schedule').getAll(item.id)) {
+    const { scheduleItemId: _drop, ...rest } = expense
+    await expenses.put(rest)
+    detached.push(expense.id)
+  }
+  await tx.objectStore('scheduleItems').delete(item.id)
+  if (wish !== undefined) {
+    const places = tx.objectStore('savedPlaces')
+    const all = await places.index('by-trip').getAll(wish.tripId)
+    await places.put({ ...wish, order: all.reduce((max, p) => Math.max(max, p.order), -1) + 1 })
+  }
+  await tx.done
+  return detached
+}
+
+/** '일정 −' 되돌리기 — 일정과 지출을 restoreScheduleItem 처럼 되살리고, 그때 가고 싶은 곳에 더한 장소(wishId)를 지운다 (D-142) */
+export async function undoUnschedule(db: TripCountDatabase, item: ScheduleItem, expenseIds: readonly string[], wishId?: string): Promise<void> {
+  await restoreScheduleItem(db, item, expenseIds)
+  if (wishId !== undefined) await db.delete('savedPlaces', wishId)
+}
+
 /** 하루 일정 중 order·시간이 바뀐 것만 쓴다. 공유 여행에서는 쓴 일정마다 고친 시각이 붙어 동행자 폰에 맞춰진다 (D-47) */
 async function putChanged(
   store: { put(item: ScheduleItem): Promise<unknown> },

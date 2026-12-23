@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { closeTripCountDB, DB_NAME, openTripCountDB, type TripCountDatabase } from './index.ts'
 import { deletePlace, listPlaces, savePlace } from './places.ts'
 import type { SavedPlace, Trip } from './schema.ts'
-import { deleteScheduleItem, deleteTripCascade, listScheduleItems, saveScheduleItem } from './trips.ts'
-import { formToPlace, formToRepeatPlace, hasSameRepeat, pickIntoForm, placeLists, placeToForm, placeToScheduleForm, validatePlaceForm } from '../schedule/savedPlace.ts'
+import { deleteScheduleItem, deleteTripCascade, listScheduleItems, saveScheduleItem, undoUnschedule, unscheduleItem } from './trips.ts'
+import { formToPlace, formToRepeatPlace, hasSameRepeat, itemToWishPlace, pickIntoForm, placeLists, placeToForm, placeToScheduleForm, scheduledTitle, validatePlaceForm } from '../schedule/savedPlace.ts'
 import { formToItem } from '../schedule/form.ts'
 
 let db: TripCountDatabase
@@ -64,7 +64,7 @@ describe('가고 싶은 곳 저장', () => {
     expect(items).toMatchObject([{ id: 's1', date: '2027-01-21', startTime: '18:00', title: '포트타워', place: '神戸ポートタワー', lat: 34.6826, lng: 135.1867, memo: '해 질 녘', savedPlaceId: 'p1' }])
     const lists = placeLists(places, items)
     expect(lists.want).toEqual([])
-    expect(lists.scheduled.map((s) => [s.item.id, s.place.id])).toEqual([['s1', 'p1']])
+    expect(lists.scheduled.map((s) => [s.item.id, s.place?.id])).toEqual([['s1', 'p1']])
     // 일정 − 로 일정을 지우면 다시 가고 싶은 곳이다
     await deleteScheduleItem(db, items[0]!)
     expect(placeLists(await listPlaces(db, 't1'), await listScheduleItems(db, 't1')).want.map((p) => p.id)).toEqual(['p1'])
@@ -131,11 +131,20 @@ describe('자주 가는 곳 (D-138)', () => {
     ])
     // 자주 가는 곳은 일정에 넣어도 남고, 넣은 가고 싶은 곳(C)은 빠진다
     expect(want.map((p) => p.id)).toEqual(['h', 'b', 'a'])
-    // 찜한 장소를 가리키는 일정만, 지워진 장소를 가리키면 뺀다
-    expect(scheduled.map((s) => [s.item.id, s.place.id])).toEqual([
+    // 찜한 장소를 가리키는 일정만(장소 칸·위치 없는 일정은 빼고), 지워진 장소를 가리키면 뺀다
+    expect(scheduled.map((s) => [s.item.id, s.place?.id])).toEqual([
       ['x0', 'h'],
       ['x1', 'c'],
       ['x2', 'h'],
+    ])
+  })
+  it('일정에 넣은 곳 칩에는 장소 칸이나 위치가 있는 기존 일정도 나온다', () => {
+    const item = (id: string, extra: object) => ({ id, tripId: 't1', date: '2027-01-21', title: id, order: 0, ...extra })
+    const { scheduled } = placeLists([], [item('named', { place: '모토마치' }), item('pinned', { lat: 34.6, lng: 135.1, order: 1 }), item('bare', { order: 2 }), item('gone', { place: '하버랜드', savedPlaceId: 'x', order: 3 })])
+    expect(scheduled.map((s) => [s.item.id, s.place, scheduledTitle(s)])).toEqual([
+      ['named', null, '모토마치'],
+      ['pinned', null, 'pinned'],
+      ['gone', null, '하버랜드'],
     ])
   })
   it('장소 폼에서 자주 가는 곳을 고르면 repeat 이 붙는다', () => {
@@ -155,5 +164,24 @@ describe('자주 가는 곳 (D-138)', () => {
     await savePlace(db, place('h', '고베 호텔', { repeat: true }), true)
     await saveScheduleItem(db, formToItem(form, { id: 's1', tripId: 't1', order: 0 }), null)
     expect((await listPlaces(db, 't1')).map((p) => p.id)).toEqual(['h'])
+  })
+  it('이어지지 않은 일정을 일정 − 로 빼면 가고 싶은 곳에 들어가고, 되돌리면 일정·지출이 살아나고 장소는 빠진다 (D-142)', async () => {
+    await savePlace(db, place('w', '포트타워'), true)
+    const item = { id: 's1', tripId: 't1', date: '2027-01-21', startTime: '12:00', title: '점심', place: '모토마치 라멘', lat: 34.69, lng: 135.18, memo: '줄 김', order: 0 }
+    await db.put('scheduleItems', item)
+    await db.put('expenses', { id: 'e1', tripId: 't1', scheduleItemId: 's1' } as never)
+    const wish = itemToWishPlace(item, { id: 'n', tripId: 't1', createdAt: '2026-12-23T09:40' })
+    expect(wish).toEqual({ id: 'n', tripId: 't1', createdAt: '2026-12-23T09:40', order: 0, title: '점심', place: '모토마치 라멘', memo: '줄 김', lat: 34.69, lng: 135.18 })
+    const detached = await unscheduleItem(db, item, wish)
+    expect(detached).toEqual(['e1'])
+    expect(await listScheduleItems(db, 't1')).toEqual([])
+    expect((await listPlaces(db, 't1')).map((p) => [p.id, p.order])).toEqual([
+      ['w', 0],
+      ['n', 1],
+    ])
+    await undoUnschedule(db, item, detached, 'n')
+    expect((await listScheduleItems(db, 't1')).map((i) => i.id)).toEqual(['s1'])
+    expect((await db.get('expenses', 'e1'))?.scheduleItemId).toBe('s1')
+    expect((await listPlaces(db, 't1')).map((p) => p.id)).toEqual(['w'])
   })
 })
