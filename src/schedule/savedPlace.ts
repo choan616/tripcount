@@ -40,33 +40,95 @@ export function sortPlaces(list: readonly SavedPlace[]): SavedPlace[] {
   return [...list].sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
 }
 
-/** '일정에 넣은 곳' 한 줄 — 장소가 있는 일정과, 찜한 장소에서 넣었으면 그 장소 (D-142) */
+/** '일정에 넣은 곳' 한 줄 — 같은 곳을 가리키는 일정 묶음과, 찜한 장소에서 넣었으면 그 장소 (D-142, 장소로 묶기 D-147) */
 export interface ScheduledPlace {
-  item: ScheduleItem
-  /** 이 일정을 만든 찜한 장소. 찜한 장소와 이어지지 않은 일정(직접 적은 일정·D-142 전에 넣은 일정)은 null */
+  /** 이 곳의 일정들. 날짜·그날 순서대로, 하나 이상 */
+  items: [ScheduleItem, ...ScheduleItem[]]
+  /** 묶음 중 찜한 장소에서 넣은 일정이 가리키는 장소(첫 번째). 모두 찜한 장소와 이어지지 않은 일정이면 null */
   place: SavedPlace | null
 }
 
-/** 줄 이름 — 찜한 장소 이름, 없으면 일정의 장소 칸, 그것도 없으면 일정 이름 */
+/** 줄 이름 — 찜한 장소 이름, 없으면 첫 일정부터 처음 나오는 장소 칸, 그것도 없으면 첫 일정 이름 */
 export function scheduledTitle(s: ScheduledPlace): string {
-  return s.place?.title ?? s.item.place ?? s.item.title
+  return s.place?.title ?? s.items.find((i) => (i.place ?? '') !== '')?.place ?? s.items[0].title
+}
+
+/** 작은 지도·큰 지도에 쓸 위치 — 위치가 있는 첫 일정, 없으면 찜한 장소의 위치 */
+export function scheduledCoords(s: ScheduledPlace): { lat: number; lng: number } | null {
+  const at = s.items.find((i) => hasCoords(i)) ?? (s.place !== null && hasCoords(s.place) ? s.place : undefined)
+  return at === undefined ? null : { lat: at.lat!, lng: at.lng! }
+}
+
+/** 이 거리(m) 안이면 같은 곳으로 본다 — 지도를 눌러 고른 같은 건물은 몇십 m 어긋난다 (D-147) */
+export const SAME_PLACE_METERS = 30
+
+function metersBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = Math.PI / 180
+  const dLat = (b.lat - a.lat) * rad
+  const dLng = (b.lng - a.lng) * rad
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2
+  return 2 * 6371000 * Math.asin(Math.sqrt(h))
+}
+
+/** 같은 곳인지 볼 때 쓰는 일정의 곳 — 이어진 찜한 장소, 위치(없으면 그 장소 위치), 장소 칸(없으면 그 장소의 장소 칸·이름) */
+interface Spot {
+  placeId: string | undefined
+  at: { lat: number; lng: number } | undefined
+  text: string
+}
+
+function spotOf(item: ScheduleItem, linked: SavedPlace | undefined): Spot {
+  const at = hasCoords(item) ? item : linked !== undefined && hasCoords(linked) ? linked : undefined
+  const raw = (item.place ?? '') !== '' ? item.place! : (linked?.place ?? linked?.title ?? '')
+  return { placeId: linked?.id, at: at === undefined ? undefined : { lat: at.lat!, lng: at.lng! }, text: raw.trim().replace(/\s+/g, ' ').toLowerCase() }
+}
+
+/**
+ * 두 일정이 같은 곳인지 (D-147). 일정 이름은 보지 않는다('호텔 체크인'·'호텔 출발').
+ * 같은 찜한 장소를 가리키거나, 둘 다 위치가 있고 SAME_PLACE_METERS 안이거나, 한쪽이라도 위치가 없을 때 장소 칸이 같으면 같은 곳.
+ * 둘 다 위치가 있는데 멀면 장소 칸이 같아도('세븐일레븐') 다른 곳
+ */
+function samePlace(a: Spot, b: Spot): boolean {
+  if (a.placeId !== undefined && a.placeId === b.placeId) return true
+  if (a.at !== undefined && b.at !== undefined) return metersBetween(a.at, b.at) <= SAME_PLACE_METERS
+  return a.text !== '' && a.text === b.text
 }
 
 /**
  * 찜한 장소 화면의 두 칩 목록 (D-142).
  * want(가고 싶은 곳): 자주 가는 곳(늘 남음) 먼저, 그다음 아직 어느 일정도 가리키지 않는 가고 싶은 곳. 각자 모음 순서.
- * scheduled(일정에 넣은 곳): 이 여행 일정 중 찜한 장소를 가리키거나 장소 칸·위치가 있는 것을 날짜·그날 순서대로(choan 2026-12-23 '기존의 일정에 추가한 것들이 나오도록').
- * 지워진 장소를 가리키는 일정은 장소 칸·위치가 있을 때만 이어지지 않은 일정으로 보인다. 자주 가는 곳은 일정에 넣은 만큼 scheduled 에도 줄이 생긴다
+ * scheduled(일정에 넣은 곳): 이 여행 일정 중 찜한 장소를 가리키거나 장소 칸·위치가 있는 것을(choan 2026-12-23 '기존의 일정에 추가한 것들이 나오도록')
+ * 같은 곳끼리 한 줄로 묶어(D-147, choan 2026-12-23 '같은 장소를 다른 이름으로 다른 시간으로 입력했더니 중복으로 나온다') 첫 일정의 날짜·그날 순서대로.
+ * 지워진 장소를 가리키는 일정은 장소 칸·위치가 있을 때만 이어지지 않은 일정으로 보인다
  */
 export function placeLists(places: readonly SavedPlace[], items: readonly ScheduleItem[]): { want: SavedPlace[]; scheduled: ScheduledPlace[] } {
   const byId = new Map(places.map((p) => [p.id, p] as const))
-  const scheduled: ScheduledPlace[] = []
-  for (const item of sortScheduleItems(items)) {
-    const place = item.savedPlaceId === undefined ? undefined : byId.get(item.savedPlaceId)
-    if (place !== undefined) scheduled.push({ item, place })
-    else if ((item.place ?? '') !== '' || hasCoords(item)) scheduled.push({ item, place: null })
+  const liveIds = new Set(byId.keys())
+  const shown = sortScheduleItems(items).filter((item) => (item.savedPlaceId !== undefined && liveIds.has(item.savedPlaceId)) || (item.place ?? '') !== '' || hasCoords(item))
+  const spots = shown.map((item) => spotOf(item, item.savedPlaceId === undefined ? undefined : byId.get(item.savedPlaceId)))
+  // 같은 곳끼리 잇는다(이음이 이어지면 한 묶음). 묶음 대표는 가장 앞 일정이라 묶음 순서가 첫 일정 순서가 된다
+  const root = shown.map((_, i) => i)
+  const find = (i: number): number => (root[i] === i ? i : (root[i] = find(root[i]!)))
+  for (let i = 0; i < shown.length; i++) {
+    for (let j = i + 1; j < shown.length; j++) {
+      if (samePlace(spots[i]!, spots[j]!)) {
+        const [a, b] = [find(i), find(j)]
+        if (a !== b) root[Math.max(a, b)] = Math.min(a, b)
+      }
+    }
   }
-  const linked = new Set(scheduled.flatMap((s) => (s.place === null ? [] : [s.place.id])))
+  const groups = new Map<number, [ScheduleItem, ...ScheduleItem[]]>()
+  shown.forEach((item, i) => {
+    const r = find(i)
+    groups.set(r, [...(groups.get(r) ?? []), item] as [ScheduleItem, ...ScheduleItem[]])
+  })
+  const scheduled: ScheduledPlace[] = [...groups.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([, group]) => {
+      const linkedId = group.find((i) => i.savedPlaceId !== undefined && liveIds.has(i.savedPlaceId))?.savedPlaceId
+      return { items: group, place: linkedId === undefined ? null : byId.get(linkedId)! }
+    })
+  const linked = new Set(shown.flatMap((i) => (i.savedPlaceId !== undefined && liveIds.has(i.savedPlaceId) ? [i.savedPlaceId] : [])))
   const sorted = sortPlaces(places)
   return {
     want: [...sorted.filter((p) => p.repeat === true), ...sorted.filter((p) => p.repeat !== true && !linked.has(p.id))],

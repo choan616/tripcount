@@ -1,4 +1,4 @@
-// 찜한 장소 — 머리 아래 칩으로 '가고 싶은 곳'(자주 가는 곳 + 아직 안 넣은 곳)과 '일정에 넣은 곳'(장소·위치 있는 일정 전부)을 나눠 본다(D-142).
+// 찜한 장소 — 머리 아래 칩으로 '가고 싶은 곳'(자주 가는 곳 + 아직 안 넣은 곳)과 '일정에 넣은 곳'(장소·위치 있는 일정, 같은 곳은 한 줄 D-147)을 나눠 본다(D-142).
 // 가고 싶은 곳은 '일정 +'로 고른 날 일정이 되고, 일정에 넣은 곳은 '일정 −'로 일정에서 빼면(지우고 5초 되돌리기) 가고 싶은 곳으로 간다. 줄을 누르면 장소(넣은 곳은 일정)를 고치고, 줄 앞 작은 지도를 누르면 큰 지도로 본다(D-144·146).
 // 일정 편집 위치 칸에서 오면(?pick=1) '고르기'로 장소를 골라 적던 일정으로 돌아간다 (D-133·138)
 import { useState } from 'react'
@@ -6,8 +6,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { openTripCountDB } from '../db/index.ts'
 import { listPlaces } from '../db/places.ts'
 import { listScheduleItems, undoUnschedule, unscheduleItem } from '../db/trips.ts'
-import type { SavedPlace } from '../db/schema.ts'
-import { itemToWishPlace, placeLists, scheduledTitle, type ScheduledPlace } from '../schedule/savedPlace.ts'
+import type { SavedPlace, ScheduleItem } from '../db/schema.ts'
+import { itemToWishPlace, placeLists, scheduledCoords, scheduledTitle, type ScheduledPlace } from '../schedule/savedPlace.ts'
 import { setPendingPick } from '../schedule/pickReturn.ts'
 import { PlaceThumb } from '../map/PlaceThumb.tsx'
 import { hasCoords } from '../map/route.ts'
@@ -75,9 +75,14 @@ function WantRows({
 }
 
 /** '01.21 수 · 18:00' */
-function when(item: ScheduledPlace['item']): string {
+function when(item: ScheduleItem): string {
   const day = `${formatMonthDay(item.date)} ${weekdayKo(item.date)}`
   return item.startTime === undefined ? day : `${day} · ${item.startTime}`
+}
+
+/** 일정 한 개의 아래 줄 — 날짜·시간, 일정 이름이 줄 이름과 다르면 이름도 */
+function visitText(item: ScheduleItem, title: string): string {
+  return item.title !== title ? `${when(item)} · ${item.title}` : when(item)
 }
 
 function ScheduledRows({
@@ -97,18 +102,34 @@ function ScheduledRows({
     <ul className="saved-place-list">
       {list.map((s) => {
         const title = scheduledTitle(s)
+        const at = scheduledCoords(s)
+        const [first] = s.items
         return (
-          <li key={s.item.id} className="saved-place-row">
-            <PlaceThumb lat={s.item.lat} lng={s.item.lng} label={title} onOpen={hasCoords(s.item) ? () => onMap({ title, lat: s.item.lat!, lng: s.item.lng! }) : undefined} />
-            <Link to={`/trips/${tripId}/schedule/${s.item.id}`} className="saved-place-main" aria-label={`${s.item.title} 일정 고치기`}>
-              <div className="saved-place-text">
-                <div className="row-title">{title}</div>
-                <div className="row-sub num">
-                  {when(s.item)}
-                  {s.item.title !== title && ` · ${s.item.title}`}
+          <li key={first.id} className="saved-place-row">
+            <PlaceThumb lat={at?.lat} lng={at?.lng} label={title} onOpen={at === null ? undefined : () => onMap({ title, ...at })} />
+            {s.items.length === 1 ? (
+              <Link to={`/trips/${tripId}/schedule/${first.id}`} className="saved-place-main" aria-label={`${first.title} 일정 고치기`}>
+                <div className="saved-place-text">
+                  <div className="row-title">{title}</div>
+                  <div className="row-sub num">{visitText(first, title)}</div>
+                </div>
+              </Link>
+            ) : (
+              // 같은 곳의 일정이 여럿이면 한 줄에 일정마다 아래 줄을 두고, 그 줄을 누르면 그 일정을 고친다 (D-147)
+              <div className="saved-place-main">
+                <div className="saved-place-text">
+                  <div className="row-title">
+                    {title}
+                    <span className="saved-place-tag num">일정 {s.items.length}개</span>
+                  </div>
+                  {s.items.map((item) => (
+                    <Link key={item.id} to={`/trips/${tripId}/schedule/${item.id}`} className="row-sub num saved-place-visit" aria-label={`${item.title} 일정 고치기`}>
+                      {visitText(item, title)}
+                    </Link>
+                  ))}
                 </div>
               </div>
-            </Link>
+            )}
             {/* 고르는 페이지에서는 찜한 장소에서 넣은 줄만 고를 수 있다. 직접 적은 일정은 고를 장소가 없다 */}
             {onPick !== undefined ? (
               s.place !== null && (
@@ -153,21 +174,25 @@ export default function PlacesScreen(): React.JSX.Element {
     else next.delete('list')
     setParams(next, { replace: true })
   }
-  // 일정 − : 그 일정을 지워 가고 싶은 곳으로 돌린다. 찜한 장소와 이어지지 않은 일정은 그 장소를 가고 싶은 곳에 새로 더한다.
-  // 확인 창 대신 알림의 '되돌리기'로 같은 일정과 붙어 있던 지출을 살리고 더한 장소를 지운다 (D-119 와 같음)
+  // 일정 − : 그 곳의 일정을 모두 지워 가고 싶은 곳으로 돌린다(같은 곳 묶음 D-147). 찜한 장소와 이어지지 않은 곳은 첫 일정으로 장소를 가고 싶은 곳에 새로 더한다.
+  // 확인 창 대신 알림의 '되돌리기'로 그 일정들과 붙어 있던 지출을 살리고 더한 장소를 지운다 (D-119 와 같음)
   const [removeError, setRemoveError] = useState<string | null>(null)
   const remove = (s: ScheduledPlace): void => {
     setRemoveError(null)
     openTripCountDB()
       .then(async (db) => {
-        const wish = s.place === null ? itemToWishPlace(s.item, { id: crypto.randomUUID(), tripId: trip.id, createdAt: nowLocal() }) : undefined
-        const detached = await unscheduleItem(db, s.item, wish)
+        const wish = s.place === null ? itemToWishPlace(s.items[0], { id: crypto.randomUUID(), tripId: trip.id, createdAt: nowLocal() }) : undefined
+        const detached: string[][] = []
+        for (const [i, item] of s.items.entries()) detached.push(await unscheduleItem(db, item, i === 0 ? wish : undefined))
         reload()
-        showToast(`'${scheduledTitle(s)}' 일정을 뺐어요`, {
+        const count = s.items.length > 1 ? ` ${s.items.length}개` : ''
+        showToast(`'${scheduledTitle(s)}' 일정${count}을 뺐어요`, {
           label: '되돌리기',
           run: () => {
             openTripCountDB()
-              .then((fresh) => undoUnschedule(fresh, s.item, detached, wish?.id))
+              .then(async (fresh) => {
+                for (const [i, item] of s.items.entries()) await undoUnschedule(fresh, item, detached[i] ?? [], i === 0 ? wish?.id : undefined)
+              })
               .then(reload)
               .catch((e: unknown) => setRemoveError(`되돌리지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
           },
@@ -229,7 +254,7 @@ export default function PlacesScreen(): React.JSX.Element {
           <ScheduledRows list={state.data.scheduled} tripId={trip.id} onPick={picking ? pick : undefined} onRemove={remove} onMap={setMapOf} />
         )}
         {/* 작은 지도는 OpenFreeMap 타일을 그린 그림이라 출처를 적는다 (D-144) */}
-        {state.status === 'ready' && (list === 'want' ? state.data.want.some(hasCoords) : state.data.scheduled.some((s) => hasCoords(s.item))) && (
+        {state.status === 'ready' && (list === 'want' ? state.data.want.some(hasCoords) : state.data.scheduled.some((s) => scheduledCoords(s) !== null)) && (
           <p className="place-thumb-credit">
             지도 © <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> ©{' '}
             <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> ©{' '}

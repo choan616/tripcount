@@ -3791,6 +3791,13 @@ button.saved-place-add {
   flex: 1;
   min-width: 0;
 }
+/* 같은 곳 일정이 여럿인 줄의 일정 한 개 (D-147). 누르면 그 일정을 고친다 */
+.saved-place-visit {
+  display: block;
+  padding: 4px 0;
+  color: var(--ink-sub);
+  text-decoration: none;
+}
 /* 줄 앞 작은 지도 (D-144). 112px 로 그린 그림을 56px 로 보여 또렷하다. 가운데 핀은 그림 위에 얹는다(그림에는 핀이 없다).
    위치가 없는 장소·그리기 전은 옅은 바탕 상자만 */
 .place-thumb {
