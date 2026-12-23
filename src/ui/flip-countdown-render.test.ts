@@ -1,4 +1,4 @@
-// D-day 플립 숫자판 테스트 — 출발 전 카드에만 판이 나오고, 처음 뜰 때 남은 날 + 10 에서 하루씩 내려오며 세는지(한 실행에 한 번) 확인한다 (D-98, D-99)
+// D-day 플립 숫자판 테스트 — 출발 전 카드에만 판이 나오고, 처음 뜰 때 남은 날 + 5 에서 하루씩 내려오며 세는지(한 실행에 한 번) 확인한다 (D-98, D-99, D-145)
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
@@ -37,31 +37,32 @@ describe('D-day 플립 숫자판', () => {
     expect(html).not.toContain('flip-')
   })
 
-  it('넘길 수 있으면 처음 보는 카드는 남은 날 + 10 에서 시작하고, 판 수가 바뀌지 않게 멈춘다', () => {
-    expect(startValue(33, 't:33', true)).toBe(43)
+  it('넘길 수 있으면 처음 보는 카드는 남은 날 + 5 에서 시작하고, 판 수가 바뀌지 않게 멈춘다', () => {
+    expect(startValue(33, 't:33', true)).toBe(38)
+    expect(startValue(3, 't:3', true)).toBe(8)
     expect(startValue(5, 't:5', true)).toBe(9)
-    expect(startValue(95, 't:95', true)).toBe(99)
-    expect(startValue(120, 't:120', true)).toBe(130)
+    expect(startValue(97, 't:97', true)).toBe(99)
+    expect(startValue(120, 't:120', true)).toBe(125)
   })
 
   it('셀 수 없을 때(서버 렌더)나 이 실행에서 이미 본 카드는 바로 남은 날을 보인다', () => {
     expect(startValue(33, 't:33', false)).toBe(33)
     // 한 번 그려 effect 가 돌아야 기록되므로 서버 렌더로는 기록되지 않는다 → 여전히 처음
-    expect(startValue(33, 't:33', true)).toBe(43)
+    expect(startValue(33, 't:33', true)).toBe(38)
   })
 
   describe('카드가 처음 그려질 때', () => {
     afterEach(() => vi.unstubAllGlobals())
 
     // 760d7d5 는 '움직임 줄이기 켜짐'을 '셀 수 있음' 자리에 넘겨, 보통 기기에서 세기가 아예 돌지 않았다
-    it('브라우저(움직임 줄이기 꺼짐)에서는 남은 날 + 10 에서 시작한다', () => {
+    it('브라우저(움직임 줄이기 꺼짐)에서는 남은 날 + 5 에서 시작한다', () => {
       vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) })
-      expect(firstValue(33, 't:33')).toBe(43)
+      expect(firstValue(33, 't:33')).toBe(38)
     })
 
     it('움직임 줄이기가 켜져 있어도 센다', () => {
       vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
-      expect(firstValue(33, 't:33')).toBe(43)
+      expect(firstValue(33, 't:33')).toBe(38)
     })
 
     it('서버 렌더(window 없음)에서는 바로 남은 날', () => {
@@ -71,12 +72,12 @@ describe('D-day 플립 숫자판', () => {
 
   it('하루씩 남은 날까지 내려오고 닿으면 멈춘다', () => {
     const steps: number[] = []
-    let cur = 43
+    let cur = 38
     while (cur !== 33) {
       cur = nextValue(cur, 33)
       steps.push(cur)
     }
-    expect(steps).toEqual([42, 41, 40, 39, 38, 37, 36, 35, 34, 33])
+    expect(steps).toEqual([37, 36, 35, 34, 33])
     expect(nextValue(33, 33)).toBe(33)
     // 자정을 넘겨 남은 날이 줄면 그쪽으로
     expect(nextValue(33, 32)).toBe(32)
