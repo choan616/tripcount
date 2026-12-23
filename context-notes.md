@@ -625,3 +625,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 2026-12-22 15:56 choan '배포' → D-139 알림을 + 버튼 왼쪽 같은 줄에 버튼 뒤에서 미끄러져 나오게, D-140 준비 칩은 밀기·아래 버튼 줄 없이 누르면 고치기 main 19f4e48, 테스트 606개·빌드 통과, Actions run 50994987731 completed success. 폰 확인은 checklist.
 - 2026-12-22 16:12 choan '배포' → D-141 + 버튼 옆 알림을 버튼 높이 한 줄로, 안내 글 짧게 main 848e09c, 테스트 606개·빌드 통과, Actions run 50997510656 completed success. 폰 확인은 checklist.
 - 2026-12-23 09:33 choan '배포' → D-142 찜한 장소 머리 고정(네 탭 높이)·가고 싶은 곳/일정에 넣은 곳 칩·일정 +/일정 −(5초 되돌리기), 넣은 가고 싶은 곳은 지우지 않고 savedPlaceId 로 잇기 main af9ff07, 테스트 606개·빌드 통과, Actions run 51209292275 completed success. 폰 확인은 checklist.
+- 2026-12-23 09:51 choan '배포' → D-143 일정에 넣은 곳에 장소·위치 있는 기존 일정도 보이기, 이어지지 않은 일정 '일정 −'는 가고 싶은 곳으로 옮기기(되돌리기) main 881e6db, 테스트 608개·빌드 통과, Actions run 51212477086 completed success. 폰 확인은 checklist.
