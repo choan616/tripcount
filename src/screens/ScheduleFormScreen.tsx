@@ -13,7 +13,7 @@ import { defaultClock } from '../schedule/clock.ts'
 import { dayTabs, newItemDate } from '../schedule/days.ts'
 import { nowLocal, todayIso } from '../trip/dates.ts'
 import { clearTime, formToItem, itemToForm, validateScheduleForm, type ScheduleForm, type ScheduleFormErrors } from '../schedule/form.ts'
-import { formToPlace, formToRepeatPlace, hasSameRepeat, pickIntoForm, placeToForm, placeToScheduleForm, validatePlaceForm } from '../schedule/savedPlace.ts'
+import { formToPlace, formToRepeatPlace, hasSameRepeat, pickIntoForm, placeAfterDelete, placeToForm, placeToScheduleForm, validatePlaceForm } from '../schedule/savedPlace.ts'
 import { clearPendingPick, peekPendingPick, readDraft, type ScheduleDraft } from '../schedule/pickReturn.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { askConfirm } from '../ui/confirm.ts'
@@ -172,11 +172,13 @@ function Editor({
 
   async function remove(): Promise<void> {
     if (existing === null) return
-    const ok = await askConfirm({ title: `'${existing.title}' 일정을 지울까요?`, message: '이 일정에 붙은 지출은 지워지지 않고 미배정으로 돌아가요.', confirmLabel: '지우기' })
+    const moves = placeAfterDelete(existing, items, places) !== 'none'
+    const ok = await askConfirm({ title: `'${existing.title}' 일정을 지울까요?`, message: `${moves ? '장소는 찜한 장소로 옮겨요. ' : ''}이 일정에 붙은 지출은 지워지지 않고 미배정으로 돌아가요.`, confirmLabel: '지우기' })
     if (!ok) return
     setBusy(true)
     try {
-      await deleteScheduleItem(await openTripCountDB(), existing)
+      const { moved } = await deleteScheduleItem(await openTripCountDB(), existing, { id: crypto.randomUUID(), createdAt: nowLocal() })
+      if (moved) showToast('찜한 장소로 옮겼어요')
       backToDay(existing.date)
     } catch (e) {
       setSaveError(errorMessage(e))

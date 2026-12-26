@@ -6,7 +6,7 @@ import { openDB } from 'idb'
 import { closeTripCountDB, DB_NAME, openTripCountDB, runMigrations, tripRange, type TripCountDatabase } from '../db/index.ts'
 import type { Category, Expense, ScheduleItem, Trip } from '../db/schema.ts'
 import { deleteExpense } from '../db/expenses.ts'
-import { deleteScheduleItem, deleteTripCascade, importScheduleItems, listScheduleItems, moveScheduleItem, moveScheduleItemToDate, restoreScheduleItem, restoreScheduleSlots } from '../db/trips.ts'
+import { deleteScheduleItem, deleteTripCascade, importScheduleItems, listScheduleItems, moveScheduleItem, moveScheduleItemToDate, restoreScheduleItem, restoreScheduleSlots, undoUnschedule } from '../db/trips.ts'
 import { entryKey, fingerprint } from './merge.ts'
 import {
   getShareLink,
@@ -217,7 +217,7 @@ describe('맞추기', () => {
     const drive = new MemoryShareDrive()
     await shared(drive)
     const a = await phone('A')
-    await deleteScheduleItem(a, item)
+    await deleteScheduleItem(a, item, { id: 'wish', createdAt: '2026-12-26T20:00' })
     await syncSharedTrip(a, drive, 't1', opts('A'))
     const b = await phone('B')
     await syncSharedTrip(b, drive, 't1', opts('B'))
@@ -229,7 +229,7 @@ describe('맞추기', () => {
     const drive = new MemoryShareDrive()
     await shared(drive)
     const a = await phone('A')
-    const detached = await deleteScheduleItem(a, item)
+    const { detached } = await deleteScheduleItem(a, item, { id: 'wish', createdAt: '2026-12-26T20:00' })
     await syncSharedTrip(a, drive, 't1', opts('A'))
     const b = await phone('B')
     await syncSharedTrip(b, drive, 't1', opts('B'))
@@ -241,6 +241,28 @@ describe('맞추기', () => {
     await syncSharedTrip(b2, drive, 't1', opts('B'))
     expect(await b2.get('scheduleItems', 's1')).toEqual(item)
     expect((await b2.get('expenses', 'e1'))?.scheduleItemId).toBe('s1')
+  })
+
+  it('지운 일정의 장소는 동행자 폰의 가고 싶은 곳에도 들어가고, 되돌리면 거기서도 빠진다 (D-152)', async () => {
+    const drive = new MemoryShareDrive()
+    await shared(drive)
+    const a = await phone('A')
+    const spot = { ...item, id: 's9', title: '야경', place: '포트타워', lat: 34.6826, lng: 135.1867 }
+    await a.put('scheduleItems', spot)
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    const { detached, wishId } = await deleteScheduleItem(a, spot, { id: 'wish', createdAt: '2026-12-26T20:00' })
+    await syncSharedTrip(a, drive, 't1', opts('A'))
+    const b = await phone('B')
+    await syncSharedTrip(b, drive, 't1', opts('B'))
+    expect(await b.get('scheduleItems', 's9')).toBeUndefined()
+    expect(await b.get('savedPlaces', 'wish')).toMatchObject({ title: '야경', place: '포트타워', lat: 34.6826, lng: 135.1867 })
+    const a2 = await phone('A')
+    await undoUnschedule(a2, spot, detached, wishId)
+    await syncSharedTrip(a2, drive, 't1', opts('A'))
+    const b2 = await phone('B')
+    await syncSharedTrip(b2, drive, 't1', opts('B'))
+    expect(await b2.get('scheduleItems', 's9')).toEqual(spot)
+    expect(await b2.get('savedPlaces', 'wish')).toBeUndefined()
   })
 
   it('바뀐 게 없으면 파일을 다시 쓰지 않는다', async () => {

@@ -3,9 +3,9 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { closeTripCountDB, DB_NAME, openTripCountDB, type TripCountDatabase } from './index.ts'
 import { deletePlace, listPlaces, savePlace } from './places.ts'
-import type { SavedPlace, Trip } from './schema.ts'
+import type { SavedPlace, ScheduleItem, Trip } from './schema.ts'
 import { deleteScheduleItem, deleteTripCascade, listScheduleItems, saveScheduleItem, undoUnschedule, unscheduleItem } from './trips.ts'
-import { formToPlace, formToRepeatPlace, hasSameRepeat, itemToWishPlace, pickIntoForm, placeLists, placeToForm, placeToScheduleForm, scheduledCoords, scheduledTitle, validatePlaceForm, type ScheduledPlace } from '../schedule/savedPlace.ts'
+import { formToPlace, formToRepeatPlace, hasSameRepeat, itemToWishPlace, pickIntoForm, placeAfterDelete, placeLists, placeToForm, placeToScheduleForm, scheduledCoords, scheduledTitle, validatePlaceForm, type ScheduledPlace } from '../schedule/savedPlace.ts'
 import { formToItem } from '../schedule/form.ts'
 
 let db: TripCountDatabase
@@ -66,7 +66,7 @@ describe('가고 싶은 곳 저장', () => {
     expect(lists.want).toEqual([])
     expect(lists.scheduled.map((s) => [s.items[0].id, s.place?.id])).toEqual([['s1', 'p1']])
     // 일정 − 로 일정을 지우면 다시 가고 싶은 곳이다
-    await deleteScheduleItem(db, items[0]!)
+    expect(await deleteScheduleItem(db, items[0]!, { id: 'wish', createdAt: '2026-12-26T20:00' })).toEqual({ detached: [], wishId: undefined, moved: true })
     expect(placeLists(await listPlaces(db, 't1'), await listScheduleItems(db, 't1')).want.map((p) => p.id)).toEqual(['p1'])
   })
 
@@ -219,5 +219,52 @@ describe('자주 가는 곳 (D-138)', () => {
     expect((await listScheduleItems(db, 't1')).map((i) => i.id)).toEqual(['s1'])
     expect((await db.get('expenses', 'e1'))?.scheduleItemId).toBe('s1')
     expect((await listPlaces(db, 't1')).map((p) => p.id)).toEqual(['w'])
+  })
+})
+
+describe('일정을 지우면 장소는 가고 싶은 곳으로 (D-152)', () => {
+  const base = { id: 'wish', createdAt: '2026-12-26T20:00' }
+  const at = { lat: 34.69, lng: 135.18 }
+  const item = (id: string, extra: Partial<ScheduleItem> = {}): ScheduleItem => ({ id, tripId: 't1', date: '2027-01-21', title: '점심', order: 0, ...extra })
+
+  it('직접 적은 일정을 지우면 장소가 가고 싶은 곳 끝에 들어가고, 되돌리면 일정·지출이 살아나고 장소는 빠진다', async () => {
+    await savePlace(db, place('w', '포트타워'), true)
+    const lunch = item('s1', { place: '모토마치 라멘', memo: '줄 김', ...at })
+    await db.put('scheduleItems', lunch)
+    await db.put('expenses', { id: 'e1', tripId: 't1', scheduleItemId: 's1' } as never)
+    const done = await deleteScheduleItem(db, lunch, base)
+    expect(done).toEqual({ detached: ['e1'], wishId: 'wish', moved: true })
+    expect(await listScheduleItems(db, 't1')).toEqual([])
+    expect((await listPlaces(db, 't1'))[1]).toEqual({ ...base, tripId: 't1', title: '점심', place: '모토마치 라멘', memo: '줄 김', ...at, order: 1 })
+    await undoUnschedule(db, lunch, done.detached, done.wishId)
+    expect(await listScheduleItems(db, 't1')).toEqual([lunch])
+    expect((await db.get('expenses', 'e1'))?.scheduleItemId).toBe('s1')
+    expect((await listPlaces(db, 't1')).map((p) => p.id)).toEqual(['w'])
+  })
+
+  it('같은 곳을 두 번 넣었으면 마지막 일정을 지울 때 한 번만 옮긴다', async () => {
+    const [a, b] = [item('a', { place: '고베 호텔', ...at }), item('b', { title: '체크아웃', date: '2027-01-24', place: '호텔', ...at })]
+    await db.put('scheduleItems', a)
+    await db.put('scheduleItems', b)
+    expect((await deleteScheduleItem(db, a, base)).moved).toBe(false)
+    expect(await listPlaces(db, 't1')).toEqual([])
+    expect((await deleteScheduleItem(db, b, base)).moved).toBe(true)
+    expect(await listPlaces(db, 't1')).toHaveLength(1)
+  })
+
+  it('장소 없는 일정, 이미 찜해 둔 곳, 자주 가는 곳은 새로 더하지 않는다', () => {
+    expect(placeAfterDelete(item('s'), [item('s')], [])).toBe('none')
+    // 위치가 30m 안이거나, 위치가 없으면 장소 칸이 찜한 장소의 장소 칸·이름과 같을 때
+    expect(placeAfterDelete(item('s', { place: '타워', ...at }), [], [place('w', '포트타워', at)])).toBe('none')
+    expect(placeAfterDelete(item('s', { place: '포트타워' }), [], [place('w', '포트타워')])).toBe('none')
+    expect(placeAfterDelete(item('s', { place: '포트타워', ...at }), [], [place('w', '포트타워', { lat: 34.7, lng: 135.18 })])).toBe('new')
+    expect(placeAfterDelete(item('s', { savedPlaceId: 'h', ...at }), [], [place('h', '호텔', { repeat: true })])).toBe('none')
+  })
+
+  it('찜한 장소에서 넣은 일정은 그 장소의 마지막 일정일 때 돌아오고, 그 장소가 지워졌으면 일정으로 새로 만든다', () => {
+    const [a, b] = [item('a', { savedPlaceId: 'w', place: '타워' }), item('b', { savedPlaceId: 'w' })]
+    expect(placeAfterDelete(a, [a, b], [place('w', '포트타워')])).toBe('none')
+    expect(placeAfterDelete(a, [a], [place('w', '포트타워')])).toBe('back')
+    expect(placeAfterDelete(a, [a], [])).toBe('new')
   })
 })

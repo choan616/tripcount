@@ -103,7 +103,7 @@ describe('여행·일정', () => {
   it('일정을 지우면 붙어 있던 지출은 남고 미배정이 된다', async () => {
     await db.put('scheduleItems', item('s1', 't1', '2026-12-18'))
     await db.put('expenses', expense('e1', 't1', { scheduleItemId: 's1' }))
-    await deleteScheduleItem(db, { id: 's1' })
+    await deleteScheduleItem(db, item('s1', 't1', '2026-12-18'), { id: 'wish', createdAt: '2026-12-26T20:00' })
     expect(await db.get('scheduleItems', 's1')).toBeUndefined()
     const e1 = await db.get('expenses', 'e1')
     expect(e1).toBeDefined()
@@ -118,7 +118,7 @@ describe('여행·일정', () => {
     await db.put('expenses', expense('e1', 't1', { scheduleItemId: 's1' }))
     await db.put('expenses', expense('e2', 't1', { scheduleItemId: 's1' }))
     await db.put('expenses', expense('e3', 't1'))
-    const detached = await deleteScheduleItem(db, s1)
+    const { detached } = await deleteScheduleItem(db, s1, { id: 'wish', createdAt: '2026-12-26T20:00' })
     expect(detached.sort()).toEqual(['e1', 'e2'])
     await db.put('expenses', { ...(await db.get('expenses', 'e2'))!, scheduleItemId: 's2' })
     await db.delete('expenses', 'e1')

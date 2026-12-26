@@ -1,8 +1,10 @@
 // 여행·일정 저장 — 여러 스토어에 걸치는 쓰기(여행 삭제, 동행자 빼기 검사)만 모은다. 단건 get/put 은 화면이 db 를 직접 쓴다
 import type { TripCountDatabase } from './index.ts'
 import { tripRange } from './index.ts'
+import { listPlaces } from './places.ts'
 import type { SavedPlace, ScheduleItem } from './schema.ts'
 import { sortScheduleItems } from '../schedule/days.ts'
+import { itemToWishPlace, placeAfterDelete } from '../schedule/savedPlace.ts'
 import { moveItem, placeItem, retimeMoved } from '../schedule/order.ts'
 import { planImport, type ImportEntry, type ImportPlan } from '../schedule/import.ts'
 import { shareKey } from '../share/sync.ts'
@@ -54,24 +56,6 @@ export async function travelersInUse(db: TripCountDatabase, tripId: string, trav
 }
 
 /**
- * 일정 하나를 지운다. 거기 붙어 있던 지출은 지우지 않고 미배정으로 돌린다 (F-04).
- * 미배정으로 돌린 지출 id 를 돌려준다 — 목록에서 바로 지운 뒤 '되돌리기'(restoreScheduleItem)가 다시 붙인다 (D-119)
- */
-export async function deleteScheduleItem(db: TripCountDatabase, item: Pick<ScheduleItem, 'id'>): Promise<string[]> {
-  const tx = db.transaction(['scheduleItems', 'expenses'], 'readwrite')
-  const expenses = tx.objectStore('expenses')
-  const detached: string[] = []
-  for (const expense of await expenses.index('by-schedule').getAll(item.id)) {
-    const { scheduleItemId: _drop, ...rest } = expense
-    await expenses.put(rest)
-    detached.push(expense.id)
-  }
-  await tx.objectStore('scheduleItems').delete(item.id)
-  await tx.done
-  return detached
-}
-
-/**
  * 지운 일정을 같은 id·내용으로 되돌리고, 그때 미배정으로 돌린 지출 중 아직 남아 있고 미배정인 것만 다시 붙인다 (D-119).
  * 그사이 공유 맞추기로 지운 표시가 올라갔어도 같은 id 로 다시 생겨 새 꼬리표가 붙으므로 동행자 폰에도 되살아난다 (D-47)
  */
@@ -109,7 +93,27 @@ export async function unscheduleItem(db: TripCountDatabase, item: Pick<ScheduleI
   return detached
 }
 
-/** '일정 −' 되돌리기 — 일정과 지출을 restoreScheduleItem 처럼 되살리고, 그때 가고 싶은 곳에 더한 장소(wishId)를 지운다 (D-142) */
+/** deleteScheduleItem 이 한 일. undoUnschedule 에 detached·wishId 를 그대로 넘기면 되돌아간다 */
+export interface DeletedSchedule {
+  /** 미배정으로 돌린 지출 id */
+  detached: string[]
+  /** 가고 싶은 곳에 새로 더한 장소 id */
+  wishId: string | undefined
+  /** 그 장소가 가고 싶은 곳으로 갔는지(새로 더했거나 원래 찜한 장소가 돌아왔거나) */
+  moved: boolean
+}
+
+/**
+ * 일정 탭·일정 편집에서 일정 하나를 지운다. 붙어 있던 지출은 지우지 않고 미배정으로 돌리고(F-04),
+ * 장소는 사라지지 않게 가고 싶은 곳에 남긴다(D-152, 옮길지는 placeAfterDelete). base 는 새로 더할 장소의 id·만든 시각
+ */
+export async function deleteScheduleItem(db: TripCountDatabase, item: ScheduleItem, base: Pick<SavedPlace, 'id' | 'createdAt'>): Promise<DeletedSchedule> {
+  const after = placeAfterDelete(item, await listScheduleItems(db, item.tripId), await listPlaces(db, item.tripId))
+  const wish = after === 'new' ? itemToWishPlace(item, { ...base, tripId: item.tripId }) : undefined
+  return { detached: await unscheduleItem(db, item, wish), wishId: wish?.id, moved: after !== 'none' }
+}
+
+/** '일정 −'·일정 지우기(D-152) 되돌리기 — 일정과 지출을 restoreScheduleItem 처럼 되살리고, 그때 가고 싶은 곳에 더한 장소(wishId)를 지운다 (D-142) */
 export async function undoUnschedule(db: TripCountDatabase, item: ScheduleItem, expenseIds: readonly string[], wishId?: string): Promise<void> {
   await restoreScheduleItem(db, item, expenseIds)
   if (wishId !== undefined) await db.delete('savedPlaces', wishId)

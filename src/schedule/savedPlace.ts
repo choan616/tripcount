@@ -77,7 +77,7 @@ interface Spot {
   text: string
 }
 
-function spotOf(item: ScheduleItem, linked: SavedPlace | undefined): Spot {
+function spotOf(item: Pick<ScheduleItem, 'place' | 'lat' | 'lng'>, linked: SavedPlace | undefined): Spot {
   const at = hasCoords(item) ? item : linked !== undefined && hasCoords(linked) ? linked : undefined
   const raw = (item.place ?? '') !== '' ? item.place! : (linked?.place ?? linked?.title ?? '')
   return { placeId: linked?.id, at: at === undefined ? undefined : { lat: at.lat!, lng: at.lng! }, text: raw.trim().replace(/\s+/g, ' ').toLowerCase() }
@@ -137,7 +137,24 @@ export function placeLists(places: readonly SavedPlace[], items: readonly Schedu
 }
 
 /**
- * 찜한 장소와 이어지지 않은 일정을 '일정 −'로 뺄 때 가고 싶은 곳으로 옮길 장소 (D-142). 일정 이름·장소 칸·위치·메모를 그대로 옮긴다 —
+ * 일정 탭·일정 편집에서 일정을 지울 때 그 장소가 가고 싶은 곳으로 가는지 (D-152, choan 2026-12-26 '등록했던 일정을 삭제하면 찜한 장소 목록으로 이동').
+ * back: 찜한 장소에서 넣은 일정이라 지우면 그 장소가 저절로 돌아온다. new: 가고 싶은 곳에 새로 더한다(itemToWishPlace).
+ * none: 옮길 게 없다 — 장소 칸·위치가 없거나, 같은 곳의 다른 일정이 남아 '일정에 넣은 곳'에 그대로 있거나, 이미 찜해 둔 곳이거나, 자주 가는 곳
+ */
+export function placeAfterDelete(item: ScheduleItem, items: readonly ScheduleItem[], places: readonly SavedPlace[]): 'back' | 'new' | 'none' {
+  const byId = new Map(places.map((p) => [p.id, p] as const))
+  const linkOf = (i: ScheduleItem): SavedPlace | undefined => (i.savedPlaceId === undefined ? undefined : byId.get(i.savedPlaceId))
+  const others = items.filter((i) => i.id !== item.id)
+  const linked = linkOf(item)
+  if (linked !== undefined) return linked.repeat !== true && !others.some((i) => i.savedPlaceId === linked.id) ? 'back' : 'none'
+  if ((item.place ?? '') === '' && !hasCoords(item)) return 'none'
+  const spot = spotOf(item, undefined)
+  const kept = others.some((i) => samePlace(spot, spotOf(i, linkOf(i)))) || places.some((p) => samePlace(spot, spotOf({}, p)))
+  return kept ? 'none' : 'new'
+}
+
+/**
+ * 찜한 장소와 이어지지 않은 일정을 '일정 −'로 빼거나(D-142) 일정 탭·편집에서 지울 때(D-152) 가고 싶은 곳으로 옮길 장소. 일정 이름·장소 칸·위치·메모를 그대로 옮긴다 —
  * 다시 '일정 +' 하면 placeToScheduleForm 이 같은 칸을 채운다
  */
 export function itemToWishPlace(item: ScheduleItem, base: Pick<SavedPlace, 'id' | 'tripId' | 'createdAt'>): SavedPlace {

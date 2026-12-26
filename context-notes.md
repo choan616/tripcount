@@ -635,3 +635,4 @@ bench 의 `whitelist · psm7` 조합은 영수증 전체를 한 줄로 읽으라
 - 2026-12-23 14:02 choan '배포' → D-149 지도 스타일 OpenFreeMap liberty → bright, 찜한 장소 작은 지도 그림 v2 로 새로 그리기 main b0e20fd, 테스트 616개·빌드 통과, Actions run 51252024806. 이 세션은 OpenFreeMap 에 못 닿아 화면 비교 못 함. 폰 확인은 checklist.
 - 2026-12-23 16:27 choan '배포' → D-150 주 버튼·계산기 완료·시간 휠 완료 아래 두께를 버튼색 한 단계 짙게(라임 #000000·숲 #143B2D·와인 #511735)·3px, + 버튼은 두께 빼고 뜬 그림자만 main 40477f5, 테스트 616개·빌드 통과, Actions run 51276197451. 라임 먹 아래 검정은 약함. 폰 확인은 checklist.
 - 2026-12-23 16:47 choan '배포' → D-151 라임 테마 주 버튼·계산기 완료·시간 휠 완료를 라임 #C5EA55 바탕·먹 글자·올리브 #7F9B26 두께로 main fafeafa, 테스트 616개·빌드 통과, Actions run 51279462236. 폰 확인은 checklist.
+- 2026-12-26 D-152 일정 삭제 때 장소를 가고 싶은 곳으로. deleteScheduleItem 이 일정·찜한 장소를 읽어 옮길지 정하고 unscheduleItem 을 다시 쓴다. '일정 −'(PlacesScreen)는 손대지 않아, 이미 같은 곳을 찜해 둔 채 직접 적은 일정을 '일정 −' 하면 전처럼 한 번 더 들어간다. 테스트 621개·빌드 통과, 화면은 못 봄. 브랜치 claude/project-thread-delete-to-places, 배포 전.

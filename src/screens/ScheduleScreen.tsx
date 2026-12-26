@@ -6,7 +6,7 @@ import { listExpenses } from '../db/expenses.ts'
 import { openTripCountDB } from '../db/index.ts'
 import { listPlaces } from '../db/places.ts'
 import type { Category, CurrencyCode, Expense, ScheduleItem } from '../db/schema.ts'
-import { deleteScheduleItem, listScheduleItems, moveScheduleItem, moveScheduleItemToDate, restoreScheduleItem, restoreScheduleSlots } from '../db/trips.ts'
+import { deleteScheduleItem, listScheduleItems, moveScheduleItem, moveScheduleItemToDate, restoreScheduleSlots, undoUnschedule } from '../db/trips.ts'
 import { sameCurrencyTotal, sumSpending } from '../expense/convert.ts'
 import { formatMoney } from '../money.ts'
 import { mapStops, type MapFocus } from '../map/route.ts'
@@ -16,7 +16,7 @@ import { outOfOrderTimes, slotAt } from '../schedule/order.ts'
 import { neighborTabKey } from '../schedule/swipe.ts'
 import { koreanDay, scheduleNotice } from '../schedule/notice.ts'
 import { daySpending } from '../schedule/spending.ts'
-import { dayOfTrip, formatMonthDay, todayIso, weekdayKo } from '../trip/dates.ts'
+import { dayOfTrip, formatMonthDay, nowLocal, todayIso, weekdayKo } from '../trip/dates.ts'
 import { heroArtClass } from '../trip/theme.ts'
 import { Icon } from '../ui/icons.tsx'
 import { LoadError, Loading } from '../ui/Status.tsx'
@@ -423,7 +423,7 @@ export default function ScheduleScreen(): React.JSX.Element {
       .catch((e: unknown) => setOrderError(e instanceof Error ? e.message : String(e)))
   }
   // 목록에서 바로 지우기(D-119) — 줄을 왼쪽으로 밀면 나오는 삭제 버튼 한 번으로 지운다(D-123).
-  // 확인 창 대신 알림의 '되돌리기'로 같은 id 일정과 미배정으로 돌린 지출을 되살린다
+  // 장소는 찜한 장소(가고 싶은 곳)로 옮긴다(D-152). 확인 창 대신 알림의 '되돌리기'로 같은 id 일정과 미배정으로 돌린 지출을 되살리고 옮긴 장소를 뺀다
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const removeItem = (item: ScheduleItem): void => {
     setDeleteError(null)
@@ -431,14 +431,15 @@ export default function ScheduleScreen(): React.JSX.Element {
     rowSwipe.setOpenId(null)
     openTripCountDB()
       .then(async (db) => {
-        const detached = await deleteScheduleItem(db, item)
+        const { detached, wishId, moved } = await deleteScheduleItem(db, item, { id: crypto.randomUUID(), createdAt: nowLocal() })
         reload()
-        showToast(`'${item.title}' 일정을 지웠어요`, {
+        // 알림은 한 줄이라(D-141) 옮겼을 때는 이름을 빼고 옮긴 것만 알린다
+        showToast(moved ? '찜한 장소로 옮겼어요' : `'${item.title}' 일정을 지웠어요`, {
           label: '되돌리기',
           run: () => {
             // 알림이 떠 있는 사이 DB 연결이 바뀌었을 수 있어(백업 복원 등) 다시 연다
             openTripCountDB()
-              .then((fresh) => restoreScheduleItem(fresh, item, detached))
+              .then((fresh) => undoUnschedule(fresh, item, detached, wishId))
               .then(reload)
               .catch((e: unknown) => setDeleteError(`되돌리지 못했어요. ${e instanceof Error ? e.message : String(e)}`))
           },
