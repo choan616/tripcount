@@ -72,7 +72,7 @@ P0은 MVP 필수, P1은 첫 실사용 여행 전, P2는 이후 검토 대상이�
 | --- | --- | --- | --- |
 | F-01 | 여행 | 여행 생성·수정·삭제: 이름, 시작·종료일, 준비 시작일, 국가, 기본 통화, 예산. 날짜는 비워 둘 수 있음(계획 중 여행으로 표시) | P0 |
 | F-02 | 여행 | 여행 목록과 진행 중 여행을 홈에 고정 | P0 |
-| F-03 | 일정 | 날짜별 일정 항목(시작·종료 시간, 장소, 메모) 타임라인. 이 여행에서 쓴 위치 불러오기(D-80). 일정 글 가져오기(D-90) | P0 |
+| F-03 | 일정 | 날짜별 일정 항목(시작·종료 시간, 장소, 메모) 타임라인. 이 여행에서 쓴 위치 불러오기(D-80). 일정 글 가져오기(D-90). 교통편·알아 둘 것 칸과 가로 카드로 넘겨 보기(D-153) | P0 |
 | F-04 | 일정 | 영수증 날짜·시간으로 해당 일정에 자동 연결. 맞는 일정이 없으면 그날의 미배정 목록에 두고 수동 지정 | P0 |
 | F-05 | 지출 | 직접 입력: 금액, 통화, 분류, 결제수단(현금·카드), 날짜·시간, 메모 | P0 |
 | F-06 | 지출 | 단계 구분: 준비 / 여행 중 / 귀국 후 (날짜로 자동 지정, 수동 변경 가능) | P0 |
@@ -161,7 +161,7 @@ Tesseract.js로 정한다. yomenai의 카메라 한자 인식이 이미 Tesserac
 | 엔티티 | 주요 필드 | 관계 |
 | --- | --- | --- |
 | Trip | id, name, prepStartDate, startDate, endDate, countries\[\], baseCurrency, homeCurrency(KRW), budget, travelers | Expense·ScheduleItem 1:N |
-| ScheduleItem | id, tripId, date, startTime, endTime, title, place, placeId?, lat?, lng?, memo, order | Expense 1:N (선택) |
+| ScheduleItem | id, tripId, date, startTime, endTime, title, place, placeId?, lat?, lng?, transit?, tips?, memo, order | Expense 1:N (선택) |
 | Expense | id, tripId, scheduleItemId?, amount, currency, rateToHome?, amountHome?, paidBy, splitAmong\[\], categoryId, paymentMethod(cash/card), phase(prep/trip/after), spentAt, merchant, memo, source(manual/ocr) | Receipt 1:0..1 |
 | Receipt | id, expenseId, imageBlob, ocrText, ocrConfidence, parsedFields(JSON) | — |
 | Category | id, name, icon, color, isDefault, order | Expense 1:N |

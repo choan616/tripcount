@@ -10,6 +10,9 @@ export interface ScheduleForm {
   endTime: string
   title: string
   place: string
+  /** 교통편·알아 둘 것(D-153) — 가로 카드에 따로 보인다 */
+  transit: string
+  tips: string
   memo: string
   /** '위치 찾기'나 지도에서 고른 좌표(v1-2). 없으면 null */
   coords: LatLng | null
@@ -26,6 +29,8 @@ export function itemToForm(item: ScheduleItem): ScheduleForm {
     endTime: item.endTime ?? '',
     title: item.title,
     place: item.place ?? '',
+    transit: item.transit ?? '',
+    tips: item.tips ?? '',
     memo: item.memo ?? '',
     coords: hasCoords(item) ? { lat: item.lat!, lng: item.lng! } : null,
   }
@@ -66,6 +71,10 @@ export function formToItem(form: ScheduleForm, base: Pick<ScheduleItem, 'id' | '
   if (form.endTime !== '') item.endTime = form.endTime
   const place = form.place.trim()
   if (place !== '') item.place = place
+  const transit = form.transit.trim()
+  if (transit !== '') item.transit = transit
+  const tips = form.tips.trim()
+  if (tips !== '') item.tips = tips
   const memo = form.memo.trim()
   if (memo !== '') item.memo = memo
   if (existing !== undefined && existing.place === item.place && existing.placeId !== undefined) item.placeId = existing.placeId

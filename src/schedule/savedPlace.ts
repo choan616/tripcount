@@ -13,7 +13,7 @@ export function placeToForm(p: SavedPlace): PlaceForm {
 
 /** 일정에 넣을 때 쓰는 일정 폼. 이름·장소·위치·메모를 그대로 옮기고 날짜는 고른 날, 시간은 비운다 */
 export function placeToScheduleForm(p: SavedPlace, date: string): ScheduleForm {
-  return { ...placeToForm(p), date, startTime: '', endTime: '' }
+  return { ...placeToForm(p), date, startTime: '', endTime: '', transit: '', tips: '' }
 }
 
 export function validatePlaceForm(form: PlaceForm): Partial<Record<keyof PlaceForm, string>> {
@@ -154,13 +154,14 @@ export function placeAfterDelete(item: ScheduleItem, items: readonly ScheduleIte
 }
 
 /**
- * 찜한 장소와 이어지지 않은 일정을 '일정 −'로 빼거나(D-142) 일정 탭·편집에서 지울 때(D-152) 가고 싶은 곳으로 옮길 장소. 일정 이름·장소 칸·위치·메모를 그대로 옮긴다 —
+ * 찜한 장소와 이어지지 않은 일정을 '일정 −'로 빼거나(D-142) 일정 탭·편집에서 지울 때(D-152) 가고 싶은 곳으로 옮길 장소. 일정 이름·장소 칸·위치·메모를 그대로 옮긴다. 알아 둘 것은 메모 뒤에 붙이고, 교통편은 그날 동선 것이라 옮기지 않는다(D-153) —
  * 다시 '일정 +' 하면 placeToScheduleForm 이 같은 칸을 채운다
  */
 export function itemToWishPlace(item: ScheduleItem, base: Pick<SavedPlace, 'id' | 'tripId' | 'createdAt'>): SavedPlace {
   const p: SavedPlace = { ...base, title: item.title, order: 0 }
   if (item.place !== undefined) p.place = item.place
-  if (item.memo !== undefined) p.memo = item.memo
+  const memo = [item.memo, item.tips].filter((v) => v !== undefined).join('\n')
+  if (memo !== '') p.memo = memo
   if (hasCoords(item)) {
     p.lat = item.lat
     p.lng = item.lng

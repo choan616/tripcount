@@ -47,61 +47,81 @@ export function dropOldThumbs(): void {
   }
 }
 
-let mapPromise: Promise<MlMap> | null = null
-let queue: Promise<unknown> = Promise.resolve()
+export interface MapPainting {
+  canvas: HTMLCanvasElement
+  /** 받지 못한 타일·글꼴이 있으면 false — 이번엔 보여도 기기에 담지 않고 다음에 다시 그린다 */
+  complete: boolean
+}
 
-function hiddenMap(): Promise<MlMap> {
-  mapPromise ??= import('./MapView.tsx')
-    .then(async ({ loadMapLib, MAP_STYLE }) => {
-      dropOldThumbs()
-      const lib = await loadMapLib()
-      const box = document.createElement('div')
-      box.setAttribute('aria-hidden', 'true')
-      box.style.cssText = `position:fixed;left:-10000px;top:0;width:${THUMB_PX}px;height:${THUMB_PX}px;pointer-events:none`
-      document.body.appendChild(box)
-      const map = new lib.Map({
-        container: box,
-        style: MAP_STYLE,
-        center: [0, 0],
-        zoom: THUMB_ZOOM,
-        interactive: false,
-        attributionControl: false,
-        pixelRatio: 1,
-        fadeDuration: 0,
-        // 그린 뒤 캔버스를 읽으려면 그림을 지우지 않게 둔다
-        canvasContextAttributes: { preserveDrawingBuffer: true },
-      })
-      await new Promise<void>((resolve, reject) => {
-        const timer = window.setTimeout(() => reject(new Error('지도 시간 초과')), RENDER_TIMEOUT_MS)
-        map.once('load', () => {
-          window.clearTimeout(timer)
-          resolve()
+/** 화면 밖에 숨긴 지도 하나로 한 곳씩 그려 준다. 앞 그림을 다 쓴 뒤에 다음 곳을 부른다(캔버스를 함께 쓴다) */
+export function mapPainter({ width, height, zoom, pixelRatio }: { width: number; height: number; zoom: number; pixelRatio: number }): (lat: number, lng: number) => Promise<MapPainting> {
+  let mapPromise: Promise<MlMap> | null = null
+  const hiddenMap = (): Promise<MlMap> => {
+    mapPromise ??= import('./MapView.tsx')
+      .then(async ({ loadMapLib, MAP_STYLE }) => {
+        const lib = await loadMapLib()
+        const box = document.createElement('div')
+        box.setAttribute('aria-hidden', 'true')
+        box.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;height:${height}px;pointer-events:none`
+        document.body.appendChild(box)
+        const map = new lib.Map({
+          container: box,
+          style: MAP_STYLE,
+          center: [0, 0],
+          zoom,
+          interactive: false,
+          attributionControl: false,
+          pixelRatio,
+          fadeDuration: 0,
+          // 그린 뒤 캔버스를 읽으려면 그림을 지우지 않게 둔다
+          canvasContextAttributes: { preserveDrawingBuffer: true },
         })
+        await new Promise<void>((resolve, reject) => {
+          const timer = window.setTimeout(() => {
+            map.remove()
+            box.remove()
+            reject(new Error('지도 시간 초과'))
+          }, RENDER_TIMEOUT_MS)
+          map.once('load', () => {
+            window.clearTimeout(timer)
+            resolve()
+          })
+        })
+        return map
       })
-      return map
+      .catch((e: unknown) => {
+        mapPromise = null // 오프라인이었으면 다음에 다시 만든다
+        throw e
+      })
+    return mapPromise
+  }
+  return async (lat, lng) => {
+    const map = await hiddenMap()
+    return new Promise((resolve, reject) => {
+      let complete = true
+      const onError = (): void => {
+        complete = false
+      }
+      const onIdle = (): void => {
+        window.clearTimeout(timer)
+        map.off('error', onError)
+        resolve({ canvas: map.getCanvas(), complete })
+      }
+      const timer = window.setTimeout(() => {
+        map.off('error', onError)
+        map.off('idle', onIdle)
+        reject(new Error('타일 시간 초과'))
+      }, RENDER_TIMEOUT_MS)
+      map.on('error', onError)
+      map.once('idle', onIdle)
+      map.jumpTo({ center: [lng, lat], zoom })
+      map.triggerRepaint()
     })
-    .catch((e: unknown) => {
-      mapPromise = null // 오프라인이었으면 다음에 다시 만든다
-      throw e
-    })
-  return mapPromise
+  }
 }
 
-function drawOne(map: MlMap, lat: number, lng: number): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(() => reject(new Error('타일 시간 초과')), RENDER_TIMEOUT_MS)
-    map.once('idle', () => {
-      window.clearTimeout(timer)
-      try {
-        resolve(map.getCanvas().toDataURL('image/jpeg', 0.82))
-      } catch (e) {
-        reject(e instanceof Error ? e : new Error(String(e)))
-      }
-    })
-    map.jumpTo({ center: [lng, lat], zoom: THUMB_ZOOM })
-    map.triggerRepaint()
-  })
-}
+const paintThumb = mapPainter({ width: THUMB_PX, height: THUMB_PX, zoom: THUMB_ZOOM, pixelRatio: 1 })
+let queue: Promise<unknown> = Promise.resolve()
 
 /** 담아 둔 그림이 없으면 차례를 기다려 그린다. 그리지 못하면 null — 화면은 빈 상자를 그대로 둔다 */
 export function requestThumb(lat: number, lng: number): Promise<string | null> {
@@ -110,9 +130,10 @@ export function requestThumb(lat: number, lng: number): Promise<string | null> {
   const job = queue.then(async () => {
     const again = cachedThumb(lat, lng)
     if (again !== null) return again
-    const map = await hiddenMap()
-    const url = await drawOne(map, lat, lng)
-    storeThumb(lat, lng, url)
+    dropOldThumbs()
+    const { canvas, complete } = await paintThumb(lat, lng)
+    const url = canvas.toDataURL('image/jpeg', 0.82)
+    if (complete) storeThumb(lat, lng, url)
     return url
   })
   queue = job.catch(() => undefined)

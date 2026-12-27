@@ -56,7 +56,7 @@ describe('가고 싶은 곳 저장', () => {
   it('일정에 넣으면 일정이 그 장소를 가리키고, 장소는 가고 싶은 곳에서 일정에 넣은 곳으로 옮겨 보인다 (D-142)', async () => {
     const saved = await savePlace(db, place('p1', '포트타워', { place: '神戸ポートタワー', lat: 34.6826, lng: 135.1867, memo: '해 질 녘' }), true)
     const form = placeToScheduleForm(saved, '2027-01-21')
-    expect(form).toEqual({ date: '2027-01-21', startTime: '', endTime: '', title: '포트타워', place: '神戸ポートタワー', memo: '해 질 녘', coords: { lat: 34.6826, lng: 135.1867 } })
+    expect(form).toEqual({ date: '2027-01-21', startTime: '', endTime: '', transit: '', tips: '', title: '포트타워', place: '神戸ポートタワー', memo: '해 질 녘', coords: { lat: 34.6826, lng: 135.1867 } })
     await saveScheduleItem(db, { ...formToItem({ ...form, startTime: '18:00' }, { id: 's1', tripId: 't1', order: 0 }), savedPlaceId: saved.id }, null)
     const places = await listPlaces(db, 't1')
     expect(places.map((p) => p.id)).toEqual(['p1'])
@@ -91,7 +91,7 @@ describe('장소 폼', () => {
 })
 
 describe('자주 가는 곳 (D-138)', () => {
-  const form = { date: '2027-01-21', startTime: '09:00', endTime: '', title: '호텔 출발', place: '고베 호텔', memo: '조식 7시', coords: { lat: 34.69, lng: 135.19 } }
+  const form = { date: '2027-01-21', startTime: '09:00', endTime: '', title: '호텔 출발', place: '고베 호텔', transit: '', tips: '', memo: '조식 7시', coords: { lat: 34.69, lng: 135.19 } }
 
   it('일정을 저장하며 찜하면 같은 트랜잭션으로 찜한 장소 끝에 자주 가는 곳이 붙는다', async () => {
     await savePlace(db, place('w', '포트타워'), true)
@@ -208,6 +208,8 @@ describe('자주 가는 곳 (D-138)', () => {
     await db.put('expenses', { id: 'e1', tripId: 't1', scheduleItemId: 's1' } as never)
     const wish = itemToWishPlace(item, { id: 'n', tripId: 't1', createdAt: '2026-12-23T09:40' })
     expect(wish).toEqual({ id: 'n', tripId: 't1', createdAt: '2026-12-23T09:40', order: 0, title: '점심', place: '모토마치 라멘', memo: '줄 김', lat: 34.69, lng: 135.18 })
+    // 알아 둘 것은 메모 뒤에 붙고, 교통편은 그날 동선 것이라 옮기지 않는다 (D-153)
+    expect(itemToWishPlace({ ...item, tips: '현금만', transit: '지하철' }, { id: 'n', tripId: 't1', createdAt: '' }).memo).toBe('줄 김\n현금만')
     const detached = await unscheduleItem(db, item, wish)
     expect(detached).toEqual(['e1'])
     expect(await listScheduleItems(db, 't1')).toEqual([])

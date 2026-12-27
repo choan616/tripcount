@@ -1,4 +1,4 @@
-// S4 일정 편집 — 날짜, 시작·종료 시간(앱 안 휠, D-96), 이름, 장소, 위치(좌표), 메모. 장소가 있으면 '지도에서 보기'로 구글 지도를 연다. 이 여행에서 쓴 위치를 불러올 수 있다 (F-03·27, v1-2, D-80).
+// S4 일정 편집 — 날짜, 시작·종료 시간(앱 안 휠, D-96), 이름, 장소, 위치(좌표), 교통편, 알아 둘 것, 메모. 장소가 있으면 '지도에서 보기'로 구글 지도를 연다. 이 여행에서 쓴 위치를 불러올 수 있다 (F-03·27, v1-2, D-80).
 // 같은 화면이 날짜·시간 없이 찜한 장소를 고치고, 모아 둔 장소를 일정으로 옮긴다 (D-133). 위치 칸 '찜한 장소'로 그 페이지에 가서 골라 오고, 저장할 때 자주 가는 곳으로 찜할 수 있다 (D-138)
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -39,7 +39,7 @@ function FieldError({ id, text }: { id: string; text: string | undefined }): Rea
 type Mode = { kind: 'schedule'; existing: ScheduleItem | null; fromPlace: SavedPlace | null } | { kind: 'place'; existing: SavedPlace | null }
 
 function initialForm(mode: Mode, defaultDate: string): ScheduleForm {
-  const blank: ScheduleForm = { date: defaultDate, startTime: '', endTime: '', title: '', place: '', memo: '', coords: null }
+  const blank: ScheduleForm = { date: defaultDate, startTime: '', endTime: '', title: '', place: '', transit: '', tips: '', memo: '', coords: null }
   if (mode.kind === 'place') return mode.existing === null ? { ...blank, date: '' } : { ...blank, ...placeToForm(mode.existing), date: '' }
   if (mode.existing !== null) return itemToForm(mode.existing)
   return mode.fromPlace !== null ? placeToScheduleForm(mode.fromPlace, defaultDate) : blank
@@ -336,6 +336,20 @@ function Editor({
               {isPlace ? '자주 가는 곳' : '자주 가는 곳으로 찜하기'} <span className="sub">{isPlace ? '일정에 넣어도 남아요' : '호텔처럼 여러 번 가는 곳'}</span>
             </span>
           </label>
+        )}
+
+        {/* 가로 카드(D-153)에 따로 크게 보인다. 찜한 장소는 그날 동선이 없어 메모만 둔다 */}
+        {!isPlace && (
+          <>
+            <label className="field">
+              <span className="field-label">교통편 (선택)</span>
+              <textarea value={form.transit} onChange={(e) => set('transit', e.target.value)} rows={2} maxLength={200} placeholder="산노미야역에서 시티 루프 버스" />
+            </label>
+            <label className="field">
+              <span className="field-label">알아 둘 것 (선택)</span>
+              <textarea value={form.tips} onChange={(e) => set('tips', e.target.value)} rows={2} maxLength={300} placeholder="화요일 휴무, 현금만" />
+            </label>
+          </>
         )}
 
         <label className="field">

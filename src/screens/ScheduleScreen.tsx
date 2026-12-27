@@ -1,6 +1,6 @@
-// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, 일정 누르기(위치가 있으면 앱 안 하루 지도의 그 핀, 없으면 편집)와 밀어서 수정·삭제(지우면 되돌리기 알림), 하루 지도(위치 있는 일정이 있으면 늘 작은 창), 사용 안내 토스트, 일행에게 알리기(공유 창), 목록을 옆으로 밀어 날짜 넘기기(앞뒤 날이 옆에 붙어 따라옴) (F-03·04·12·27·30, D-54·55·82·91·92·119·137)
+// S3 일정 탭 — 날짜 칩, 그날 원화 합계, 일정 타임라인(길게 눌러 끌면 순서 바꾸기)과 일정별 지출, 미배정 묶음, 일정 누르기(위치가 있으면 앱 안 하루 지도의 그 핀, 없으면 편집)와 밀어서 수정·삭제(지우면 되돌리기 알림), 하루 지도(위치 있는 일정이 있으면 늘 작은 창), 사용 안내 토스트, 일행에게 알리기(공유 창), 가로 카드로 넘겨 보기, 목록을 옆으로 밀어 날짜 넘기기(앞뒤 날이 옆에 붙어 따라옴) (F-03·04·12·27·30, D-54·55·82·91·92·119·137·153)
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
 import { listExpenses } from '../db/expenses.ts'
 import { openTripCountDB } from '../db/index.ts'
@@ -12,6 +12,7 @@ import { formatMoney } from '../money.ts'
 import { mapStops, type MapFocus } from '../map/route.ts'
 import { routeStopCount, routeUrls } from '../maps.ts'
 import { dayTabs, initialTabKey, itemsForTab, newItemDate, type DayTab } from '../schedule/days.ts'
+import { deckCards, startCard } from '../schedule/deck.ts'
 import { outOfOrderTimes, slotAt } from '../schedule/order.ts'
 import { neighborTabKey } from '../schedule/swipe.ts'
 import { koreanDay, scheduleNotice } from '../schedule/notice.ts'
@@ -32,6 +33,7 @@ import { PinnedHero } from '../ui/stickyHero.tsx'
 import { DayMap } from './DayMap.tsx'
 import { expenseLabel, ExpenseRow, totalText } from './expenseParts.tsx'
 import NoticeDialog from './NoticeDialog.tsx'
+import { ScheduleDeck } from './ScheduleDeck.tsx'
 import { TripHeader, useTrip } from './TripShell.tsx'
 import { FriendSay } from '../ui/Salad.tsx'
 
@@ -125,6 +127,8 @@ export function ItemRow({
         {item.title}
       </div>
       {item.place !== undefined && <div className="row-sub">{item.place}</div>}
+      {item.transit !== undefined && <div className="row-memo">{item.transit}</div>}
+      {item.tips !== undefined && <div className="row-memo">{item.tips}</div>}
       {item.memo !== undefined && <div className="row-memo">{item.memo}</div>}
     </>
   )
@@ -183,14 +187,20 @@ export function ItemRow({
 }
 
 /**
- * 일정 목록 위 한 줄 — 이날 지출 합계와, 기간 밖 칩이면 그 까닭. 날짜 제목은 위 날짜 칩과 겹쳐 뺐다(D-137).
+ * 일정 목록 위 한 줄 — '카드로 넘겨 보기'(여행일에 일정이 있을 때, D-153), 이날 지출 합계와, 기간 밖 칩이면 그 까닭. 날짜 제목은 위 날짜 칩과 겹쳐 뺐다(D-137).
  * 보일 것이 없으면 그리지 않는다
  */
-function DaySummary({ tab, total }: { tab: DayTab; total: string | null }): React.JSX.Element | null {
+function DaySummary({ tab, total, count, onOpenDeck }: { tab: DayTab; total: string | null; count: number; onOpenDeck?: () => void }): React.JSX.Element | null {
   const note = tab.key === 'outside' ? '여행 날짜를 바꾸면서 기간 밖으로 밀려난 일정이에요' : null
-  if (note === null && total === null) return null
+  const deck = count > 0 && tab.key !== 'prep' && tab.key !== 'outside'
+  if (note === null && total === null && !deck) return null
   return (
     <div className="day-summary">
+      {deck && (
+        <button type="button" className="route-chip day-deck-chip" onClick={onOpenDeck}>
+          <Icon name="image" size={16} /> 카드로 넘겨 보기
+        </button>
+      )}
       {note !== null && <span className="day-summary-note">{note}</span>}
       {total !== null && (
         <span className="day-total num" aria-label={`이날 지출 ${total}`}>
@@ -229,7 +239,7 @@ export function DayPeek({
   const timesOff = outOfOrderTimes(dayItems)
   return (
     <div className={`day-peek day-peek-${side}`} aria-hidden="true" inert>
-      <DaySummary tab={tab} total={spending.total.count > 0 ? totalText(spending.total, trip.homeCurrency) : null} />
+      <DaySummary tab={tab} total={spending.total.count > 0 ? totalText(spending.total, trip.homeCurrency) : null} count={dayItems.length} />
       {stops.length > 0 && (
         <div className="day-map">
           <div className="day-map-box" />
@@ -498,6 +508,12 @@ export default function ScheduleScreen(): React.JSX.Element {
     row.scrollTo({ left: Math.max(0, left), behavior: firstTabScroll.current ? 'auto' : 'smooth' })
     firstTabScroll.current = false
   }, [activeKey, tabs.length])
+  // 가로 일정 카드(D-153). 같은 주소에 기록(state)만 하나 쌓아 뒤로 가기로 닫힌다 (D-95 와 같은 방식)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const deckOpen = (location.state as { deck?: boolean } | null)?.deck === true
+  const openDeck = (): void => void navigate({ search: location.search }, { state: { deck: true } })
+  const cards = deckOpen ? deckCards(tabs, items) : []
   const newDate = newItemDate(trip, tabs, activeKey, todayIso())
   // 끌기·밀기 안내는 목록 위 글 대신 토스트로 잠깐 보인다(D-137). 앱을 연 뒤 일정이 있는 날을 처음 볼 때 한 번.
   // 다른 알림(저장·되돌리기)이 떠 있으면 그 알림을 덮지 않고 다음 기회로 미룬다
@@ -567,7 +583,7 @@ export default function ScheduleScreen(): React.JSX.Element {
             )
           })}
           <section aria-label={heading.title}>
-            <DaySummary tab={active!} total={spending !== null && spending.total.count > 0 ? totalText(spending.total, trip.homeCurrency) : null} />
+            <DaySummary tab={active!} total={spending !== null && spending.total.count > 0 ? totalText(spending.total, trip.homeCurrency) : null} count={dayItems.length} onOpenDeck={openDeck} />
             {stops.length > 0 && <DayMap stops={stops} missing={missing} tripId={trip.id} focus={mapFocus} />}
             {dayItems.length === 0 ? (
               <FriendSay>
@@ -650,6 +666,7 @@ export default function ScheduleScreen(): React.JSX.Element {
           </div>
         )}
       </main>
+      {cards.length > 0 && <ScheduleDeck trip={trip} cards={cards} start={startCard(cards, active?.dates[0] ?? null, todayIso(), nowLocal().slice(11))} onClose={() => void navigate(-1)} />}
       {noticeText !== null && <NoticeDialog initialText={noticeText} onClose={() => setNoticeText(null)} />}
       {itemDrag !== null && (
         <DragGhost item={itemDrag.item} x={itemDrag.x} y={itemDrag.y} toDate={itemDrag.over?.startsWith(DAY_DROP) === true ? itemDrag.over.slice(DAY_DROP.length) : null} />

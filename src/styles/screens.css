@@ -934,6 +934,12 @@
 .day-summary > .day-total {
   margin-left: auto;
 }
+/* 일정 카드 열기(D-153) — 합계 글자와 줄 가운데를 맞춘다. 아래 지도와는 조금 띄운다 */
+.day-deck-chip {
+  align-self: center;
+  margin-bottom: 6px;
+  border: 0;
+}
 .day-summary-note {
   font-size: var(--size-sub);
   color: var(--ink-sub);
@@ -3872,4 +3878,386 @@ button.place-thumb {
   font-weight: 600;
   color: var(--info);
   text-decoration: none;
+}
+
+/* 가로 일정 카드 (D-153). 아이폰은 화면 방향 고정을 지원하지 않아, 폰이 세로 화면이면 .deck-stage 를 시계 방향 90도로 돌려 그린다.
+   폰이 이미 가로로 돌아갔으면(세로 잠금 꺼짐) 돌리지 않는다. 조건은 useDeckSwipe.ts 의 ROTATED_QUERY 와 같아야 한다.
+   글자·여백은 무대 높이(cqh)를 따라 커져 아이폰 SE 부터 큰 폰까지 한 장에 들어간다 */
+.deck {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  container-type: size;
+  overflow: hidden;
+  background: var(--theme-schedule);
+  color: var(--ink);
+}
+.deck-stage {
+  /* 노치·홈 막대를 피하는 여백. 돌려 그리면 카드의 왼쪽이 화면 위, 오른쪽이 화면 아래다 */
+  --deck-l: max(env(safe-area-inset-left, 0px), 20px);
+  --deck-r: max(env(safe-area-inset-right, 0px), 44px);
+  --deck-b: max(env(safe-area-inset-bottom, 0px), 18px);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  container-type: size;
+  width: min(100cqw, 960px);
+  height: min(100cqh, 460px);
+  padding: 8px var(--deck-r) var(--deck-b) var(--deck-l);
+  transform: translate(-50%, -50%);
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .deck-stage {
+    --deck-l: calc(var(--safe-top) + 4px);
+    --deck-r: calc(var(--safe-bottom) + 20px);
+    --deck-b: 18px;
+    width: 100cqh;
+    height: 100cqw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
+.deck-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  height: 44px;
+}
+.deck-bar > .icon-button {
+  margin: 0 -2px 0 -10px;
+}
+.deck-day {
+  flex: none;
+  padding: 5px 13px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 15px;
+  font-weight: 600;
+}
+.deck-dots {
+  display: flex;
+  flex: none;
+  gap: 5px;
+}
+.deck-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--rule-strong);
+}
+.deck-dots i[data-on] {
+  width: 22px;
+  background: var(--ink);
+}
+.deck-count {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+.deck-next {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.deck-next > svg,
+.deck-next-label {
+  flex: none;
+}
+.deck-next-label {
+  color: var(--ink-sub);
+  font-weight: 500;
+}
+.deck-next-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 다음 카드가 오른쪽에 살짝 보여 더 있다는 걸 알린다. 앞 카드는 왼쪽 노치 자리에 비치지 않게 자른다 */
+.deck-track {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  clip-path: inset(-20px -120px -20px -18px);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* 손가락은 모두 useDeckSwipe 가 받는다. 굴리는 칸(.deck-back-body)은 위쪽 값을 물려받지 않아 안쪽까지 하나하나 끈다 */
+.deck-track,
+.deck-track * {
+  touch-action: none;
+}
+.deck-card {
+  position: absolute;
+  inset: 0;
+  perspective: 1600px;
+  cursor: pointer;
+  transform: translateX(calc(var(--rel) * (100% + 18px) + var(--deck-dx, 0px)));
+  transition: transform var(--dur) var(--ease);
+}
+.deck-track[data-dragging] .deck-card {
+  transition: none;
+}
+.deck-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform var(--dur-screen) var(--ease);
+}
+.deck-card-inner[data-flipped] {
+  transform: rotateY(180deg);
+}
+.deck-card-inner > div {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.deck-card-inner > div:last-child {
+  transform: rotateY(180deg);
+}
+.deck-face {
+  position: relative;
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 2px 14px rgba(var(--shadow-rgb), 0.1);
+}
+.deck-flip {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 13px 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--info);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(var(--shadow-rgb), 0.15);
+}
+
+.deck-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 5.4cqh 20px 4.6cqh 26px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.deck-time {
+  display: flex;
+  flex: none;
+  align-items: center;
+  font-size: 6.1cqh;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.deck-pin {
+  min-width: 28px;
+  height: 28px;
+  margin-right: 10px;
+  border-radius: 14px;
+  font-size: 15px;
+  cursor: inherit;
+}
+.deck-title,
+.deck-memo,
+.deck-transit > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.deck-title {
+  flex: none;
+  margin: 2cqh 0 0;
+  font-size: 9.2cqh;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.deck-title[data-long] {
+  font-size: 7.2cqh;
+}
+/* 지도가 없으면 '자세히' 버튼이 글 위에 온다. 시간 줄은 짧아 겹치지 않지만 시간이 없으면 이름이 첫 줄이라 비켜 준다 */
+.deck-title:first-child {
+  padding-right: 96px;
+}
+.deck-place {
+  flex: none;
+  margin-top: 1cqh;
+  overflow: hidden;
+  color: var(--ink-sub);
+  font-size: 4.6cqh;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-memo {
+  flex: none;
+  margin-top: 2.6cqh;
+  font-size: 4.8cqh;
+  line-height: 1.42;
+}
+/* 이름이 두 줄이 되는 카드는 개요를 한 줄로 줄여 교통편까지 한 장에 넣는다 */
+.deck-title[data-long='2'] ~ .deck-memo {
+  -webkit-line-clamp: 1;
+}
+.deck-transit {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: auto;
+  padding: 2.6cqh 14px;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  font-size: 4.6cqh;
+  font-weight: 600;
+  line-height: 1.36;
+}
+.deck-transit > svg {
+  flex: none;
+}
+
+.deck-map {
+  position: relative;
+  flex: none;
+  width: 41%;
+  background: var(--surface-sunk);
+}
+.deck-map > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.deck-map-note {
+  position: absolute;
+  right: 0;
+  bottom: 22%;
+  left: 0;
+  color: var(--ink-sub);
+  font-size: 13px;
+  text-align: center;
+}
+/* 고르는 핀(.map-pin-drop)과 같은 물방울. 끝이 지도 한가운데(그 장소)를 가리킨다 */
+.deck-map-pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: -48px 0 0 -20px;
+  border: 3px solid var(--surface);
+  border-radius: 50% 50% 50% 0;
+  background: var(--pin);
+  color: var(--on-pin);
+  font-size: 17px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(var(--shadow-rgb), 0.35);
+  transform: rotate(-45deg);
+}
+.deck-map-pin > span {
+  transform: rotate(45deg);
+}
+.deck-map-credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 2px 8px;
+  border-top-left-radius: 6px;
+  background: rgb(255 255 255 / 0.82);
+  color: var(--ink-sub);
+  font-size: 9.5px;
+}
+
+.deck-back {
+  flex-direction: column;
+  padding: 5cqh 0 0;
+}
+.deck-back-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 112px 0 26px;
+  font-size: 5.1cqh;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.deck-back-head > .deck-pin,
+.deck-back-time {
+  flex: none;
+}
+.deck-back-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.deck-back-time {
+  margin-left: 10px;
+  color: var(--ink-sub);
+  font-weight: 600;
+}
+/* 긴 글은 이 칸만 굴린다(useDeckSwipe 가 손가락을 받는다) */
+.deck-back-body {
+  display: flex;
+  flex: 1;
+  gap: 28px;
+  min-height: 0;
+  margin-top: 3cqh;
+  padding: 0 26px 4.6cqh;
+  overflow-y: auto;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.deck-back-body > div {
+  flex: 1;
+  min-width: 0;
+}
+.deck-back-body section + section {
+  margin-top: 4cqh;
+}
+.deck-back-body h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  color: var(--ink-sub);
+  font-size: 15px;
+  font-weight: 600;
+}
+.deck-back-body p {
+  margin: 0;
+  font-size: 5.1cqh;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.deck-tips {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--attention);
 }

@@ -65,7 +65,7 @@ describe('일정 가져오기 계획', () => {
       { id: 'a', date: '2027-01-20', title: '고베도착', startTime: '14:00', place: '공항', lat: 34.63, lng: 135.22 },
       { date: '2027-01-20', title: '메리켄 파크', startTime: '16:00' },
       { id: 'c', date: '2027-01-20', title: '포트타워 방문', startTime: '16:00', endTime: '18:00', lat: 34.6826, lng: 135.1867 },
-      { date: '2027-01-20', title: '고베 하버랜드', startTime: '18:30', memo: '저녁' },
+      { date: '2027-01-20', title: '고베 하버랜드', startTime: '18:30', transit: '걸어서 10분', tips: '현금만', memo: '저녁' },
       { date: '2027-01-21', title: '점심' },
     ]
     const plan = planImport(existing, entries, 't', ids())
@@ -79,6 +79,7 @@ describe('일정 가져오기 계획', () => {
     // 좌표가 바뀐 일정은 예전 구글 장소 ID 를 버린다
     expect(plan.rows[2]!.item).toEqual(item('c', '2027-01-20', '포트타워 방문', 2, { startTime: '16:00', endTime: '18:00', lat: 34.6826, lng: 135.1867 }))
     expect(plan.rows[3]!.before?.startTime).toBe('16:00')
+    expect(plan.rows[3]!.item).toMatchObject({ transit: '걸어서 10분', tips: '현금만', memo: '저녁' })
     expect(plan.adds).toBe(2)
     expect(plan.updates).toBe(2)
     // 가져오기에 없던 일정은 그날 뒤로, 원래 순서대로

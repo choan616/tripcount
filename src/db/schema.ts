@@ -58,6 +58,10 @@ export interface ScheduleItem {
   placeId?: string
   lat?: number
   lng?: number
+  /** 이 일정까지 가는 교통편. 가로 카드 앞면에 크게 보인다 (D-153) */
+  transit?: string
+  /** 휴무일·옷차림처럼 가기 전에 알아 둘 것. 가로 카드 뒷면에 보인다 (D-153) */
+  tips?: string
   memo?: string
   /** 이 일정을 만든 찜한 장소 id (D-142). 가고 싶은 곳은 이 표시가 있는 동안 찜한 장소의 '일정에 넣은 곳'에 보인다 */
   savedPlaceId?: string

@@ -1,6 +1,6 @@
 // 일정 가져오기 — 붙여 넣은 JSON 을 읽어 이 여행 일정에 더하거나(새 일정) 고칠(같은 일정) 계획을 세운다. DB 와 무관한 순수 함수 (F-03, D-90)
 //
-// 형식: { "format": "tripcount-schedule", "items": [ { id?, date, startTime?, endTime?, title, place?, lat?, lng?, memo? }, … ] }
+// 형식: { "format": "tripcount-schedule", "items": [ { id?, date, startTime?, endTime?, title, place?, lat?, lng?, transit?, tips?, memo? }, … ] }
 // - id 가 이 여행의 일정이면 그 일정을 고친다. 없거나 못 찾으면 같은 날·같은 이름 일정을 찾고, 그것도 없으면 새로 더한다.
 //   그래서 같은 글을 두 번 붙여 넣어도 일정이 겹치지 않는다.
 // - 가져온 날은 붙여 넣은 순서대로 order 를 다시 매기고, 그날 가져오기에 없던 일정은 원래 순서대로 그 뒤에 둔다.
@@ -19,6 +19,9 @@ export interface ImportEntry {
   place?: string
   lat?: number
   lng?: number
+  /** 교통편·알아 둘 것 (D-153) */
+  transit?: string
+  tips?: string
   memo?: string
 }
 
@@ -104,6 +107,10 @@ export function parseImport(text: string, range: { min: IsoDate | undefined; max
       entry.lat = lat
       entry.lng = lng
     }
+    const transit = optString(raw, 'transit', n, errors)
+    if (transit !== undefined) entry.transit = transit
+    const tips = optString(raw, 'tips', n, errors)
+    if (tips !== undefined) entry.tips = tips
     const memo = optString(raw, 'memo', n, errors)
     if (memo !== undefined) entry.memo = memo
     entries.push(entry)
@@ -129,7 +136,7 @@ export interface ImportPlan {
   updates: number
 }
 
-const FIELDS = ['startTime', 'endTime', 'place', 'lat', 'lng', 'memo'] as const
+const FIELDS = ['startTime', 'endTime', 'place', 'lat', 'lng', 'transit', 'tips', 'memo'] as const
 
 /** 가져온 칸으로 일정을 만든다. 가져온 글에 없는 칸은 지운다 — 고친 뒤 모습이 붙여 넣은 글과 같아야 미리보기와 맞는다 */
 function build(entry: ImportEntry, base: Pick<ScheduleItem, 'id' | 'tripId' | 'order'>, existing?: ScheduleItem): ScheduleItem {

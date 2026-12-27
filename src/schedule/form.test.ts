@@ -9,6 +9,8 @@ const form = (patch: Partial<ScheduleForm> = {}): ScheduleForm => ({
   endTime: '',
   title: '오사카성',
   place: '',
+  transit: '',
+  tips: '',
   memo: '',
   coords: null,
   ...patch,
@@ -44,6 +46,13 @@ describe('formToItem', () => {
     const cleared = formToItem({ ...itemToForm(existing), coords: null }, base, existing)
     expect(cleared.lat).toBeUndefined()
     expect(cleared.lng).toBeUndefined()
+  })
+  it('교통편·알아 둘 것도 싣고, 비우면 뺀다 (D-153)', () => {
+    const item = formToItem(form({ transit: ' 시티 루프 버스 ', tips: '화요일 휴무' }), base)
+    expect(item).toMatchObject({ transit: '시티 루프 버스', tips: '화요일 휴무' })
+    expect(itemToForm(item)).toMatchObject({ transit: '시티 루프 버스', tips: '화요일 휴무' })
+    const cleared = formToItem({ ...itemToForm(item), transit: ' ', tips: '' }, base, item)
+    expect('transit' in cleared || 'tips' in cleared).toBe(false)
   })
   it('새로 고른 좌표를 싣는다', () => {
     const item = formToItem(form({ coords: { lat: 34.68, lng: 135.18 } }), base)
