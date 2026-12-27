@@ -4003,7 +4003,8 @@ button.place-thumb {
 .deck-card {
   position: absolute;
   inset: 0;
-  perspective: 1600px;
+  /* 뒤집힐 때 앞으로 나온 변이 넓어져도 카드 줄 왼쪽 자르는 선(18px)을 넘지 않는 거리 */
+  perspective: 3400px;
   cursor: pointer;
   /* 누르면 뒤집히는 게 곧 반응이라, 브라우저가 덮는 네모난 누름 표시는 끈다 */
   -webkit-tap-highlight-color: transparent;
