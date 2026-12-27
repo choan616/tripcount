@@ -4019,7 +4019,7 @@ button.place-thumb {
   transition: transform var(--dur-screen) var(--ease);
 }
 .deck-card-inner[data-flipped] {
-  transform: rotateY(180deg);
+  transform: rotateX(180deg);
 }
 .deck-card-inner > div {
   position: absolute;
@@ -4028,7 +4028,7 @@ button.place-thumb {
   backface-visibility: hidden;
 }
 .deck-card-inner > div:last-child {
-  transform: rotateY(180deg);
+  transform: rotateX(180deg);
 }
 .deck-face {
   position: relative;
