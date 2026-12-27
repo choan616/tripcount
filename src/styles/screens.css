@@ -4005,6 +4005,8 @@ button.place-thumb {
   inset: 0;
   perspective: 1600px;
   cursor: pointer;
+  /* 누르면 뒤집히는 게 곧 반응이라, 브라우저가 덮는 네모난 누름 표시는 끈다 */
+  -webkit-tap-highlight-color: transparent;
   transform: translateX(calc(var(--rel) * (100% + 18px) + var(--deck-dx, 0px)));
   transition: transform var(--dur) var(--ease);
 }
