@@ -73,6 +73,16 @@ export type PaymentMethod = 'cash' | 'card'
 export type ExpensePhase = 'prep' | 'trip' | 'after'
 export type ExpenseSource = 'manual' | 'ocr'
 
+/** 일본 면세(리펀드)로 산 지출. 세금을 내고 산 뒤 출국 때 세관 확인을 받아야 돌려받는다 (F-31, D-154) */
+export interface TaxFree {
+  /** 매장에서 보여 준 여권의 주인. Traveler.id */
+  passport: string
+  /** 매장에서 환급받을 방법까지 등록했다 */
+  registered?: true
+  /** 출국 날 공항 세관 확인을 마쳤다 */
+  checked?: true
+}
+
 export interface Expense {
   id: string
   tripId: string
@@ -102,6 +112,8 @@ export interface Expense {
   merchant?: string
   memo?: string
   source: ExpenseSource
+  /** 면세로 산 것만 있다 (D-154) */
+  taxFree?: TaxFree
   /** OCR 결과를 사용자가 아직 확인하지 않았다 — S7 에서 '확인 필요'인 채로 저장한 것 */
   needsReview?: boolean
   /** 구글 시트로 보낸 시각 (F-20, v1) */

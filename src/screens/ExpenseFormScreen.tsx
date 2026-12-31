@@ -1,4 +1,4 @@
-// S6 지출 입력·편집 — 금액·통화, 분류 칩, 결제수단, 날짜·시간, 일정, 단계, 낸 사람·나눌 사람, 환율 또는 명세서 원화, 영수증 사진 (F-05·06·09·12·23)
+// S6 지출 입력·편집 — 금액·통화, 분류 칩, 결제수단, 날짜·시간, 일정, 단계, 낸 사람·나눌 사람, 환율 또는 명세서 원화, 면세(일본), 영수증 사진 (F-05·06·09·12·23·31)
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
@@ -40,6 +40,8 @@ import { useLoad } from '../ui/useLoad.ts'
 import { TallHero } from '../ui/stickyHero.tsx'
 import { useTrip } from './TripShell.tsx'
 import { settlementOn } from '../settle/settle.ts'
+import { usesTaxFree } from '../expense/taxFree.ts'
+import { TaxFreeFields } from './TaxFreeFields.tsx'
 
 type RateState = { status: 'idle' } | { status: 'loading' } | { status: 'found'; found: FoundRate } | { status: 'missing' }
 
@@ -74,6 +76,7 @@ function newForm(trip: Trip, items: readonly ScheduleItem[], date: string): Expe
     memo: '',
     rate: '',
     amountHome: '',
+    taxFree: null,
   }
 }
 
@@ -457,6 +460,10 @@ function Editor({
       <span className="entry-label">메모</span>
       <input className="entry-input" value={form.memo} onChange={(e) => update({ memo: e.target.value })} placeholder="예: 난카이 라피트" maxLength={200} />
     </label>
+
+    {(usesTaxFree(trip) || form.taxFree !== null) && (
+      <TaxFreeFields value={form.taxFree} travelers={trip.travelers} defaultPassport={form.paidBy} onChange={(taxFree) => update({ taxFree })} />
+    )}
 
     <div className="entry-row photo-row">
       <span className="entry-label">영수증</span>

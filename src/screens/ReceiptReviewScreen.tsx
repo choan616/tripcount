@@ -1,4 +1,4 @@
-// S7 영수증 일괄 확인 — 영수증마다 카드(읽는 중·확인 필요·확인됨·수기 입력), 저신뢰 필드 강조, 합계 후보 칩, 영역 지정, 모두 저장 (F-08·10·21·24)
+// S7 영수증 일괄 확인 — 영수증마다 카드(읽는 중·확인 필요·확인됨·수기 입력), 저신뢰 필드 강조, 합계 후보 칩, 영역 지정, 면세 표시(일본), 모두 저장 (F-08·10·21·24·31)
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { listCategories } from '../db/categories.ts'
@@ -6,6 +6,7 @@ import { openTripCountDB } from '../db/index.ts'
 import type { Category, ScheduleItem } from '../db/schema.ts'
 import { matchScheduleItem } from '../expense/form.ts'
 import { phaseFor } from '../expense/phase.ts'
+import { mentionsTaxFree, usesTaxFree } from '../expense/taxFree.ts'
 import { currencySymbol, formatMoney, minorToInput, supportedCurrencies } from '../money.ts'
 import { compressForStorage, recognizeRegion, type Region } from '../ocr/engine.ts'
 import { ocrLangsFor, packForCountries } from '../ocr/locale/index.ts'
@@ -25,6 +26,7 @@ import { errorMessage, LoadError, Loading } from '../ui/Status.tsx'
 import { useLoad } from '../ui/useLoad.ts'
 import { PinnedHero } from '../ui/stickyHero.tsx'
 import RegionPicker from './RegionPicker.tsx'
+import { TaxFreeFields } from './TaxFreeFields.tsx'
 import { useTrip } from './TripShell.tsx'
 import { FriendSay } from '../ui/Salad.tsx'
 
@@ -223,6 +225,16 @@ function ReceiptCard({
             ))}
           </select>
         </label>
+
+        {usesTaxFree(trip) && (
+          <TaxFreeFields
+            value={form.taxFree}
+            travelers={trip.travelers}
+            defaultPassport={form.paidBy}
+            suggested={mentionsTaxFree(card.ocr?.text ?? '')}
+            onChange={(taxFree) => updateCard(card.id, { form: { ...form, taxFree } })}
+          />
+        )}
 
         {status === 'review' && (
           <button type="button" className="link-button" onClick={() => updateCard(card.id, { confirmed: confirm(card, 'amount', 'date') })}>

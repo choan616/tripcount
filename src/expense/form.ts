@@ -3,6 +3,7 @@ import type { CurrencyCode, Expense, ExpensePhase, PaymentMethod, ScheduleItem, 
 import { formatMoney, minorToInput, parseMoneyInput } from '../money.ts'
 import { isIsoDate } from '../trip/dates.ts'
 import { convertMinor } from './convert.ts'
+import { toTaxFree, type TaxFreeForm } from './taxFree.ts'
 
 export interface ExpenseForm {
   amount: string
@@ -26,6 +27,8 @@ export interface ExpenseForm {
   rate: string
   /** 카드·외화일 때 명세서의 원화. 비우면 원화 미확정 */
   amountHome: string
+  /** 일본 면세로 샀으면 여권 주인과 환급 등록 여부. 아니면 null (D-154) */
+  taxFree: TaxFreeForm | null
 }
 
 export type ExpenseFormErrors = Partial<Record<keyof ExpenseForm, string>>
@@ -99,6 +102,8 @@ export function formToExpense(form: ExpenseForm, base: ExpenseBase, existing?: E
   if (merchant !== '') expense.merchant = merchant
   const memo = form.memo.trim()
   if (memo !== '') expense.memo = memo
+  const taxFree = toTaxFree(form.taxFree, existing?.taxFree)
+  if (taxFree !== undefined) expense.taxFree = taxFree
   if (existing?.syncedAt !== undefined) expense.syncedAt = existing.syncedAt
   // 사진 링크는 올린 기기가 맞추기 뒤에 고친다. 폼 저장이 지우지 않게 그대로 둔다 (D-61)
   if (existing?.receiptPhoto !== undefined) expense.receiptPhoto = existing.receiptPhoto
@@ -138,6 +143,7 @@ export function expenseToForm(expense: Expense, homeCurrency: CurrencyCode): Exp
     memo: expense.memo ?? '',
     rate: foreign && expense.paymentMethod === 'cash' && expense.rateToHome !== undefined ? String(expense.rateToHome) : '',
     amountHome: foreign && expense.paymentMethod === 'card' && expense.amountHome !== undefined ? minorToInput(expense.amountHome, homeCurrency) : '',
+    taxFree: expense.taxFree === undefined ? null : { passport: expense.taxFree.passport, registered: expense.taxFree.registered === true },
   }
 }
 

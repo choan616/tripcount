@@ -49,6 +49,7 @@ function form(extra: Partial<ExpenseForm> = {}): ExpenseForm {
     memo: '',
     rate: '9.38',
     amountHome: '',
+    taxFree: null,
     ...extra,
   }
 }

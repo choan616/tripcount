@@ -42,7 +42,7 @@ export async function deleteTripCascade(db: TripCountDatabase, tripId: string): 
 }
 
 /**
- * 동행자를 빼려 할 때, 지출에 낸 사람·나눌 사람으로 걸려 있는 사람의 id.
+ * 동행자를 빼려 할 때, 지출에 낸 사람·나눌 사람·면세 여권 주인으로 걸려 있는 사람의 id.
  * 걸린 사람을 빼면 정산(F-23)에서 그 몫이 사라지므로 화면이 막는다
  */
 export async function travelersInUse(db: TripCountDatabase, tripId: string, travelerIds: readonly string[]): Promise<string[]> {
@@ -50,7 +50,7 @@ export async function travelersInUse(db: TripCountDatabase, tripId: string, trav
   const wanted = new Set(travelerIds)
   const used = new Set<string>()
   for (const expense of await db.getAllFromIndex('expenses', 'by-trip-spentAt', tripRange(tripId))) {
-    for (const id of [expense.paidBy, ...expense.splitAmong]) if (wanted.has(id)) used.add(id)
+    for (const id of [expense.paidBy, ...expense.splitAmong, ...(expense.taxFree === undefined ? [] : [expense.taxFree.passport])]) if (wanted.has(id)) used.add(id)
   }
   return travelerIds.filter((id) => used.has(id))
 }

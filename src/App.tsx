@@ -1,4 +1,4 @@
-// 화면 라우팅 — S1 여행 목록, S2 여행 만들기·편집, 여행 안 탭(S3 일정·S4 일정 편집·찜한 장소, S5 지출 목록·S6 지출 입력·S7 영수증 확인, S9 결산·정산, 준비물), S10 설정
+// 화면 라우팅 — S1 여행 목록, S2 여행 만들기·편집, 여행 안 탭(S3 일정·S4 일정 편집·찜한 장소, S5 지출 목록·면세 확인 목록·S6 지출 입력·S7 영수증 확인, S9 결산·정산, 준비물), S10 설정
 import { useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ChecklistScreen from './screens/ChecklistScreen.tsx'
@@ -11,6 +11,7 @@ import ScheduleImportScreen from './screens/ScheduleImportScreen.tsx'
 import ScheduleScreen from './screens/ScheduleScreen.tsx'
 import SettingsScreen from './screens/SettingsScreen.tsx'
 import SummaryScreen from './screens/SummaryScreen.tsx'
+import TaxFreeScreen from './screens/TaxFreeScreen.tsx'
 import TripFormScreen from './screens/TripFormScreen.tsx'
 import TripListScreen from './screens/TripListScreen.tsx'
 import TripShell from './screens/TripShell.tsx'
@@ -43,6 +44,7 @@ export default function App(): React.JSX.Element {
         <Route path="schedule/:itemId" element={<ScheduleFormScreen />} />
         <Route path="expenses" element={<ExpenseListScreen />} />
         <Route path="expenses/new" element={<ExpenseFormScreen />} />
+        <Route path="expenses/tax-free" element={<TaxFreeScreen />} />
         <Route path="expenses/:expenseId" element={<ExpenseFormScreen />} />
         <Route path="receipts" element={<ReceiptReviewScreen />} />
         <Route path="summary" element={<SummaryScreen />} />

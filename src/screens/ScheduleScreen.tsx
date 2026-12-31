@@ -36,6 +36,7 @@ import NoticeDialog from './NoticeDialog.tsx'
 import { ScheduleDeck } from './ScheduleDeck.tsx'
 import { TripHeader, useTrip } from './TripShell.tsx'
 import { FriendSay } from '../ui/Salad.tsx'
+import { TaxFreeLink } from './TaxFreeLink.tsx'
 
 function dayHeading(tab: DayTab, trip: Parameters<typeof dayOfTrip>[0]): { title: string; sub: string } {
   if (tab.key === 'prep') return { title: '준비 기간', sub: `${formatMonthDay(tab.dates[0]!)} – ${formatMonthDay(tab.dates.at(-1)!)}` }
@@ -240,6 +241,7 @@ export function DayPeek({
   return (
     <div className={`day-peek day-peek-${side}`} aria-hidden="true" inert>
       <DaySummary tab={tab} total={spending.total.count > 0 ? totalText(spending.total, trip.homeCurrency) : null} count={dayItems.length} />
+      {tab.dates[0] === trip.endDate && tab.key !== 'prep' && <TaxFreeLink tripId={trip.id} expenses={expenses} pendingOnly />}
       {stops.length > 0 && (
         <div className="day-map">
           <div className="day-map-box" />
@@ -584,6 +586,7 @@ export default function ScheduleScreen(): React.JSX.Element {
           })}
           <section aria-label={heading.title}>
             <DaySummary tab={active!} total={spending !== null && spending.total.count > 0 ? totalText(spending.total, trip.homeCurrency) : null} count={dayItems.length} onOpenDeck={openDeck} />
+            {active!.dates[0] === trip.endDate && !isPrep && <TaxFreeLink tripId={trip.id} expenses={state.data.expenses} pendingOnly />}
             {stops.length > 0 && <DayMap stops={stops} missing={missing} tripId={trip.id} focus={mapFocus} />}
             {dayItems.length === 0 ? (
               <FriendSay>

@@ -63,6 +63,7 @@ export function draftFromParsed(
       memo: '',
       rate: '',
       amountHome: '',
+      taxFree: null,
     },
   }
 }

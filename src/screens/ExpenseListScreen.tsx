@@ -13,6 +13,7 @@ import { PinnedHero } from '../ui/stickyHero.tsx'
 import { ExpenseRow, totalText } from './expenseParts.tsx'
 import { TripHeader, useTrip } from './TripShell.tsx'
 import { FriendSay } from '../ui/Salad.tsx'
+import { TaxFreeLink } from './TaxFreeLink.tsx'
 
 const GROUP_BYS: readonly GroupBy[] = ['category', 'schedule', 'date']
 
@@ -88,6 +89,7 @@ export default function ExpenseListScreen(): React.JSX.Element {
                 </button>
               ))}
             </div>
+            <TaxFreeLink tripId={trip.id} expenses={data.expenses} />
             {reviewCount > 0 && <div className="notice">영수증에서 읽은 지출 {reviewCount}건을 아직 확인하지 않았어요. 눌러서 금액과 날짜를 확인해 주세요.</div>}
             {groups.map((g) => (
               <section key={g.key} className="expense-group" aria-label={g.title}>

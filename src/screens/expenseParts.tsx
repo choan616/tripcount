@@ -38,6 +38,7 @@ export function ExpenseRow({
       <Link to={`/trips/${tripId}/expenses/${expense.id}`} className="expense-row" {...dragProps}>
         <span className="chip-dot" style={{ background: color }} aria-hidden="true" />
         <span className="expense-name">{expenseLabel(expense, categories)}</span>
+        {expense.taxFree !== undefined && <span className="unconfirmed-tag">면세</span>}
         {expense.needsReview === true && <span className="review-tag">확인 필요</span>}
         {isUnconfirmed(expense) && expense.currency !== homeCurrency && <span className="unconfirmed-tag">원화 미확정</span>}
         {showTime && <span className="expense-time num">{expense.spentAt.slice(11, 16)}</span>}
